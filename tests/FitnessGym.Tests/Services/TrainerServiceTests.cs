@@ -3,7 +3,7 @@ using FitnessGym.Application.Exceptions;
 using FitnessGym.Tests.Seeds;
 using FitnessGym.Application.Services;
 using FitnessGym.Contracts.Dto;
-using FitnessGym.Domain.Enums;
+using FitnessGym.Contracts.Enums;
 using FitnessGym.Infrastructure.InMemory;
 
 namespace FitnessGym.Tests.Services;

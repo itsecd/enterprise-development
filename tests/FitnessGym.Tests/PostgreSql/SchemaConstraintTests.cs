@@ -1,3 +1,4 @@
+using FitnessGym.Contracts.Validation;
 using FitnessGym.Domain.Entities;
 using FitnessGym.Tests.Integration;
 using Microsoft.EntityFrameworkCore;

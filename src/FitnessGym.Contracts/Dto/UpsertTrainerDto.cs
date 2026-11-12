@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using FitnessGym.Domain.Entities;
-using FitnessGym.Domain.Enums;
+using FitnessGym.Contracts.Validation;
+using FitnessGym.Contracts.Enums;
 
 namespace FitnessGym.Contracts.Dto;
 

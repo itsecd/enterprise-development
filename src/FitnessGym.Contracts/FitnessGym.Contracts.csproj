@@ -6,8 +6,4 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="..\FitnessGym.Domain\FitnessGym.Domain.csproj"/>
-    </ItemGroup>
-
 </Project>

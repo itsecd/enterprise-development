@@ -9,4 +9,5 @@
   <Project Path="src/FitnessGym.AppHost/FitnessGym.AppHost.csproj" />
   <Project Path="src/FitnessGym.MigrationService/FitnessGym.MigrationService.csproj" />
   <Project Path="src/FitnessGym.ServiceDefaults/FitnessGym.ServiceDefaults.csproj" />
+  <Project Path="src/FitnessGym.Generator/FitnessGym.Generator.csproj" />
 </Solution>

@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using FitnessGym.Domain.Entities;
+using FitnessGym.Contracts.Validation;
 
 namespace FitnessGym.Contracts.Dto;
 

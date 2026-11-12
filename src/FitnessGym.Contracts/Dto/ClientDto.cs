@@ -1,4 +1,4 @@
-using FitnessGym.Domain.Enums;
+using FitnessGym.Contracts.Enums;
 
 namespace FitnessGym.Contracts.Dto;
 

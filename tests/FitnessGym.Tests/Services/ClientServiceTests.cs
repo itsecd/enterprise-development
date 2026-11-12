@@ -3,7 +3,7 @@ using FitnessGym.Application.Exceptions;
 using FitnessGym.Tests.Seeds;
 using FitnessGym.Application.Services;
 using FitnessGym.Contracts.Dto;
-using FitnessGym.Domain.Enums;
+using FitnessGym.Contracts.Enums;
 using FitnessGym.Infrastructure.InMemory;
 
 namespace FitnessGym.Tests.Services;
@@ -92,7 +92,7 @@ public class ClientServiceTests(FitnessGymFixture fixture) : IClassFixture<Fitne
         {
             PassportNumber = fixture.Clients[0].PassportNumber,
             FullName = fixture.Clients[0].FullName,
-            Gender = fixture.Clients[0].Gender,
+            Gender = (Gender)fixture.Clients[0].Gender,
             BirthDate = fixture.Clients[0].BirthDate,
             Phone = "+7 (911) 555-55-55",
             SubscriptionStart = fixture.Clients[0].SubscriptionStart,

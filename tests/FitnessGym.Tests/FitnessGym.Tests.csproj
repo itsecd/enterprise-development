@@ -20,6 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../src/FitnessGym.Generator/FitnessGym.Generator.csproj" />
         <ProjectReference Include="..\..\src\FitnessGym.Api\FitnessGym.Api.csproj"/>
         <ProjectReference Include="..\..\src\FitnessGym.AppHost\FitnessGym.AppHost.csproj" />
         <ProjectReference Include="..\..\src\FitnessGym.Application\FitnessGym.Application.csproj" />

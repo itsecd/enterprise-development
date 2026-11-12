@@ -81,7 +81,7 @@ public class TrainerService(
         Id = trainer.Id,
         PassportNumber = trainer.PassportNumber,
         FullName = trainer.FullName,
-        Gender = trainer.Gender,
+        Gender = (FitnessGym.Contracts.Enums.Gender)trainer.Gender,
         BirthDate = trainer.BirthDate,
         SpecializationId = trainer.SpecializationId,
         SpecializationName = trainer.Specialization.Name,
@@ -95,8 +95,8 @@ public class TrainerService(
         {
             PassportNumber = dto.PassportNumber,
             FullName = dto.FullName,
-            Gender = dto.Gender
-                ?? throw new ValidationException("Пол обязателен."),
+            Gender = (FitnessGym.Domain.Enums.Gender)(dto.Gender
+                ?? throw new ValidationException("Пол обязателен.")),
             BirthDate = dto.BirthDate
                 ?? throw new ValidationException("Дата рождения обязательна."),
             SpecializationId = dto.SpecializationId ?? throw new ValidationException("Специализация обязательна."),

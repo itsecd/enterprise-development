@@ -1,4 +1,4 @@
-namespace FitnessGym.Domain.Entities;
+namespace FitnessGym.Contracts.Validation;
 
 /// <summary>
 /// Общие ограничения строк для схемы базы данных и входных DTO.

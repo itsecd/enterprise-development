@@ -29,7 +29,7 @@ public class RepositoryTests
         {
             PassportNumber = trainer.PassportNumber,
             FullName = "Обновлённый тренер",
-            Gender = trainer.Gender,
+            Gender = (FitnessGym.Contracts.Enums.Gender)trainer.Gender,
             BirthDate = trainer.BirthDate,
             SpecializationId = 0,
             ExperienceYears = trainer.ExperienceYears + 1,
