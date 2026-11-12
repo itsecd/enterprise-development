@@ -1,4 +1,5 @@
 using FitnessGym.Domain.Entities;
+using FitnessGym.Infrastructure.PostgreSql.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitnessGym.Infrastructure.PostgreSql;
@@ -12,6 +13,7 @@ public class FitnessGymDbContext(DbContextOptions<FitnessGymDbContext> options) 
     public DbSet<Trainer> Trainers => Set<Trainer>();
     public DbSet<Specialization> Specializations => Set<Specialization>();
     public DbSet<TrainingSession> Sessions => Set<TrainingSession>();
+    public DbSet<ProcessedGenerationBatch> ProcessedGenerationBatches => Set<ProcessedGenerationBatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FitnessGymDbContext).Assembly);

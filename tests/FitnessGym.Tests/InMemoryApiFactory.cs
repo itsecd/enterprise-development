@@ -17,6 +17,7 @@ public class InMemoryApiFactory : WebApplicationFactory<ClientsController>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseSetting("RabbitMq:Enabled", "false");
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
             new Dictionary<string, string?>
             {

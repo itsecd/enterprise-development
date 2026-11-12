@@ -18,9 +18,21 @@ var migrations = builder.AddProject<Projects.FitnessGym_MigrationService>("migra
     .WithReference(database)
     .WaitFor(database);
 
-builder.AddProject<Projects.FitnessGym_Api>("api")
+var rabbitmq = builder.AddRabbitMQ("rabbitmq")
+    .WithImageTag("4.2.0-management")
+    .WithDataVolume()
+    .WithManagementPlugin();
+
+var api = builder.AddProject<Projects.FitnessGym_Api>("api")
     .WithReference(database)
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
     .WaitForCompletion(migrations)
     .WithHttpHealthCheck("/health");
+
+builder.AddProject<Projects.FitnessGym_Generator>("generator")
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
+    .WaitFor(api);
 
 builder.Build().Run();

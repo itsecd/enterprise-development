@@ -16,5 +16,6 @@
     <ItemGroup>
         <ProjectReference Include="../FitnessGym.Domain/FitnessGym.Domain.csproj" />
         <ProjectReference Include="../FitnessGym.Contracts/FitnessGym.Contracts.csproj" />
+        <ProjectReference Include="../FitnessGym.Application/FitnessGym.Application.csproj" />
     </ItemGroup>
 </Project>

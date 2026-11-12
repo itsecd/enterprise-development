@@ -25,6 +25,7 @@ builder.Services.AddHttpLogging(options =>
 });
 builder.Services.AddPostgreSqlRepositories();
 builder.Services.AddApplicationServices();
+builder.Services.AddGeneratedDataConsumer(builder.Configuration);
 
 var app = builder.Build();
 

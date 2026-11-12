@@ -283,6 +283,7 @@ public class PostgreSqlTests(AspireFixture fixture)
         new WebApplicationFactory<ClientsController>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ConnectionStrings:fitnessgym", database.ConnectionString);
+            builder.UseSetting("RabbitMq:Enabled", "false");
             builder.UseSetting("Logging:LogLevel:Default", "Error");
             builder.ConfigureServices(services => services.AddSingleton<Func<DateTime>>(() => _seedTime));
         });

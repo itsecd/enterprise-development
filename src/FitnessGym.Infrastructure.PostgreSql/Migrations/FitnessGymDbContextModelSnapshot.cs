@@ -180,6 +180,19 @@ namespace FitnessGym.Infrastructure.PostgreSql.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FitnessGym.Infrastructure.PostgreSql.Entities.ProcessedGenerationBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProcessedGenerationBatches", (string)null);
+                });
+
             modelBuilder.Entity("FitnessGym.Domain.Entities.Trainer", b =>
                 {
                     b.HasOne("FitnessGym.Domain.Entities.Specialization", "Specialization")
