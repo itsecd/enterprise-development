@@ -16,12 +16,9 @@ public static class AppointmentMapper
     /// <returns>DTO записи с вложенными DTO связанных сущностей</returns>
     public static AppointmentDto ToDto(this Appointment appointment) =>
         new(appointment.Id,
-            appointment.Client.Id,
-            appointment.Client.FullName,
-            appointment.Master.Id,
-            appointment.Master.FullName,
-            appointment.Service.Id,
-            appointment.Service.Name,
+            appointment.Client.ToDto(),
+            appointment.Master.ToDto(),
+            appointment.Service.ToDto(),
             appointment.DateTime,
             appointment.IsRegularClient);
 

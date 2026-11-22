@@ -129,9 +129,9 @@ public class CrudServiceTests(CrudServiceFixture fixture) : IClassFixture<CrudSe
         var created = await service.CreateAsync(CreateAppointmentDto(2, 1, 1), Ct);
 
         Assert.Equal(11, created.Id);
-        Assert.Equal("Иванова Инна Ивановна", created.ClientFullName);
-        Assert.Equal("Петрова Анна Ивановна", created.MasterFullName);
-        Assert.Equal("Стрижка", created.ServiceName);
+        Assert.Equal("Иванова Инна Ивановна", created.Client.FullName);
+        Assert.Equal("Петрова Анна Ивановна", created.Master.FullName);
+        Assert.Equal("Стрижка", created.Service.Name);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class CrudServiceTests(CrudServiceFixture fixture) : IClassFixture<CrudSe
             service.UpdateAsync(1, CreateAppointmentDto(2, 999, 1), Ct));
 
         var unchanged = await service.GetByIdAsync(1, Ct);
-        Assert.Equal(1, unchanged.ClientId);
+        Assert.Equal(1, unchanged.Client.Id);
         Assert.Equal(new DateTime(2024, 6, 1, 10, 0, 0), unchanged.DateTime);
     }
 }
