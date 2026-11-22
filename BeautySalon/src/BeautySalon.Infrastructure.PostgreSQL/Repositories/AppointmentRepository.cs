@@ -101,9 +101,11 @@ internal class AppointmentRepository(SalonDbContext db)
     /// <inheritdoc />
     protected override void ApplyChanges(Appointment current, Appointment updated)
     {
-        current.Client = updated.Client;
-        current.Master = updated.Master;
-        current.Service = updated.Service;
+        // Связи переносим через внешние ключи, а не через навигации: подстановка отсоединённых
+        // сущностей в отслеживаемую запись приводит к конфликту трекинга при сохранении
+        Database.Entry(current).Property("client_id").CurrentValue = updated.Client.Id;
+        Database.Entry(current).Property("master_id").CurrentValue = updated.Master.Id;
+        Database.Entry(current).Property("service_id").CurrentValue = updated.Service.Id;
         current.DateTime = updated.DateTime;
         current.IsRegularClient = updated.IsRegularClient;
     }

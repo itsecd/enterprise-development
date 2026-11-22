@@ -30,13 +30,27 @@ internal abstract class PostgreSqlRepository<TEntity>(SalonDbContext db) : IRepo
     /// <inheritdoc />
     public Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return Entities.SingleOrDefaultAsync(entity => entity.Id == id, cancellationToken);
+        // Без отслеживания: метод используется только для чтения, а трекинговый запрос
+        // с AutoInclude по иерархии TPC (Client/Master) падает с InvalidCastException
+        return Entities.AsNoTracking().SingleOrDefaultAsync(entity => entity.Id == id, cancellationToken);
     }
 
     /// <inheritdoc />
     public async Task<TEntity> AddAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         Entities.Add(entity);
+
+        // Связанные сущности найдены заранее по идентификаторам и уже существуют в базе,
+        // но с генерацией ключей через последовательности EF Core не может это определить
+        // и присоединяет их как новые; возвращаем им состояние «без изменений»
+        foreach (var entry in Database.ChangeTracker.Entries())
+        {
+            if (!ReferenceEquals(entry.Entity, entity) && entry is { State: EntityState.Added, Entity: IEntity { Id: > 0 } })
+            {
+                entry.State = EntityState.Unchanged;
+            }
+        }
+
         await Database.SaveChangesAsync(cancellationToken);
         return entity;
     }
@@ -44,7 +58,11 @@ internal abstract class PostgreSqlRepository<TEntity>(SalonDbContext db) : IRepo
     /// <inheritdoc />
     public async Task<bool> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
-        var current = await Entities.FindAsync([entity.Id], cancellationToken);
+        // FindAsync здесь не подходит: он применяет AutoInclude, а трекинговый запрос
+        // с включением навигаций по иерархии TPC (Client/Master) падает с InvalidCastException
+        var current = await Entities
+            .IgnoreAutoIncludes()
+            .FirstOrDefaultAsync(e => e.Id == entity.Id, cancellationToken);
         if (current is null)
         {
             return false;
