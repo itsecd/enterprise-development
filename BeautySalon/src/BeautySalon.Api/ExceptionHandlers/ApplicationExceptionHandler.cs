@@ -16,6 +16,7 @@ public class ApplicationExceptionHandler(ILogger<ApplicationExceptionHandler> lo
         {
             NotFoundException => (StatusCodes.Status404NotFound, "Запись не найдена"),
             ReferenceNotFoundException => (StatusCodes.Status400BadRequest, "Некорректные данные"),
+            EntityInUseException => (StatusCodes.Status409Conflict, "Запись используется"),
             _ => (0, string.Empty)
         };
 

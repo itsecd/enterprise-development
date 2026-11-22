@@ -76,10 +76,49 @@ public class CrudServiceTests(CrudServiceFixture fixture) : IClassFixture<CrudSe
     {
         var service = fixture.CreateClientService();
 
-        await service.DeleteAsync(10, Ct);
+        await service.DeleteAsync(2, Ct);
 
-        await Assert.ThrowsAsync<NotFoundException>(() => service.DeleteAsync(10, Ct));
-        await Assert.ThrowsAsync<NotFoundException>(() => service.GetByIdAsync(10, Ct));
+        await Assert.ThrowsAsync<NotFoundException>(() => service.DeleteAsync(2, Ct));
+        await Assert.ThrowsAsync<NotFoundException>(() => service.GetByIdAsync(2, Ct));
+    }
+
+    /// <summary>
+    /// Клиента с записями на приём удалить нельзя
+    /// </summary>
+    [Fact]
+    public async Task DeleteClient_WithAppointments_ThrowsEntityInUse()
+    {
+        var service = fixture.CreateClientService();
+
+        var exception = await Assert.ThrowsAsync<EntityInUseException>(() => service.DeleteAsync(1, Ct));
+
+        Assert.Equal(1, exception.EntityId);
+        Assert.Equal("Иванова Анна Ивановна", (await service.GetByIdAsync(1, Ct)).FullName);
+    }
+
+    /// <summary>
+    /// Мастера с записями на приём удалить нельзя
+    /// </summary>
+    [Fact]
+    public async Task DeleteMaster_WithAppointments_ThrowsEntityInUse()
+    {
+        var service = fixture.CreateMasterService();
+
+        await Assert.ThrowsAsync<EntityInUseException>(() => service.DeleteAsync(1, Ct));
+    }
+
+    /// <summary>
+    /// Услугу с записями на приём удалить нельзя, услугу без записей — можно
+    /// </summary>
+    [Fact]
+    public async Task DeleteService_WithAppointments_ThrowsEntityInUse_WithoutAppointments_Deletes()
+    {
+        var service = fixture.CreateServiceService();
+
+        await Assert.ThrowsAsync<EntityInUseException>(() => service.DeleteAsync(1, Ct));
+
+        await service.DeleteAsync(6, Ct);
+        await Assert.ThrowsAsync<NotFoundException>(() => service.GetByIdAsync(6, Ct));
     }
 
     [Fact]

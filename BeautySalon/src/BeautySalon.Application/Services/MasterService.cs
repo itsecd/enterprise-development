@@ -9,7 +9,7 @@ namespace BeautySalon.Application.Services;
 /// <summary>
 /// Сервис управления мастерами
 /// </summary>
-public class MasterService(IMasterRepository repository) : IMasterService
+public class MasterService(IMasterRepository repository, IAppointmentRepository appointmentRepository) : IMasterService
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<MasterDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -47,9 +47,14 @@ public class MasterService(IMasterRepository repository) : IMasterService
     /// <inheritdoc />
     public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        if (!await repository.DeleteAsync(id, cancellationToken))
+        _ = await repository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Мастер", id);
+
+        if (await appointmentRepository.HasAppointmentsForMasterAsync(id, cancellationToken))
         {
-            throw new NotFoundException("Мастер", id);
+            throw new EntityInUseException("Мастер", id);
         }
+
+        await repository.DeleteAsync(id, cancellationToken);
     }
 }
