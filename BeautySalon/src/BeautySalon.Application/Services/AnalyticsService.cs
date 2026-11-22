@@ -7,7 +7,7 @@ using BeautySalon.Domain.Interfaces;
 namespace BeautySalon.Application.Services;
 
 /// <summary>
-/// Аналитические запросы по данным салона красоты
+/// Аналитические запросы по данным салона красоты. Выборки выполняются на стороне хранилища
 /// </summary>
 public class AnalyticsService(
     IMasterRepository masterRepository,
@@ -20,11 +20,9 @@ public class AnalyticsService(
     public async Task<IReadOnlyList<MasterDto>> GetExperiencedMastersAsync(
         int minExperienceYears = 5, CancellationToken cancellationToken = default)
     {
-        var masters = await masterRepository.GetAllAsync(cancellationToken);
+        var masters = await masterRepository.GetExperiencedAsync(minExperienceYears, cancellationToken);
 
-        return [.. masters
-            .Where(m => m.WorkExperience >= minExperienceYears)
-            .Select(m => m.ToDto())];
+        return [.. masters.Select(m => m.ToDto())];
     }
 
     /// <inheritdoc />
@@ -37,11 +35,10 @@ public class AnalyticsService(
         var dayStart = date.ToDateTime(WorkDayStart);
         var dayEnd = date.ToDateTime(WorkDayEnd);
 
-        // Занятые интервалы мастера в этот день, начинающиеся до конца рабочего дня, по возрастанию времени начала
-        var appointments = await appointmentRepository.GetAllAsync(cancellationToken);
+        // Занятые интервалы мастера в этот день, начинающиеся до конца рабочего дня
+        var appointments = await appointmentRepository.GetForMasterOnDateAsync(masterId, date, cancellationToken);
         var busySlots = appointments
-            .Where(a => a.Master.Id == masterId && DateOnly.FromDateTime(a.DateTime) == date && a.DateTime < dayEnd)
-            .OrderBy(a => a.DateTime)
+            .Where(a => a.DateTime < dayEnd)
             .Select(a => (Start: a.DateTime, End: a.DateTime + a.Service.Duration));
 
         List<TimeSlotDto> freeSlots = [];
@@ -73,41 +70,28 @@ public class AnalyticsService(
     public async Task<IReadOnlyList<PopularServiceDto>> GetPopularServicesAsync(
         int top = 5, CancellationToken cancellationToken = default)
     {
-        var appointments = await appointmentRepository.GetAllAsync(cancellationToken);
+        var leaders = await appointmentRepository.GetPopularServicesAsync(top, cancellationToken);
 
-        return [.. appointments
-            .GroupBy(a => a.Service.Name)
-            .Select(g => new PopularServiceDto(g.Key, g.Count()))
-            .OrderByDescending(s => s.AppointmentsCount)
-            .Take(top)];
+        return [.. leaders.Select(x => new PopularServiceDto(x.Service.Name, x.AppointmentsCount))];
     }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RepeatClientDto>> GetRepeatClientsAsync(
         int year, int month, CancellationToken cancellationToken = default)
     {
-        var appointments = await appointmentRepository.GetAllAsync(cancellationToken);
+        var clients = await appointmentRepository.GetRepeatClientsAsync(year, month, cancellationToken);
 
-        return [.. appointments
-            .Where(a => a.DateTime.Year == year && a.DateTime.Month == month)
-            .GroupBy(a => a.Client.Id)
-            .Where(g => g.Count() > 1)
-            .Select(g => new RepeatClientDto(g.First().Client.ToDto(), g.Count()))
-            .OrderByDescending(r => r.AppointmentsCount)];
+        return [.. clients.Select(x => new RepeatClientDto(x.Client.ToDto(), x.AppointmentsCount))];
     }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<ClientWithMastersDto>> GetClientsWithMultipleMastersAsync(
         CancellationToken cancellationToken = default)
     {
-        var appointments = await appointmentRepository.GetAllAsync(cancellationToken);
+        var clients = await appointmentRepository.GetClientsWithMultipleMastersAsync(cancellationToken);
 
-        return [.. appointments
-            .GroupBy(a => a.Client.Id)
-            .Where(g => g.Select(a => a.Master.Id).Distinct().Count() >= 2)
-            .Select(g => new ClientWithMastersDto(
-                g.First().Client.ToDto(),
-                [.. g.Select(a => a.Master).DistinctBy(m => m.Id).OrderBy(m => m.Id).Select(m => m.ToDto())]))
-            .OrderBy(c => c.Client.BirthDate)];
+        return [.. clients.Select(x => new ClientWithMastersDto(
+            x.Client.ToDto(),
+            [.. x.Masters.Select(m => m.ToDto())]))];
     }
 }

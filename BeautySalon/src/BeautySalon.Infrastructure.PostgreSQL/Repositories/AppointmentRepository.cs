@@ -23,6 +23,82 @@ internal class AppointmentRepository(SalonDbContext db)
         Entities.AnyAsync(a => a.Service.Id == serviceId, cancellationToken);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Appointment>> GetForMasterOnDateAsync(
+        int masterId, DateOnly date, CancellationToken cancellationToken = default)
+    {
+        var dayStart = date.ToDateTime(TimeOnly.MinValue);
+        var nextDay = date.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        return await Entities.AsNoTracking()
+            .Where(a => a.Master.Id == masterId && a.DateTime >= dayStart && a.DateTime < nextDay)
+            .OrderBy(a => a.DateTime)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<(Service Service, int AppointmentsCount)>> GetPopularServicesAsync(
+        int top, CancellationToken cancellationToken = default)
+    {
+        var leaders = await Entities
+            .GroupBy(a => a.Service.Id)
+            .Select(g => new { ServiceId = g.Key, AppointmentsCount = g.Count() })
+            .OrderByDescending(x => x.AppointmentsCount)
+            .ThenBy(x => x.ServiceId)
+            .Take(top)
+            .ToListAsync(cancellationToken);
+
+        var serviceIds = leaders.Select(x => x.ServiceId).ToArray();
+        var services = await Database.Services
+            .Where(s => serviceIds.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, cancellationToken);
+
+        return [.. leaders.Select(x => (services[x.ServiceId], x.AppointmentsCount))];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<(Client Client, int AppointmentsCount)>> GetRepeatClientsAsync(
+        int year, int month, CancellationToken cancellationToken = default)
+    {
+        var leaders = await Entities
+            .Where(a => a.DateTime.Year == year && a.DateTime.Month == month)
+            .GroupBy(a => a.Client.Id)
+            .Where(g => g.Count() > 1)
+            .Select(g => new { ClientId = g.Key, AppointmentsCount = g.Count() })
+            .OrderByDescending(x => x.AppointmentsCount)
+            .ToListAsync(cancellationToken);
+
+        var clientIds = leaders.Select(x => x.ClientId).ToArray();
+        var clients = await Database.Clients
+            .Where(c => clientIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, cancellationToken);
+
+        return [.. leaders.Select(x => (clients[x.ClientId], x.AppointmentsCount))];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<(Client Client, IReadOnlyList<Master> Masters)>> GetClientsWithMultipleMastersAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var clientIds = await Entities
+            .GroupBy(a => a.Client.Id)
+            .Where(g => g.Select(a => a.Master.Id).Distinct().Count() >= 2)
+            .Select(g => g.Key)
+            .ToListAsync(cancellationToken);
+
+        var appointments = await Entities.AsNoTracking()
+            .Where(a => clientIds.Contains(a.Client.Id))
+            .OrderBy(a => a.Client.Id)
+            .ToListAsync(cancellationToken);
+
+        return [.. appointments
+            .GroupBy(a => a.Client.Id)
+            .Select(g => (
+                g.First().Client,
+                (IReadOnlyList<Master>)[.. g.Select(a => a.Master).DistinctBy(m => m.Id).OrderBy(m => m.Id)]))
+            .OrderBy(x => x.Client.BirthDate)];
+    }
+
+    /// <inheritdoc />
     protected override void ApplyChanges(Appointment current, Appointment updated)
     {
         current.Client = updated.Client;
