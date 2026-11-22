@@ -139,7 +139,10 @@ public class AnalyticsServiceTests(AnalyticsServiceFixture fixture) : IClassFixt
         var result = await fixture.Analytics.GetClientsWithMultipleMastersAsync(Ct);
 
         // Assert
-        var client = Assert.Single(result);
-        Assert.Equal("Иванова Анна Ивановна", client.FullName);
+        var item = Assert.Single(result);
+        Assert.Equal("Иванова Анна Ивановна", item.Client.FullName);
+        Assert.Equal(
+            ["Петрова Анна Ивановна", "Петрова Инна Ивановна"],
+            item.Masters.Select(m => m.FullName));
     }
 }

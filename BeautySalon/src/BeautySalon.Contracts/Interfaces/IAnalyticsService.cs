@@ -45,6 +45,8 @@ public interface IAnalyticsService
     /// <summary>
     /// Клиенты, записанные к нескольким мастерам, упорядоченные по дате рождения
     /// </summary>
-    public Task<IReadOnlyList<ClientDto>> GetClientsWithMultipleMastersAsync(
+    /// <param name="cancellationToken">Токен отмены</param>
+    /// <returns>Клиенты со списками мастеров, к которым они записаны</returns>
+    public Task<IReadOnlyList<ClientWithMastersDto>> GetClientsWithMultipleMastersAsync(
         CancellationToken cancellationToken = default);
 }

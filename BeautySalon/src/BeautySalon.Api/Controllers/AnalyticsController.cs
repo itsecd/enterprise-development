@@ -83,10 +83,10 @@ public class AnalyticsController(IAnalyticsService service) : ControllerBase
     /// <summary>
     /// Клиенты, записанные к нескольким мастерам, упорядоченные по дате рождения
     /// </summary>
-    /// <response code="200">Список клиентов</response>
+    /// <response code="200">Список клиентов со списками их мастеров</response>
     [HttpGet("clients-with-multiple-masters")]
-    [ProducesResponseType<IReadOnlyList<ClientDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<ClientDto>>> GetClientsWithMultipleMasters(
+    [ProducesResponseType<IReadOnlyList<ClientWithMastersDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ClientWithMastersDto>>> GetClientsWithMultipleMasters(
         CancellationToken cancellationToken = default) =>
         Ok(await service.GetClientsWithMultipleMastersAsync(cancellationToken));
 }

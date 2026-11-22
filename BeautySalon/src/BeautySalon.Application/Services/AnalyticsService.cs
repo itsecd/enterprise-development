@@ -97,7 +97,7 @@ public class AnalyticsService(
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ClientDto>> GetClientsWithMultipleMastersAsync(
+    public async Task<IReadOnlyList<ClientWithMastersDto>> GetClientsWithMultipleMastersAsync(
         CancellationToken cancellationToken = default)
     {
         var appointments = await appointmentRepository.GetAllAsync(cancellationToken);
@@ -105,8 +105,9 @@ public class AnalyticsService(
         return [.. appointments
             .GroupBy(a => a.Client.Id)
             .Where(g => g.Select(a => a.Master.Id).Distinct().Count() >= 2)
-            .Select(g => g.First().Client)
-            .OrderBy(c => c.BirthDate)
-            .Select(c => c.ToDto())];
+            .Select(g => new ClientWithMastersDto(
+                g.First().Client.ToDto(),
+                [.. g.Select(a => a.Master).DistinctBy(m => m.Id).OrderBy(m => m.Id).Select(m => m.ToDto())]))
+            .OrderBy(c => c.Client.BirthDate)];
     }
 }
