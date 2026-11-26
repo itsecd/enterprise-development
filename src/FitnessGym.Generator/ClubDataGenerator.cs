@@ -11,6 +11,7 @@ namespace FitnessGym.Generator;
 public sealed class ClubDataGenerator
 {
     private readonly Faker _faker;
+    private readonly HashSet<string> _passportNumbers = [];
 
     public ClubDataGenerator(int? seed = null)
     {
@@ -37,7 +38,7 @@ public sealed class ClubDataGenerator
             var clientGender = _faker.PickRandom<Gender>();
             clients.Add(new UpsertClientDto
             {
-                PassportNumber = _faker.Random.ReplaceNumbers("#### ######"),
+                PassportNumber = CreatePassportNumber(),
                 FullName = CreateName(clientGender),
                 Gender = clientGender,
                 BirthDate = today.AddYears(-_faker.Random.Int(18, 70)).AddDays(-_faker.Random.Int(0, 364)),
@@ -49,7 +50,7 @@ public sealed class ClubDataGenerator
             var age = _faker.Random.Int(23, 65);
             trainers.Add(new UpsertTrainerDto
             {
-                PassportNumber = _faker.Random.ReplaceNumbers("#### ######"),
+                PassportNumber = CreatePassportNumber(),
                 FullName = CreateName(trainerGender),
                 Gender = trainerGender,
                 BirthDate = today.AddYears(-age).AddDays(-_faker.Random.Int(0, 364)),
@@ -80,6 +81,17 @@ public sealed class ClubDataGenerator
             Trainers = trainers,
             Sessions = sessions,
         };
+    }
+
+    private string CreatePassportNumber()
+    {
+        string passport;
+        do
+        {
+            passport = _faker.Random.ReplaceNumbers("#### ######");
+        }
+        while (!_passportNumbers.Add(passport));
+        return passport;
     }
 
     private string CreateName(Gender gender)

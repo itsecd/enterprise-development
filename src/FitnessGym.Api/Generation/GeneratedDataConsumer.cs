@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using FitnessGym.Contracts.Generation;
 using FitnessGym.Contracts.Interfaces;
+using FitnessGym.Domain.Exceptions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
@@ -123,7 +124,7 @@ public sealed class GeneratedDataConsumer(
             logger.LogInformation("Пакет {MessageId}: {Result}.", batch.MessageId,
                 imported ? "сохранён" : "уже обработан, повтор пропущен");
         }
-        catch (Exception exception) when (exception is JsonException or ValidationException)
+        catch (Exception exception) when (exception is JsonException or ValidationException or EntityConflictException)
         {
             logger.LogWarning("Некорректный пакет отправлен в очередь отклонённых сообщений: {ErrorType}.",
                 exception.GetType().Name);

@@ -20,8 +20,12 @@ var migrations = builder.AddProject<Projects.FitnessGym_MigrationService>("migra
 
 var rabbitmq = builder.AddRabbitMQ("rabbitmq")
     .WithImageTag("4.2.0-management")
-    .WithDataVolume()
     .WithManagementPlugin();
+
+if (builder.Configuration.GetValue("UseVolumes", true))
+{
+    rabbitmq.WithDataVolume();
+}
 
 var api = builder.AddProject<Projects.FitnessGym_Api>("api")
     .WithReference(database)

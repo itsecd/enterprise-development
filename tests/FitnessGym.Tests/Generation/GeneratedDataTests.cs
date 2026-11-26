@@ -23,6 +23,8 @@ public class GeneratedDataTests
             Assert.Equal(size, batch.Specializations.Count);
             Assert.Equal(size, batch.Clients.Count);
             Assert.Equal(size, batch.Trainers.Count);
+            Assert.Equal(size, batch.Clients.Select(client => client.PassportNumber).Distinct().Count());
+            Assert.Equal(size, batch.Trainers.Select(trainer => trainer.PassportNumber).Distinct().Count());
             Assert.Equal(size * 2, batch.Sessions.Count);
             Assert.All(batch.Sessions, session =>
             {

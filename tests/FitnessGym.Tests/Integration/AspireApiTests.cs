@@ -16,18 +16,21 @@ namespace FitnessGym.Tests.Integration;
 public class AspireApiTests(AspireFixture fixture)
 {
     [Fact]
-    public async Task AppHostShouldApplyMigrationsAndExposeHealthyApi()
+    public async Task AppHostShouldApplyMigrationsImportGeneratedBatchAndExposeHealthyApi()
     {
         var token = TestContext.Current.CancellationToken;
         using var client = fixture.CreateHttpClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health", token)).StatusCode);
         await using var context = fixture.CreateContext();
         Assert.False(context.Database.HasPendingModelChanges());
-        Assert.Equal(3, (await context.Database.GetAppliedMigrationsAsync(token)).Count());
-        Assert.Equal(10, await context.Specializations.CountAsync(token));
-        Assert.Equal(12, await context.Clients.CountAsync(token));
-        Assert.Equal(12, await context.Trainers.CountAsync(token));
-        Assert.Equal(26, await context.Sessions.CountAsync(token));
+        Assert.Equal(4, (await context.Database.GetAppliedMigrationsAsync(token)).Count());
+        Assert.Single(await context.ProcessedGenerationBatches.ToListAsync(token));
+        Assert.Equal(22, await context.Clients.CountAsync(token));
+        Assert.Equal(22, await context.Trainers.CountAsync(token));
+        Assert.Equal(46, await context.Sessions.CountAsync(token));
+        var names = await context.Specializations.Select(item => item.Name).ToListAsync(token);
+        Assert.InRange(names.Count, 10, 16);
+        Assert.Equal(names.Count, names.Distinct().Count());
     }
 
     [Theory]

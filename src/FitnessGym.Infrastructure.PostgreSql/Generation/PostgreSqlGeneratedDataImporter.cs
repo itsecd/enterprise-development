@@ -11,7 +11,6 @@ namespace FitnessGym.Infrastructure.PostgreSql.Generation;
 /// </summary>
 public sealed class PostgreSqlGeneratedDataImporter(
     FitnessGymDbContext context,
-    ISpecializationService specializations,
     IClientService clients,
     ITrainerService trainers,
     ITrainingSessionService sessions) : IGeneratedDataImporter
@@ -39,7 +38,14 @@ public sealed class PostgreSqlGeneratedDataImporter(
             foreach (var dto in batch.Specializations)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                specializationIds.Add((await specializations.AddSpecializationAsync(dto)).Id);
+                // Название справочника уникально. ON CONFLICT учитывает и параллельный импорт.
+                await context.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO "Specializations" ("Name") VALUES ({dto.Name})
+                    ON CONFLICT ("Name") DO NOTHING
+                    """, cancellationToken);
+                specializationIds.Add(await context.Specializations
+                    .Where(specialization => specialization.Name == dto.Name)
+                    .Select(specialization => specialization.Id).SingleAsync(cancellationToken));
             }
             var clientIds = new List<int>();
             foreach (var dto in batch.Clients)

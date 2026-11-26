@@ -4,6 +4,7 @@ using FitnessGym.Api.Controllers;
 using FitnessGym.Contracts.Generation;
 using FitnessGym.Generator;
 using FitnessGym.Tests.PostgreSql;
+using FitnessGym.Tests.Integration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -12,18 +13,17 @@ using RabbitMQ.Client;
 
 namespace FitnessGym.Tests.Generation;
 
-public class RabbitMqIntegrationTests
+[Collection("Aspire")]
+[Trait("Category", "Integration")]
+public class RabbitMqIntegrationTests(AspireFixture fixture)
 {
-    public static bool IsConfigured => PostgreSqlDatabase.IsConfigured &&
-        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FITNESSGYM_TEST_RABBITMQ_CONNECTION_STRING"));
-
-    [Fact(SkipUnless = nameof(IsConfigured), Skip = "Для RabbitMQ задайте обе тестовые строки подключения.")]
+    [Fact]
     public async Task QueuedBatchesShouldSurviveApiRestartAndInvalidMessagesShouldBeRejected()
     {
-        await using var database = await PostgreSqlDatabase.CreateAsync();
+        await using var database = await PostgreSqlDatabase.CreateAsync(fixture.ConnectionString);
         var queue = $"fitnessgym_test_{Guid.NewGuid():N}";
         var token = TestContext.Current.CancellationToken;
-        var connectionString = Environment.GetEnvironmentVariable("FITNESSGYM_TEST_RABBITMQ_CONNECTION_STRING")!;
+        var connectionString = fixture.RabbitMqConnectionString;
         await using var connection = await new ConnectionFactory { Uri = new Uri(connectionString) }.CreateConnectionAsync(token);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: token);
         await using var publisher = new RabbitMqBatchPublisher(connectionString, queue, NullLogger<RabbitMqBatchPublisher>.Instance);
@@ -33,13 +33,15 @@ public class RabbitMqIntegrationTests
             // Сообщения отправляются до старта API: durable-очередь не требует работающего получателя.
             await publisher.PublishAsync(batch, token);
             await publisher.PublishAsync(batch, token);
+            // Новый MessageId с теми же паспортами — конфликт данных, а не повтор доставки.
+            await publisher.PublishAsync(batch with { MessageId = Guid.NewGuid() }, token);
             await channel.BasicPublishAsync("", queue, Encoding.UTF8.GetBytes("не JSON"), token);
             await channel.BasicPublishAsync("", queue, Encoding.UTF8.GetBytes("{\"messageId\":\"00000000-0000-0000-0000-000000000000\"}"), token);
             await using (var api = CreateApi(database, connectionString, queue))
             {
                 using var client = api.CreateClient();
                 await WaitUntilAsync(async () => await ImportedCountAsync(database) == 1, token);
-                await WaitUntilAsync(async () => (await channel.QueueDeclarePassiveAsync(queue + ".rejected", token)).MessageCount == 2, token);
+                await WaitUntilAsync(async () => (await channel.QueueDeclarePassiveAsync(queue + ".rejected", token)).MessageCount == 3, token);
                 Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health", token)).StatusCode);
                 var clients = await client.GetStringAsync("/api/clients", token);
                 Assert.Contains(batch.Clients[0].PassportNumber, clients);
@@ -62,13 +64,13 @@ public class RabbitMqIntegrationTests
         }
     }
 
-    [Fact(SkipUnless = nameof(IsConfigured), Skip = "Для RabbitMQ задайте обе тестовые строки подключения.")]
+    [Fact]
     public async Task PublisherAndConsumerShouldRetryInitialConnectionAndRecoverAfterDisconnect()
     {
-        await using var database = await PostgreSqlDatabase.CreateAsync();
+        await using var database = await PostgreSqlDatabase.CreateAsync(fixture.ConnectionString);
         var queue = $"fitnessgym_test_{Guid.NewGuid():N}";
         var token = TestContext.Current.CancellationToken;
-        var connectionString = Environment.GetEnvironmentVariable("FITNESSGYM_TEST_RABBITMQ_CONNECTION_STRING")!;
+        var connectionString = fixture.RabbitMqConnectionString;
         await using var control = await new ConnectionFactory { Uri = new Uri(connectionString) }.CreateConnectionAsync(token);
         await using var channel = await control.CreateChannelAsync(cancellationToken: token);
         await using var proxy = new RabbitMqProxy(new Uri(connectionString));
@@ -88,7 +90,7 @@ public class RabbitMqIntegrationTests
 
             await proxy.StopAsync();
             await WaitUntilAsync(async () => (await client.GetAsync("/health", token)).StatusCode == HttpStatusCode.ServiceUnavailable, token);
-            var next = batch with { MessageId = Guid.NewGuid() };
+            var next = new ClubDataGenerator(56).CreateBatch(1, new DateTime(2026, 11, 12));
             var resending = publisher.PublishAsync(next, token);
             await Task.Delay(1200, token);
             Assert.False(resending.IsCompleted);

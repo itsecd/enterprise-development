@@ -33,7 +33,7 @@ public class PostgreSqlTests(AspireFixture fixture)
         await using var context = database.CreateContext();
         var token = TestContext.Current.CancellationToken;
         Assert.False(context.Database.HasPendingModelChanges());
-        Assert.Equal(3, (await context.Database.GetAppliedMigrationsAsync(token)).Count());
+        Assert.Equal(4, (await context.Database.GetAppliedMigrationsAsync(token)).Count());
         await context.Database.MigrateAsync(token);
         Assert.Equal(10, await context.Specializations.CountAsync(token));
         Assert.Equal(12, await context.Clients.CountAsync(token));
