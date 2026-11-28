@@ -30,6 +30,8 @@ public interface ITripService
     /// <returns>Созданный рейс</returns>
     public Task<TripDto> CreateAsync(TripEditDto dto, CancellationToken cancellationToken = default);
 
+    public Task ReceiveAsync(IEnumerable<TripEditDto> trips, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Обновить данные рейса
     /// </summary>

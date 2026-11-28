@@ -48,6 +48,14 @@ public class TripService(ITripRepository repository) : ITripService
         return createdEntity.ToDto();
     }
 
+    public async Task ReceiveAsync(IEnumerable<TripEditDto> trips, CancellationToken cancellationToken = default)
+    {
+        foreach (var trip in trips)
+        {
+            await _repository.AddAsync(trip.ToEntity(), cancellationToken);
+        }
+    }
+
     /// <summary>
     /// Обновить данные рейса
     /// </summary>
