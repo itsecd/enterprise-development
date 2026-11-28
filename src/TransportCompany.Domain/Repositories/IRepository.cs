@@ -1,6 +1,4 @@
-﻿using TransportCompany.Domain.Common;
-
-namespace TransportCompany.Domain.Repositories;
+﻿namespace TransportCompany.Domain.Repositories;
 
 /// <summary>
 /// Базовый контракт репозитория для управления коллекцией сущностей

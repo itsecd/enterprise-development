@@ -1,6 +1,4 @@
-﻿using TransportCompany.Domain.Common;
-
-namespace TransportCompany.Domain.Models;
+﻿namespace TransportCompany.Domain.Models;
 
 /// <summary>
 /// Транспортное средство

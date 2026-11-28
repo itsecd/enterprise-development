@@ -1,4 +1,4 @@
-﻿namespace TransportCompany.Domain.Common;
+﻿namespace TransportCompany.Domain;
 
 /// <summary>
 /// Интерфейс для сущностей, обладающих первичным ключом
