@@ -1,7 +1,11 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TransportCompany.Application.Contracts/TransportCompany.Application.Contracts.csproj" />
+    <Project Path="src/TransportCompany.Application/TransportCompany.Application.csproj" />
     <Project Path="src/TransportCompany.Domain.Shared/TransportCompany.Domain.Shared.csproj" />
     <Project Path="src/TransportCompany.Domain/TransportCompany.Domain.csproj" />
+    <Project Path="src/TransportCompany.Infrastructure/TransportCompany.Infrastructure.csproj" />
+    <Project Path="src/TransportCompany.Server/TransportCompany.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TransportCompany.Tests/TransportCompany.Tests.csproj" />
