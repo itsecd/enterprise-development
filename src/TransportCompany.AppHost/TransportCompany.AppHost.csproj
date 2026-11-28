@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TransportCompany.Api\TransportCompany.Api.csproj" />
+    <ProjectReference Include="..\TransportCompany.Generator.Grpc\TransportCompany.Generator.Grpc.csproj" />
   </ItemGroup>
 
   <ItemGroup>

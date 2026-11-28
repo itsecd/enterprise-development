@@ -5,8 +5,16 @@ var sqlServer = builder.AddSqlServer("sql")
 
 var db = sqlServer.AddDatabase("TransportCompanyDb");
 
-builder.AddProject<Projects.TransportCompany_Api>("api")
+var api = builder.AddProject<Projects.TransportCompany_Api>("api")
     .WithReference(db)
     .WaitFor(db);
+
+var generator = builder.AddProject<Projects.TransportCompany_Generator_Grpc>("generator")
+    .WithHttpsEndpoint(5000)
+    .WithEnvironment("Generator:BatchSize", "5")
+    .WithEnvironment("Generator:PayloadLimit", "20")
+    .WithEnvironment("Generator:WaitTime", "1");
+
+api.WithReference(generator).WaitFor(generator);
 
 builder.Build().Run();

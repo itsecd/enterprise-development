@@ -7,6 +7,7 @@
     <Project Path="src/TransportCompany.Infrastructure.InMemory/TransportCompany.Infrastructure.InMemory.csproj" />
     <Project Path="src/TransportCompany.Infrastructure.MsSqlServer/TransportCompany.Infrastructure.MsSqlServer.csproj" />
     <Project Path="src/TransportCompany.ServiceDefaults/TransportCompany.ServiceDefaults.csproj" />
+    <Project Path="src/TransportCompany.Generator.Grpc/TransportCompany.Generator.Grpc.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Project Path="src/TransportCompany.Domain/TransportCompany.Domain.csproj" />
