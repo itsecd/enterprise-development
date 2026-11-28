@@ -1,5 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Museum.Application.Data;
 using Museum.Contracts;
-using Museum.Domain.Data;
 using Museum.Domain.Entities;
 
 namespace Museum.Application.Repositories;
@@ -7,76 +8,55 @@ namespace Museum.Application.Repositories;
 /// <summary>
 /// Работает с экскурсиями в хранилище музея.
 /// </summary>
-public class ToursRepository(MuseumContext context)
+public class ToursRepository(MuseumDbContext context)
 {
     /// <summary>Возвращает все экскурсии.</summary>
     public IReadOnlyList<TourResponse> GetAll()
     {
-        lock (context) return context.Tours.OrderBy(x => x.Id).Select(ToResponse).ToArray();
+        return context.Tours.Include(x => x.TourExhibitions).AsNoTracking()
+            .OrderBy(x => x.Id).ToArray().Select(ToResponse).ToArray();
     }
 
     /// <summary>Возвращает экскурсию по идентификатору.</summary>
     public TourResponse? GetById(int id)
     {
-        lock (context)
-        {
-            var tour = context.Tours.FirstOrDefault(x => x.Id == id);
-            return tour is null ? null : ToResponse(tour);
-        }
+        var tour = context.Tours.Include(x => x.TourExhibitions)
+            .AsNoTracking().FirstOrDefault(x => x.Id == id);
+        return tour is null ? null : ToResponse(tour);
     }
 
     /// <summary>Создаёт экскурсию.</summary>
     public TourResponse Create(TourRequest request)
     {
-        lock (context)
+        var tour = new Tour
         {
-            var nextId = context.Tours.Count == 0 ? 1 : context.Tours.Max(x => x.Id) + 1;
-            var tour = new Tour
-            {
-                Id = nextId,
-                StartDateTime = request.StartDateTime,
-                Duration = request.Duration
-            };
-            context.Tours.Add(tour);
-            return ToResponse(tour);
-        }
+            StartDateTime = request.StartDateTime,
+            Duration = request.Duration
+        };
+        context.Tours.Add(tour);
+        context.SaveChanges();
+        return ToResponse(tour);
     }
 
     /// <summary>Изменяет существующую экскурсию.</summary>
     public bool Update(int id, TourRequest request)
     {
-        lock (context)
-        {
-            var tour = context.Tours.FirstOrDefault(x => x.Id == id);
-            if (tour is null) return false;
-            tour.StartDateTime = request.StartDateTime;
-            tour.Duration = request.Duration;
-            return true;
-        }
+        var tour = context.Tours.FirstOrDefault(x => x.Id == id);
+        if (tour is null) return false;
+        tour.StartDateTime = request.StartDateTime;
+        tour.Duration = request.Duration;
+        context.SaveChanges();
+        return true;
     }
 
     /// <summary>Удаляет экскурсию вместе с билетами и связями с выставками.</summary>
     public bool Delete(int id)
     {
-        lock (context)
-        {
-            var tour = context.Tours.FirstOrDefault(x => x.Id == id);
-            if (tour is null) return false;
-            foreach (var ticket in tour.Tickets.ToList())
-            {
-                ticket.Visitor.Tickets.Remove(ticket);
-                tour.Tickets.Remove(ticket);
-                context.Tickets.Remove(ticket);
-            }
-            foreach (var relation in tour.TourExhibitions.ToList())
-            {
-                relation.Exhibition.TourExhibitions.Remove(relation);
-                tour.TourExhibitions.Remove(relation);
-                context.TourExhibitions.Remove(relation);
-            }
-            context.Tours.Remove(tour);
-            return true;
-        }
+        var tour = context.Tours.FirstOrDefault(x => x.Id == id);
+        if (tour is null) return false;
+        context.Tours.Remove(tour);
+        context.SaveChanges();
+        return true;
     }
 
     /// <summary>Преобразует доменную сущность в ответ API.</summary>
