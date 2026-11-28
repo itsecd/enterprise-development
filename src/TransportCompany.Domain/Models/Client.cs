@@ -1,11 +1,12 @@
 ﻿using TransportCompany.Domain.Shared.Enums;
+using TransportCompany.Domain.Common;
 
 namespace TransportCompany.Domain.Models;
 
 /// <summary>
 /// Клиент транспортной компании — ФИО или название организации
 /// </summary>
-public class Client
+public class Client : IEntity
 {
     /// <summary>
     /// Уникальный идентификатор

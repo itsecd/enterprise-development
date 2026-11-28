@@ -1,11 +1,12 @@
 ﻿using TransportCompany.Domain.Shared.Enums;
+using TransportCompany.Domain.Common;
 
 namespace TransportCompany.Domain.Models;
 
 /// <summary>
 /// Рейс транспортного средства
 /// </summary>
-public class Trip
+public class Trip : IEntity
 {
     /// <summary>
     /// Уникальный идентификатор

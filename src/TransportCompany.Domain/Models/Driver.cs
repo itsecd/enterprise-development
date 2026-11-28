@@ -1,11 +1,12 @@
 ﻿using TransportCompany.Domain.Shared.Enums;
+using TransportCompany.Domain.Common;
 
 namespace TransportCompany.Domain.Models;
 
 /// <summary>
 /// Водитель транспортного средства
 /// </summary>
-public class Driver
+public class Driver : IEntity
 {
     /// <summary>
     /// Уникальный идентификатор

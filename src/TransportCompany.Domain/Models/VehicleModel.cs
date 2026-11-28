@@ -1,11 +1,12 @@
 ﻿using TransportCompany.Domain.Shared.Enums;
+using TransportCompany.Domain.Common;
 
 namespace TransportCompany.Domain.Models;
 
 /// <summary>
 /// Модель транспортного средства (справочник)
 /// </summary>
-public class VehicleModel
+public class VehicleModel : IEntity
 {
     /// <summary>
     /// Уникальный идентификатор
