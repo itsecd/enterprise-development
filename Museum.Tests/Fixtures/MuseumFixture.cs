@@ -1,5 +1,4 @@
 ﻿using Museum.Domain.Data;
-using Museum.Application.Services;
 
 namespace Museum.Tests.Fixtures;
 
@@ -11,13 +10,9 @@ public class MuseumFixture
     /// <summary>Созданный контекст тестовых данных.</summary>
     public MuseumContext Context { get; }
 
-    /// <summary>Сервис для аналитических тестов.</summary>
-    public MuseumAnalyticsService AnalyticsService { get; }
-
-    /// <summary>Создаёт фиксированные данные и аналитический сервис.</summary>
+    /// <summary>Создаёт фиксированные тестовые данные.</summary>
     public MuseumFixture()
     {
         Context = DataSeeder.Seed();
-        AnalyticsService = new MuseumAnalyticsService(Context);
     }
 }

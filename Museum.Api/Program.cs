@@ -1,6 +1,7 @@
 using Museum.Application.Services;
 using Museum.Application.Repositories;
-using Museum.Domain.Data;
+using Museum.Application.Data;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,7 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-builder.Services.AddSingleton<MuseumContext>(_ => DataSeeder.Seed());
+builder.Services.AddDbContext<MuseumDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("museumdb")));
 builder.Services.AddScoped<MuseumAnalyticsService>();
 builder.Services.AddScoped<ExhibitionsRepository>();
 builder.Services.AddScoped<ToursRepository>();

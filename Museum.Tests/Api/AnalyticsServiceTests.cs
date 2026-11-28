@@ -6,7 +6,7 @@ namespace Museum.Tests.Api;
 /// <summary>
 /// Проверяет аналитические запросы сервера.
 /// </summary>
-public class AnalyticsServiceTests(MuseumFixture fixture) : IClassFixture<MuseumFixture>
+public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFixture<MuseumAnalyticsDbFixture>
 {
     /// <summary>Проверяет топ-5 выставок по числу посетителей.</summary>
     [Fact]
