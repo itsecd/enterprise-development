@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using TransportCompany.Api.Grpc;
+using TransportCompany.Contracts.Protos;
 using TransportCompany.Application.Services;
 using TransportCompany.Contracts.Interfaces;
 using TransportCompany.Domain.Interfaces;
@@ -48,6 +50,12 @@ builder.Services.AddScoped<IVehicleModelService, VehicleModelService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+
+builder.Services.AddGrpcClient<TripGenerator.TripGeneratorClient>(options =>
+{
+    options.Address = new Uri("https://transportcompany-generator:5000");
+});
+builder.Services.AddHostedService<TripGeneratorClient>();
 
 var app = builder.Build();
 
