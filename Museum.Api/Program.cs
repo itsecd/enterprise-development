@@ -20,6 +20,13 @@ builder.Services.AddScoped<TourExhibitionsRepository>();
 
 var app = builder.Build();
 
+// Apply the InitialCreate migration, including its seed data.
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<MuseumDbContext>();
+    context.Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

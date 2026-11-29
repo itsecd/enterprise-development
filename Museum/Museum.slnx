@@ -2,6 +2,7 @@
   <Folder Name="/Элементы решения/">
     <File Path="global.json" />
   </Folder>
+  <Project Path="../Museum.AppHost/Museum.AppHost.csproj" />
   <Project Path="../Museum.Api/Museum.Api.csproj" />
   <Project Path="../Museum.Application/Museum.Application.csproj" />
   <Project Path="../Museum.Contracts/Museum.Contracts.csproj" />
