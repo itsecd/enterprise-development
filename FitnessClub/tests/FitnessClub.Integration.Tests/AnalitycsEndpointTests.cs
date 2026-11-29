@@ -11,7 +11,7 @@ namespace FitnessClub.Integration.Tests;
 /// <summary>
 /// Аналитические запросы через HTTP, EF Core и MySQL
 /// </summary>
-public class AnalyticsEndpointsTests(ApiFixture fixture) : IClassFixture<ApiFixture>
+public class AnalyticsEndpointTests(ApiFixture fixture)
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {

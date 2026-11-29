@@ -5,9 +5,12 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 builder.Configuration.AddUserSecrets(Assembly.GetExecutingAssembly());
 
+var ephemeral = builder.Configuration.GetValue<bool>("UseEphemeralStorage");
+
 var mysqlPassword = builder.AddParameter("mysql-password", secret: true);
-var mysql = builder.AddMySql("mysql", mysqlPassword, port: 3306)
-    .WithDataVolume("fitnessclub-mysql-data");
+var mysql = builder.AddMySql("mysql", mysqlPassword, port: ephemeral ? null : 3306);
+if (!ephemeral)
+    mysql.WithDataVolume("fitnessclub-mysql-data");
 var db = mysql.AddDatabase("fitnessclub-db");
 
 var migrations = builder
