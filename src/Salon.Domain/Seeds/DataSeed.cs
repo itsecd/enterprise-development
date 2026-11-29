@@ -31,46 +31,67 @@ public class DataSeed
         Appointments = CreateAppointments(Clients, Masters, Services);
     }
 
+    /// <summary>
+    /// Идентификатор клиента из начальных данных по порядковому номеру (1-10).
+    /// Идентификаторы фиксированы, чтобы сервис генерации мог ссылаться на эти записи
+    /// </summary>
+    /// <param name="number">Порядковый номер клиента</param>
+    public static Guid ClientId(int number) => BuildId(1, number);
+
+    /// <summary>
+    /// Идентификатор мастера из начальных данных по порядковому номеру (1-10)
+    /// </summary>
+    /// <param name="number">Порядковый номер мастера</param>
+    public static Guid MasterId(int number) => BuildId(2, number);
+
+    /// <summary>
+    /// Идентификатор услуги из начальных данных по порядковому номеру (1-10)
+    /// </summary>
+    /// <param name="number">Порядковый номер услуги</param>
+    public static Guid ServiceId(int number) => BuildId(3, number);
+
+    private static Guid BuildId(int kind, int number) => new($"00000000-0000-0000-{kind:D4}-{number:D12}");
+
     private static List<Client> CreateClients() =>
     [
-        new Client { Id = Guid.NewGuid(), FullName = "Иванова Анна Сергеевна",       Gender = Gender.Female, BirthDate = new DateOnly(1998, 4, 12),  Phone = "+79000000001" },
-        new Client { Id = Guid.NewGuid(), FullName = "Петров Алексей Иванович",      Gender = Gender.Male,   BirthDate = new DateOnly(1995, 7, 20),  Phone = "+79000000002" },
-        new Client { Id = Guid.NewGuid(), FullName = "Смирнова Мария Олеговна",      Gender = Gender.Female, BirthDate = new DateOnly(2000, 1, 15),  Phone = "+79000000003" },
-        new Client { Id = Guid.NewGuid(), FullName = "Кузнецова Елена Андреевна",    Gender = Gender.Female, BirthDate = new DateOnly(1992, 5, 8),   Phone = "+79000000004" },
-        new Client { Id = Guid.NewGuid(), FullName = "Волкова Ольга Петровна",       Gender = Gender.Female, BirthDate = new DateOnly(1988, 11, 30), Phone = "+79000000005" },
-        new Client { Id = Guid.NewGuid(), FullName = "Соколов Дмитрий Сергеевич",    Gender = Gender.Male,   BirthDate = new DateOnly(2002, 2, 10),  Phone = "+79000000006" },
-        new Client { Id = Guid.NewGuid(), FullName = "Попова Наталья Викторовна",    Gender = Gender.Female, BirthDate = new DateOnly(1997, 9, 22),  Phone = "+79000000007" },
-        new Client { Id = Guid.NewGuid(), FullName = "Морозова Ирина Павловна",      Gender = Gender.Female, BirthDate = new DateOnly(1990, 6, 18),  Phone = "+79000000008" },
-        new Client { Id = Guid.NewGuid(), FullName = "Лебедев Максим Александрович", Gender = Gender.Male,   BirthDate = new DateOnly(2001, 12, 5),  Phone = "+79000000009" },
-        new Client { Id = Guid.NewGuid(), FullName = "Новикова Светлана Игоревна",   Gender = Gender.Female, BirthDate = new DateOnly(1996, 3, 25),  Phone = "+79000000010" }
+        new Client { Id = ClientId(1), FullName = "Иванова Анна Сергеевна",       Gender = Gender.Female, BirthDate = new DateOnly(1998, 4, 12),  Phone = "+79000000001" },
+        new Client { Id = ClientId(2), FullName = "Петров Алексей Иванович",      Gender = Gender.Male,   BirthDate = new DateOnly(1995, 7, 20),  Phone = "+79000000002" },
+        new Client { Id = ClientId(3), FullName = "Смирнова Мария Олеговна",      Gender = Gender.Female, BirthDate = new DateOnly(2000, 1, 15),  Phone = "+79000000003" },
+        new Client { Id = ClientId(4), FullName = "Кузнецова Елена Андреевна",    Gender = Gender.Female, BirthDate = new DateOnly(1992, 5, 8),   Phone = "+79000000004" },
+        new Client { Id = ClientId(5), FullName = "Волкова Ольга Петровна",       Gender = Gender.Female, BirthDate = new DateOnly(1988, 11, 30), Phone = "+79000000005" },
+        new Client { Id = ClientId(6), FullName = "Соколов Дмитрий Сергеевич",    Gender = Gender.Male,   BirthDate = new DateOnly(2002, 2, 10),  Phone = "+79000000006" },
+        new Client { Id = ClientId(7), FullName = "Попова Наталья Викторовна",    Gender = Gender.Female, BirthDate = new DateOnly(1997, 9, 22),  Phone = "+79000000007" },
+        new Client { Id = ClientId(8), FullName = "Морозова Ирина Павловна",      Gender = Gender.Female, BirthDate = new DateOnly(1990, 6, 18),  Phone = "+79000000008" },
+        new Client { Id = ClientId(9), FullName = "Лебедев Максим Александрович", Gender = Gender.Male,   BirthDate = new DateOnly(2001, 12, 5),  Phone = "+79000000009" },
+        new Client { Id = ClientId(10), FullName = "Новикова Светлана Игоревна",   Gender = Gender.Female, BirthDate = new DateOnly(1996, 3, 25),  Phone = "+79000000010" }
     ];
 
     private static List<Master> CreateMasters() =>
     [
-        new Master { Id = Guid.NewGuid(), FullName = "Александрова Елена Владимировна", Gender = Gender.Female, BirthDate = new DateOnly(1985, 3, 12),  PassportNumber = "7001000001", Specialization = "Парикмахер",      ExperienceYears = 8  },
-        new Master { Id = Guid.NewGuid(), FullName = "Иванов Сергей Петрович",          Gender = Gender.Male,   BirthDate = new DateOnly(1990, 7, 21),  PassportNumber = "7001000002", Specialization = "Барбер",          ExperienceYears = 3  },
-        new Master { Id = Guid.NewGuid(), FullName = "Павлова Ольга Николаевна",        Gender = Gender.Female, BirthDate = new DateOnly(1982, 2, 17),  PassportNumber = "7001000003", Specialization = "Колорист",        ExperienceYears = 12 },
-        new Master { Id = Guid.NewGuid(), FullName = "Сидорова Марина Андреевна",       Gender = Gender.Female, BirthDate = new DateOnly(1988, 5, 14),  PassportNumber = "7001000004", Specialization = "Мастер маникюра", ExperienceYears = 6  },
-        new Master { Id = Guid.NewGuid(), FullName = "Крылов Дмитрий Сергеевич",        Gender = Gender.Male,   BirthDate = new DateOnly(1995, 11, 5),  PassportNumber = "7001000005", Specialization = "Мастер педикюра", ExperienceYears = 2  },
-        new Master { Id = Guid.NewGuid(), FullName = "Васильева Ирина Олеговна",        Gender = Gender.Female, BirthDate = new DateOnly(1984, 6, 25),  PassportNumber = "7001000006", Specialization = "Визажист",        ExperienceYears = 10 },
-        new Master { Id = Guid.NewGuid(), FullName = "Федорова Екатерина Ильинична",    Gender = Gender.Female, BirthDate = new DateOnly(1993, 9, 30),  PassportNumber = "7001000007", Specialization = "Стилист",         ExperienceYears = 7  },
-        new Master { Id = Guid.NewGuid(), FullName = "Николаев Артем Викторович",       Gender = Gender.Male,   BirthDate = new DateOnly(1992, 4, 19),  PassportNumber = "7001000008", Specialization = "Парикмахер",      ExperienceYears = 5  },
-        new Master { Id = Guid.NewGuid(), FullName = "Орлова Татьяна Сергеевна",        Gender = Gender.Female, BirthDate = new DateOnly(1987, 8, 3),   PassportNumber = "7001000009", Specialization = "Косметолог",      ExperienceYears = 9  },
-        new Master { Id = Guid.NewGuid(), FullName = "Максимов Павел Андреевич",        Gender = Gender.Male,   BirthDate = new DateOnly(1999, 12, 12), PassportNumber = "7001000010", Specialization = "Барбер",          ExperienceYears = 1  }
+        new Master { Id = MasterId(1), FullName = "Александрова Елена Владимировна", Gender = Gender.Female, BirthDate = new DateOnly(1985, 3, 12),  PassportNumber = "7001000001", Specialization = "Парикмахер",      ExperienceYears = 8  },
+        new Master { Id = MasterId(2), FullName = "Иванов Сергей Петрович",          Gender = Gender.Male,   BirthDate = new DateOnly(1990, 7, 21),  PassportNumber = "7001000002", Specialization = "Барбер",          ExperienceYears = 3  },
+        new Master { Id = MasterId(3), FullName = "Павлова Ольга Николаевна",        Gender = Gender.Female, BirthDate = new DateOnly(1982, 2, 17),  PassportNumber = "7001000003", Specialization = "Колорист",        ExperienceYears = 12 },
+        new Master { Id = MasterId(4), FullName = "Сидорова Марина Андреевна",       Gender = Gender.Female, BirthDate = new DateOnly(1988, 5, 14),  PassportNumber = "7001000004", Specialization = "Мастер маникюра", ExperienceYears = 6  },
+        new Master { Id = MasterId(5), FullName = "Крылов Дмитрий Сергеевич",        Gender = Gender.Male,   BirthDate = new DateOnly(1995, 11, 5),  PassportNumber = "7001000005", Specialization = "Мастер педикюра", ExperienceYears = 2  },
+        new Master { Id = MasterId(6), FullName = "Васильева Ирина Олеговна",        Gender = Gender.Female, BirthDate = new DateOnly(1984, 6, 25),  PassportNumber = "7001000006", Specialization = "Визажист",        ExperienceYears = 10 },
+        new Master { Id = MasterId(7), FullName = "Федорова Екатерина Ильинична",    Gender = Gender.Female, BirthDate = new DateOnly(1993, 9, 30),  PassportNumber = "7001000007", Specialization = "Стилист",         ExperienceYears = 7  },
+        new Master { Id = MasterId(8), FullName = "Николаев Артем Викторович",       Gender = Gender.Male,   BirthDate = new DateOnly(1992, 4, 19),  PassportNumber = "7001000008", Specialization = "Парикмахер",      ExperienceYears = 5  },
+        new Master { Id = MasterId(9), FullName = "Орлова Татьяна Сергеевна",        Gender = Gender.Female, BirthDate = new DateOnly(1987, 8, 3),   PassportNumber = "7001000009", Specialization = "Косметолог",      ExperienceYears = 9  },
+        new Master { Id = MasterId(10), FullName = "Максимов Павел Андреевич",        Gender = Gender.Male,   BirthDate = new DateOnly(1999, 12, 12), PassportNumber = "7001000010", Specialization = "Барбер",          ExperienceYears = 1  }
     ];
 
     private static List<Service> CreateServices() =>
     [
-        new Service { Id = Guid.NewGuid(), Name = "Стрижка",          Category = ServiceCategory.Hairdressing, Price = 1500m, Duration = TimeSpan.FromMinutes(60)  },
-        new Service { Id = Guid.NewGuid(), Name = "Окрашивание",      Category = ServiceCategory.Hairdressing, Price = 4500m, Duration = TimeSpan.FromMinutes(180) },
-        new Service { Id = Guid.NewGuid(), Name = "Маникюр",          Category = ServiceCategory.Nails,        Price = 1800m, Duration = TimeSpan.FromMinutes(90)  },
-        new Service { Id = Guid.NewGuid(), Name = "Укладка",          Category = ServiceCategory.Hairdressing, Price = 1200m, Duration = TimeSpan.FromMinutes(45)  },
-        new Service { Id = Guid.NewGuid(), Name = "Педикюр",          Category = ServiceCategory.Nails,        Price = 2200m, Duration = TimeSpan.FromMinutes(120) },
-        new Service { Id = Guid.NewGuid(), Name = "Макияж",           Category = ServiceCategory.Makeup,       Price = 2500m, Duration = TimeSpan.FromMinutes(90)  },
-        new Service { Id = Guid.NewGuid(), Name = "Коррекция бровей", Category = ServiceCategory.Cosmetology,  Price = 800m,  Duration = TimeSpan.FromMinutes(30)  },
-        new Service { Id = Guid.NewGuid(), Name = "Уход за лицом",    Category = ServiceCategory.Cosmetology,  Price = 3000m, Duration = TimeSpan.FromMinutes(60)  },
-        new Service { Id = Guid.NewGuid(), Name = "Лечение волос",    Category = ServiceCategory.Hairdressing, Price = 3500m, Duration = TimeSpan.FromMinutes(120) },
-        new Service { Id = Guid.NewGuid(), Name = "Массаж",           Category = ServiceCategory.Massage,      Price = 2800m, Duration = TimeSpan.FromMinutes(60)  }
+        new Service { Id = ServiceId(1), Name = "Стрижка",          Category = ServiceCategory.Hairdressing, Price = 1500m, Duration = TimeSpan.FromMinutes(60)  },
+        new Service { Id = ServiceId(2), Name = "Окрашивание",      Category = ServiceCategory.Hairdressing, Price = 4500m, Duration = TimeSpan.FromMinutes(180) },
+        new Service { Id = ServiceId(3), Name = "Маникюр",          Category = ServiceCategory.Nails,        Price = 1800m, Duration = TimeSpan.FromMinutes(90)  },
+        new Service { Id = ServiceId(4), Name = "Укладка",          Category = ServiceCategory.Hairdressing, Price = 1200m, Duration = TimeSpan.FromMinutes(45)  },
+        new Service { Id = ServiceId(5), Name = "Педикюр",          Category = ServiceCategory.Nails,        Price = 2200m, Duration = TimeSpan.FromMinutes(120) },
+        new Service { Id = ServiceId(6), Name = "Макияж",           Category = ServiceCategory.Makeup,       Price = 2500m, Duration = TimeSpan.FromMinutes(90)  },
+        new Service { Id = ServiceId(7), Name = "Коррекция бровей", Category = ServiceCategory.Cosmetology,  Price = 800m,  Duration = TimeSpan.FromMinutes(30)  },
+        new Service { Id = ServiceId(8), Name = "Уход за лицом",    Category = ServiceCategory.Cosmetology,  Price = 3000m, Duration = TimeSpan.FromMinutes(60)  },
+        new Service { Id = ServiceId(9), Name = "Лечение волос",    Category = ServiceCategory.Hairdressing, Price = 3500m, Duration = TimeSpan.FromMinutes(120) },
+        new Service { Id = ServiceId(10), Name = "Массаж",           Category = ServiceCategory.Massage,      Price = 2800m, Duration = TimeSpan.FromMinutes(60)  }
     ];
 
     private static List<Appointment> CreateAppointments(

@@ -1,5 +1,5 @@
 {
   "appHost": {
-    "path": "Salon.AppHost/Salon.AppHost.csproj"
+    "path": "src/Salon.AppHost/Salon.AppHost.csproj"
   }
 }

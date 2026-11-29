@@ -23,6 +23,7 @@
 	  <ProjectReference Include="..\Salon.Application\Salon.Application.csproj" />
 	  <ProjectReference Include="..\Salon.Contracts\Salon.Contracts.csproj" />
 	  <ProjectReference Include="..\Salon.Infrastructure.EntityFrameworkCore\Salon.Infrastructure.EntityFrameworkCore.csproj" />
+	  <ProjectReference Include="..\Salon.Infrastructure.Kafka\Salon.Infrastructure.Kafka.csproj" />
 	  <ProjectReference Include="..\Salon.ServiceDefaults\Salon.ServiceDefaults.csproj" />
 	</ItemGroup>
 

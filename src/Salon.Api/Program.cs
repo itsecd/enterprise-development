@@ -1,10 +1,13 @@
+using Confluent.Kafka;
 using Salon.Application.Services;
 using Microsoft.EntityFrameworkCore;
+using Salon.Contracts.Dtos;
 using Salon.Contracts.Interfaces;
 using Salon.Domain.Interfaces;
 using Salon.Domain.Seeds;
 using Salon.Infrastructure.EntityFrameworkCore.Context;
 using Salon.Infrastructure.EntityFrameworkCore.Repositories;
+using Salon.Infrastructure.Kafka;
 using Salon.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +38,18 @@ builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IMasterService, MasterService>();
 builder.Services.AddScoped<IServiceService, ServiceService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+
+// Потребитель Kafka: адрес брокера приходит от Aspire, чтение начинается с самого раннего непрочитанного сообщения
+builder.AddKafkaConsumer<Null, IList<CreateAppointmentDto>>("salon-kafka",
+    settings =>
+    {
+        settings.Config.GroupId = builder.Configuration["Kafka:ConsumerGroup"]
+            ?? throw new KeyNotFoundException("В конфигурации не задана группа потребителей Kafka:ConsumerGroup");
+        settings.Config.AutoOffsetReset = AutoOffsetReset.Earliest;
+        settings.Config.AllowAutoCreateTopics = true;
+    },
+    consumerBuilder => consumerBuilder.SetValueDeserializer(new AppointmentBatchDeserializer()));
+builder.Services.AddHostedService<AppointmentKafkaConsumer>();
 
 var app = builder.Build();
 

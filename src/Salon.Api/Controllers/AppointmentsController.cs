@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
@@ -84,6 +85,11 @@ public class AppointmentsController(
             var result = await _appointmentService.CreateAsync(dto);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
+        catch (ValidationException ex)
+        {
+            _logger.LogWarning("Запись не создана: {Reason}", ex.Message);
+            return BadRequest(ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Ошибка при создании записи");
@@ -115,6 +121,11 @@ public class AppointmentsController(
             }
 
             return NoContent();
+        }
+        catch (ValidationException ex)
+        {
+            _logger.LogWarning("Запись {Id} не обновлена: {Reason}", id, ex.Message);
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
