@@ -1,4 +1,5 @@
 using FoodDelivery.Application.Contracts.Categories;
+using FoodDelivery.Application.Repositories;
 using FoodDelivery.Domain.Entities;
 using MapsterMapper;
 
@@ -7,73 +8,56 @@ namespace FoodDelivery.Application.Services;
 /// <summary>
 /// Сервис управления категориями блюд.
 /// </summary>
-/// <param name="store">Хранилище данных.</param>
+/// <param name="categoryRepository">Репозиторий категорий.</param>
 /// <param name="mapper">Маппер сущностей и DTO.</param>
-public sealed class CategoryService(IFoodDeliveryStore store, IMapper mapper) : ICategoryService
+public sealed class CategoryService(ICategoryRepository categoryRepository, IMapper mapper) : ICategoryService
 {
     /// <inheritdoc/>
-    public IReadOnlyList<CategoryDto> GetAll()
+    public async Task<IReadOnlyList<CategoryDto>> GetAll(CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            return store.Categories
-                .Select(mapper.Map<CategoryDto>)
-                .ToList();
-        }
+        var categories = await categoryRepository.GetAllAsync(ct);
+        return categories.Select(mapper.Map<CategoryDto>).ToList();
     }
 
     /// <inheritdoc/>
-    public CategoryDto Get(int id)
+    public async Task<CategoryDto> Get(int id, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            var category = store.Categories.FirstOrDefault(c => c.Id == id)
-                ?? throw new KeyNotFoundException($"Category with Id {id} not found");
+        var category = await categoryRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Category with Id {id} not found");
 
-            return mapper.Map<CategoryDto>(category);
-        }
+        return mapper.Map<CategoryDto>(category);
     }
 
     /// <inheritdoc/>
-    public CategoryDto Create(CategoryCreateUpdateDto dto)
+    public async Task<CategoryDto> Create(CategoryCreateUpdateDto dto, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            var category = mapper.Map<Category>(dto);
-            category.Id = store.NextCategoryId();
-
-            store.Categories.Add(category);
-            return mapper.Map<CategoryDto>(category);
-        }
+        var category = mapper.Map<Category>(dto);
+        await categoryRepository.AddAsync(category, ct);
+        return mapper.Map<CategoryDto>(category);
     }
 
     /// <inheritdoc/>
-    public CategoryDto Update(int id, CategoryCreateUpdateDto dto)
+    public async Task<CategoryDto> Update(int id, CategoryCreateUpdateDto dto, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            var category = store.Categories.FirstOrDefault(c => c.Id == id)
-                ?? throw new KeyNotFoundException($"Category with Id {id} not found");
+        var category = await categoryRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Category with Id {id} not found");
 
-            mapper.Map(dto, category);
-            return mapper.Map<CategoryDto>(category);
-        }
+        mapper.Map(dto, category);
+        await categoryRepository.SaveChangesAsync(ct);
+        return mapper.Map<CategoryDto>(category);
     }
 
     /// <inheritdoc/>
-    public void Delete(int id)
+    public async Task Delete(int id, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
+        var category = await categoryRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Category with Id {id} not found");
+
+        if (await categoryRepository.HasDishesAsync(id, ct))
         {
-            var category = store.Categories.FirstOrDefault(c => c.Id == id)
-                ?? throw new KeyNotFoundException($"Category with Id {id} not found");
-
-            if (store.Dishes.Any(d => d.Category.Id == id))
-            {
-                throw new InvalidOperationException($"Category with Id {id} is referenced by existing dishes and cannot be deleted.");
-            }
-
-            store.Categories.Remove(category);
+            throw new InvalidOperationException($"Category with Id {id} is referenced by existing dishes and cannot be deleted.");
         }
+
+        await categoryRepository.RemoveAsync(category, ct);
     }
 }

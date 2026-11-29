@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - lab1
       - lab1-classes
       - lab2-server
+      - lab3-orm
   pull_request:
     branches:
       - main

@@ -12,8 +12,8 @@ namespace FoodDelivery.Application.Contracts.Dishes;
 /// <param name="CategoryId">Идентификатор категории.</param>
 /// <param name="RestaurantId">Идентификатор ресторана.</param>
 public sealed record DishCreateUpdateDto(
-    [Required] string Name,
-    string? Description,
+    [Required] [StringLength(200)] string Name,
+    [StringLength(1000)] string? Description,
     [Range(1, int.MaxValue)] int WeightGrams,
     [Range(0.01, double.MaxValue)] decimal Price,
     [Range(1, int.MaxValue)] int CategoryId,

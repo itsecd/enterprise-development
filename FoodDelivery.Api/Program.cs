@@ -7,13 +7,15 @@ using FoodDelivery.Application.Contracts.Dishes;
 using FoodDelivery.Application.Contracts.Orders;
 using FoodDelivery.Application.Contracts.Restaurants;
 using FoodDelivery.Application.Services;
-using FoodDelivery.Domain.Data;
-using FoodDelivery.Infrastructure.InMemory;
+using FoodDelivery.Infrastructure.EfCore;
 using Mapster;
 using MapsterMapper;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
 
 var mapsterConfig = new TypeAdapterConfig();
 new MapsterConfig().Register(mapsterConfig);
@@ -21,8 +23,7 @@ new MapsterConfig().Register(mapsterConfig);
 builder.Services.AddSingleton(mapsterConfig);
 builder.Services.AddScoped<IMapper>(sp => new Mapper(sp.GetRequiredService<TypeAdapterConfig>()));
 
-builder.Services.AddSingleton<TestData>();
-builder.Services.AddSingleton<IFoodDeliveryStore, InMemoryFoodDeliveryStore>();
+builder.Services.AddEfCoreInfrastructure(builder.Configuration.GetConnectionString("FoodDeliveryDb"));
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -39,10 +40,17 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.MapDefaultEndpoints();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
+    using (var scope = app.Services.CreateScope())
+    {
+        var dbContext = scope.ServiceProvider.GetRequiredService<FoodDeliveryDbContext>();
+        await dbContext.Database.MigrateAsync();
+    }
+
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
@@ -50,4 +58,4 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();

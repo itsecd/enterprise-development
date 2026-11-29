@@ -11,8 +11,8 @@ namespace FoodDelivery.Application.Contracts.Customers;
 /// <param name="PhoneNumber">Контактный номер телефона.</param>
 /// <param name="DeliveryAddress">Адрес доставки.</param>
 public sealed record CustomerCreateUpdateDto(
-    [Required] string LastName,
-    [Required] string FirstName,
-    string? Patronymic,
-    [Required] string PhoneNumber,
-    [Required] string DeliveryAddress);
+    [Required] [StringLength(100)] string LastName,
+    [Required] [StringLength(100)] string FirstName,
+    [StringLength(100)] string? Patronymic,
+    [Required] [Phone] [StringLength(30)] string PhoneNumber,
+    [Required] [StringLength(300)] string DeliveryAddress);

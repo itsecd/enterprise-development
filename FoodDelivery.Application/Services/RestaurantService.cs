@@ -1,4 +1,5 @@
 using FoodDelivery.Application.Contracts.Restaurants;
+using FoodDelivery.Application.Repositories;
 using FoodDelivery.Domain.Entities;
 using MapsterMapper;
 
@@ -7,78 +8,61 @@ namespace FoodDelivery.Application.Services;
 /// <summary>
 /// Сервис управления ресторанами.
 /// </summary>
-/// <param name="store">Хранилище данных.</param>
+/// <param name="restaurantRepository">Репозиторий ресторанов.</param>
 /// <param name="mapper">Маппер сущностей и DTO.</param>
-public sealed class RestaurantService(IFoodDeliveryStore store, IMapper mapper) : IRestaurantService
+public sealed class RestaurantService(IRestaurantRepository restaurantRepository, IMapper mapper) : IRestaurantService
 {
     /// <inheritdoc/>
-    public IReadOnlyList<RestaurantDto> GetAll()
+    public async Task<IReadOnlyList<RestaurantDto>> GetAll(CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            return store.Restaurants
-                .Select(mapper.Map<RestaurantDto>)
-                .ToList();
-        }
+        var restaurants = await restaurantRepository.GetAllAsync(ct);
+        return restaurants.Select(mapper.Map<RestaurantDto>).ToList();
     }
 
     /// <inheritdoc/>
-    public RestaurantDto Get(int id)
+    public async Task<RestaurantDto> Get(int id, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            var restaurant = store.Restaurants.FirstOrDefault(r => r.Id == id)
-                ?? throw new KeyNotFoundException($"Restaurant with Id {id} not found");
+        var restaurant = await restaurantRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Restaurant with Id {id} not found");
 
-            return mapper.Map<RestaurantDto>(restaurant);
-        }
+        return mapper.Map<RestaurantDto>(restaurant);
     }
 
     /// <inheritdoc/>
-    public RestaurantDto Create(RestaurantCreateUpdateDto dto)
+    public async Task<RestaurantDto> Create(RestaurantCreateUpdateDto dto, CancellationToken ct = default)
     {
         ValidateWorkingHours(dto);
 
-        lock (store.SyncRoot)
-        {
-            var restaurant = mapper.Map<Restaurant>(dto);
-            restaurant.Id = store.NextRestaurantId();
-
-            store.Restaurants.Add(restaurant);
-            return mapper.Map<RestaurantDto>(restaurant);
-        }
+        var restaurant = mapper.Map<Restaurant>(dto);
+        await restaurantRepository.AddAsync(restaurant, ct);
+        return mapper.Map<RestaurantDto>(restaurant);
     }
 
     /// <inheritdoc/>
-    public RestaurantDto Update(int id, RestaurantCreateUpdateDto dto)
+    public async Task<RestaurantDto> Update(int id, RestaurantCreateUpdateDto dto, CancellationToken ct = default)
     {
         ValidateWorkingHours(dto);
 
-        lock (store.SyncRoot)
-        {
-            var restaurant = store.Restaurants.FirstOrDefault(r => r.Id == id)
-                ?? throw new KeyNotFoundException($"Restaurant with Id {id} not found");
+        var restaurant = await restaurantRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Restaurant with Id {id} not found");
 
-            mapper.Map(dto, restaurant);
-            return mapper.Map<RestaurantDto>(restaurant);
-        }
+        mapper.Map(dto, restaurant);
+        await restaurantRepository.SaveChangesAsync(ct);
+        return mapper.Map<RestaurantDto>(restaurant);
     }
 
     /// <inheritdoc/>
-    public void Delete(int id)
+    public async Task Delete(int id, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
+        var restaurant = await restaurantRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Restaurant with Id {id} not found");
+
+        if (await restaurantRepository.HasDishesOrOrdersAsync(id, ct))
         {
-            var restaurant = store.Restaurants.FirstOrDefault(r => r.Id == id)
-                ?? throw new KeyNotFoundException($"Restaurant with Id {id} not found");
-
-            if (store.Dishes.Any(d => d.Restaurant.Id == id) || store.Orders.Any(o => o.Restaurant.Id == id))
-            {
-                throw new InvalidOperationException($"Restaurant with Id {id} is referenced by existing dishes or orders and cannot be deleted.");
-            }
-
-            store.Restaurants.Remove(restaurant);
+            throw new InvalidOperationException($"Restaurant with Id {id} is referenced by existing dishes or orders and cannot be deleted.");
         }
+
+        await restaurantRepository.RemoveAsync(restaurant, ct);
     }
 
     private static void ValidateWorkingHours(RestaurantCreateUpdateDto dto)

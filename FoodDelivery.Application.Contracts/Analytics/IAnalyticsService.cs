@@ -8,21 +8,24 @@ public interface IAnalyticsService
     /// <summary>
     /// Возвращает идентификаторы топ-5 ресторанов по количеству заказов.
     /// </summary>
+    /// <param name="ct">Токен отмены операции.</param>
     /// <returns>Список идентификаторов топ-5 ресторанов.</returns>
-    public IReadOnlyList<int> GetTop5Restaurants();
+    public Task<IReadOnlyList<int>> GetTop5RestaurantsAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Возвращает идентификаторы заказов с минимальным временем доставки.
     /// </summary>
+    /// <param name="ct">Токен отмены операции.</param>
     /// <returns>Список идентификаторов самых быстрых заказов.</returns>
-    public IReadOnlyList<int> GetFastestOrders();
+    public Task<IReadOnlyList<int>> GetFastestOrdersAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Возвращает идентификаторы клиентов, заказывавших в указанном ресторане, отсортированные по ФИО.
     /// </summary>
     /// <param name="restaurantId">Идентификатор ресторана.</param>
+    /// <param name="ct">Токен отмены операции.</param>
     /// <returns>Список идентификаторов клиентов, отсортированный по ФИО.</returns>
-    public IReadOnlyList<int> GetCustomersByRestaurant(int restaurantId);
+    public Task<IReadOnlyList<int>> GetCustomersByRestaurantAsync(int restaurantId, CancellationToken ct = default);
 
     /// <summary>
     /// Возвращает сводную информацию по категории блюд за указанный период.
@@ -30,15 +33,18 @@ public interface IAnalyticsService
     /// <param name="categoryId">Идентификатор категории блюд.</param>
     /// <param name="periodStart">Начало периода.</param>
     /// <param name="periodEnd">Окончание периода.</param>
+    /// <param name="ct">Токен отмены операции.</param>
     /// <returns>Сводная статистика заказов по категории за период.</returns>
-    public CategorySummaryDto GetCategorySummary(
+    public Task<CategorySummaryDto> GetCategorySummaryAsync(
         int categoryId,
         DateTime periodStart,
-        DateTime periodEnd);
+        DateTime periodEnd,
+        CancellationToken ct = default);
 
     /// <summary>
     /// Возвращает клиента, потратившего наибольшую сумму за всё время.
     /// </summary>
+    /// <param name="ct">Токен отмены операции.</param>
     /// <returns>Информация о клиенте с наибольшей суммой заказов.</returns>
-    public TopCustomerDto GetTopSpendingCustomer();
+    public Task<TopCustomerDto> GetTopSpendingCustomerAsync(CancellationToken ct = default);
 }

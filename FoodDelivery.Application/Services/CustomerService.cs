@@ -1,4 +1,5 @@
 using FoodDelivery.Application.Contracts.Customers;
+using FoodDelivery.Application.Repositories;
 using FoodDelivery.Domain.Entities;
 using MapsterMapper;
 
@@ -7,73 +8,56 @@ namespace FoodDelivery.Application.Services;
 /// <summary>
 /// Сервис управления клиентами.
 /// </summary>
-/// <param name="store">Хранилище данных.</param>
+/// <param name="customerRepository">Репозиторий клиентов.</param>
 /// <param name="mapper">Маппер сущностей и DTO.</param>
-public sealed class CustomerService(IFoodDeliveryStore store, IMapper mapper) : ICustomerService
+public sealed class CustomerService(ICustomerRepository customerRepository, IMapper mapper) : ICustomerService
 {
     /// <inheritdoc/>
-    public IReadOnlyList<CustomerDto> GetAll()
+    public async Task<IReadOnlyList<CustomerDto>> GetAll(CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            return store.Customers
-                .Select(mapper.Map<CustomerDto>)
-                .ToList();
-        }
+        var customers = await customerRepository.GetAllAsync(ct);
+        return customers.Select(mapper.Map<CustomerDto>).ToList();
     }
 
     /// <inheritdoc/>
-    public CustomerDto Get(int id)
+    public async Task<CustomerDto> Get(int id, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            var customer = store.Customers.FirstOrDefault(c => c.Id == id)
-                ?? throw new KeyNotFoundException($"Customer with Id {id} not found");
+        var customer = await customerRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Customer with Id {id} not found");
 
-            return mapper.Map<CustomerDto>(customer);
-        }
+        return mapper.Map<CustomerDto>(customer);
     }
 
     /// <inheritdoc/>
-    public CustomerDto Create(CustomerCreateUpdateDto dto)
+    public async Task<CustomerDto> Create(CustomerCreateUpdateDto dto, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            var customer = mapper.Map<Customer>(dto);
-            customer.Id = store.NextCustomerId();
-
-            store.Customers.Add(customer);
-            return mapper.Map<CustomerDto>(customer);
-        }
+        var customer = mapper.Map<Customer>(dto);
+        await customerRepository.AddAsync(customer, ct);
+        return mapper.Map<CustomerDto>(customer);
     }
 
     /// <inheritdoc/>
-    public CustomerDto Update(int id, CustomerCreateUpdateDto dto)
+    public async Task<CustomerDto> Update(int id, CustomerCreateUpdateDto dto, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
-        {
-            var customer = store.Customers.FirstOrDefault(c => c.Id == id)
-                ?? throw new KeyNotFoundException($"Customer with Id {id} not found");
+        var customer = await customerRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Customer with Id {id} not found");
 
-            mapper.Map(dto, customer);
-            return mapper.Map<CustomerDto>(customer);
-        }
+        mapper.Map(dto, customer);
+        await customerRepository.SaveChangesAsync(ct);
+        return mapper.Map<CustomerDto>(customer);
     }
 
     /// <inheritdoc/>
-    public void Delete(int id)
+    public async Task Delete(int id, CancellationToken ct = default)
     {
-        lock (store.SyncRoot)
+        var customer = await customerRepository.GetByIdAsync(id, ct)
+            ?? throw new KeyNotFoundException($"Customer with Id {id} not found");
+
+        if (await customerRepository.HasOrdersAsync(id, ct))
         {
-            var customer = store.Customers.FirstOrDefault(c => c.Id == id)
-                ?? throw new KeyNotFoundException($"Customer with Id {id} not found");
-
-            if (store.Orders.Any(o => o.Customer.Id == id))
-            {
-                throw new InvalidOperationException($"Customer with Id {id} is referenced by existing orders and cannot be deleted.");
-            }
-
-            store.Customers.Remove(customer);
+            throw new InvalidOperationException($"Customer with Id {id} is referenced by existing orders and cannot be deleted.");
         }
+
+        await customerRepository.RemoveAsync(customer, ct);
     }
 }

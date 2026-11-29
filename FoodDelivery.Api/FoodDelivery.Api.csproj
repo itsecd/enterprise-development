@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FoodDelivery.Application\FoodDelivery.Application.csproj" />
     <ProjectReference Include="..\FoodDelivery.Application.Contracts\FoodDelivery.Application.Contracts.csproj" />
-    <ProjectReference Include="..\FoodDelivery.Infrastructure.InMemory\FoodDelivery.Infrastructure.InMemory.csproj" />
+    <ProjectReference Include="..\FoodDelivery.Infrastructure.EfCore\FoodDelivery.Infrastructure.EfCore.csproj" />
+    <ProjectReference Include="..\FoodDelivery.ServiceDefaults\FoodDelivery.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>
