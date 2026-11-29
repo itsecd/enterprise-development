@@ -48,10 +48,6 @@ public class TripService(
     public bool Delete(int id) =>
         tripRepository.Delete(id);
 
-    internal static bool HasCompatibleLicense(LicenseCategory driverCategory, LicenseCategory requiredCategory) =>
-        driverCategory == requiredCategory ||
-        (driverCategory == LicenseCategory.CE && requiredCategory == LicenseCategory.C);
-
     private (Driver Driver, Vehicle Vehicle, Client Client) ValidateAndResolve(
         TripRequest request,
         int? currentTripId)
@@ -80,7 +76,7 @@ public class TripService(
                 $"Вес груза ({request.CargoWeight} т) превышает грузоподъёмность модели «{vehicle.Model.Name}» ({vehicle.Model.Capacity} т).");
         }
 
-        if (!HasCompatibleLicense(driver.LicenseCategory, vehicle.Model.RequiredLicenseCategory))
+        if (driver.LicenseCategory != vehicle.Model.RequiredLicenseCategory)
         {
             throw new BusinessValidationException(
                 $"Категория прав водителя ({driver.LicenseCategory}) не соответствует требуемой для модели «{vehicle.Model.Name}» ({vehicle.Model.RequiredLicenseCategory}).");

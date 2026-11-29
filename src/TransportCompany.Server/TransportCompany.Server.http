@@ -1,6 +1,98 @@
-@TransportCompany.Server_HostAddress = http://localhost:5154
+@HostAddress = http://localhost:5154
 
-GET {{TransportCompany.Server_HostAddress}}/weatherforecast/
+### 1. Аналитика: Клиенты по модели ТС (2 - КАМАЗ -> ожидаются Id 2, 3, 1)
+GET {{HostAddress}}/api/analytics/clients-by-model/2
 Accept: application/json
 
-###
+### 2. Аналитика: Транспортные средства в рейсе (ожидаются Id 1, 4, 7)
+GET {{HostAddress}}/api/analytics/vehicles-on-trip
+Accept: application/json
+
+### 3. Аналитика: Топ-5 водителей по количеству рейсов
+GET {{HostAddress}}/api/analytics/top-drivers
+Accept: application/json
+
+### 4. Аналитика: Количество рейсов для каждого ТС (включая 0 рейсов)
+GET {{HostAddress}}/api/analytics/trip-count-by-vehicle
+Accept: application/json
+
+### 5. Аналитика: Топ-5 клиентов по сумме затрат
+GET {{HostAddress}}/api/analytics/top-clients-by-cost
+Accept: application/json
+
+### CRUD: Получить всех клиентов
+GET {{HostAddress}}/api/clients
+Accept: application/json
+
+### CRUD: Создать нового клиента (201 Created)
+POST {{HostAddress}}/api/clients
+Content-Type: application/json
+
+{
+  "name": "СеверЛогистик",
+  "phone": "+7 900 123-45-67",
+  "type": "LegalPerson",
+  "legalForm": "ООО"
+}
+
+### Негативный кейс (400): Юр. лицо без LegalForm
+POST {{HostAddress}}/api/clients
+Content-Type: application/json
+
+{
+  "name": "БезФормы",
+  "phone": "+7 900 123-45-67",
+  "type": "LegalPerson",
+  "legalForm": null
+}
+
+### Негативный кейс (409): Удаление клиента, участвующего в рейсах
+DELETE {{HostAddress}}/api/clients/1
+
+### Негативный кейс (422): Создание рейса с несуществующим водителем
+POST {{HostAddress}}/api/trips
+Content-Type: application/json
+
+{
+  "driverId": 999,
+  "vehicleId": 1,
+  "clientId": 1,
+  "departurePoint": "Москва",
+  "destinationPoint": "Тверь",
+  "departureDate": "2026-04-01",
+  "cargoWeight": 1.0,
+  "cost": 25000,
+  "status": "Planned"
+}
+
+### Негативный кейс (400): Перегруз (ГАЗель 1.5 т, груз 10 т)
+POST {{HostAddress}}/api/trips
+Content-Type: application/json
+
+{
+  "driverId": 8,
+  "vehicleId": 1,
+  "clientId": 1,
+  "departurePoint": "Москва",
+  "destinationPoint": "Тверь",
+  "departureDate": "2026-04-01",
+  "cargoWeight": 10.0,
+  "cost": 25000,
+  "status": "Planned"
+}
+
+### Негативный кейс (409): Назначение активного водителя (Id 2) во второй рейс InProgress
+POST {{HostAddress}}/api/trips
+Content-Type: application/json
+
+{
+  "driverId": 2,
+  "vehicleId": 5,
+  "clientId": 1,
+  "departurePoint": "Москва",
+  "destinationPoint": "Самара",
+  "departureDate": "2026-04-01",
+  "cargoWeight": 15.0,
+  "cost": 95000,
+  "status": "InProgress"
+}
