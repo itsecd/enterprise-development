@@ -10,11 +10,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="..\xunit.runner.json"
+             Link="xunit.runner.json"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="xunit.v3.mtp-v2" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\FitnessClub.Contracts\FitnessClub.Contracts.csproj" />
     <ProjectReference Include="..\..\aspire\FitnessClub.AppHost\FitnessClub.AppHost.csproj" />
   </ItemGroup>
 
