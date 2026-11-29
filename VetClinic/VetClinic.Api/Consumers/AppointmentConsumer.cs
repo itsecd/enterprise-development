@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using Confluent.Kafka.Admin;
+using VetClinic.Application.Exceptions;
 using VetClinic.Application.Services;
 using VetClinic.Contracts.Messages;
 
@@ -63,7 +64,8 @@ internal sealed class AppointmentConsumer(
                         {
                             await ImportAsync(record.Message, stoppingToken);
                         }
-                        catch (Exception exception) when (exception is JsonException or ValidationException)
+                        catch (Exception exception) when (exception is JsonException or ValidationException
+                            or KeyNotFoundException or InvalidPetBreedException)
                         {
                             await SendToDeadLetterAsync(rejectedMessages, record, stoppingToken);
                             logger.LogWarning("Запись {Key} перенесена в {Topic}: {Reason}",

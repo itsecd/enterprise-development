@@ -263,10 +263,10 @@ public class ApiTests(ClinicApplicationFixture fixture)
     }
 
     /// <summary>
-    /// Битое сообщение переносится в отдельный топик, а следующий контракт сохраняется
+    /// Некорректные сообщения переносятся в отдельный топик, а следующий контракт сохраняется
     /// </summary>
     [Fact]
-    public async Task ConsumeAsync_WithMalformedJson_ArchivesMessageAndContinues()
+    public async Task ConsumeAsync_WithInvalidMessages_ArchivesMessagesAndContinues()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
@@ -287,8 +287,6 @@ public class ApiTests(ClinicApplicationFixture fixture)
         }).Build();
 
         var source = new TopicPartition(AppointmentContract.Topic, new Partition(0));
-        var invalid = new Message<string, string> { Key = Guid.NewGuid().ToString(), Value = "{" };
-        var sent = await producer.ProduceAsync(source, invalid, cancellationToken);
         var contract = new AppointmentContract(
             Guid.NewGuid(),
             new OwnerContract("Тестовый Владелец Питомца", "ул. Проверочная, 3", "+79000000003"),
@@ -297,20 +295,40 @@ public class ApiTests(ClinicApplicationFixture fixture)
             new DateTime(2026, 11, 30, 14, 0, 0),
             "780",
             false);
-        await producer.ProduceAsync(source, new Message<string, string>
+        var invalid = contract with { RoomNumber = "781" };
+        Message<string, string>[] rejectedMessages =
+        [
+            new() { Key = Guid.NewGuid().ToString(), Value = "{" },
+            ToMessage(invalid with { ExternalId = Guid.NewGuid(), Pet = invalid.Pet with { BreedId = int.MaxValue } }),
+            ToMessage(invalid with { ExternalId = Guid.NewGuid(), Pet = invalid.Pet with { Species = AnimalSpecies.Cat } }),
+            ToMessage(invalid with { ExternalId = Guid.NewGuid(), Vet = invalid.Vet with { SpecializationId = int.MaxValue } })
+        ];
+        var sent = new List<DeliveryResult<string, string>>();
+        foreach (var message in rejectedMessages)
         {
-            Key = contract.ExternalId.ToString(),
-            Value = JsonSerializer.Serialize(contract, JsonSerializerOptions.Web)
-        }, cancellationToken);
+            sent.Add(await producer.ProduceAsync(source, message, cancellationToken));
+        }
+
+        await producer.ProduceAsync(source, ToMessage(contract), cancellationToken);
 
         var appointments = await WaitForAppointmentsAsync(item => item.RoomNumber == contract.RoomNumber, cancellationToken);
         Assert.Single(appointments, item => item.RoomNumber == contract.RoomNumber);
+        Assert.DoesNotContain(appointments, item => item.RoomNumber == invalid.RoomNumber);
         rejected.Assign(new TopicPartitionOffset(AppointmentContract.DeadLetterTopic, new Partition(0), Offset.Beginning));
-        var archived = rejected.Consume(cancellationToken).Message;
-        Assert.Equal(invalid.Key, archived.Key);
-        Assert.Equal(invalid.Value, archived.Value);
-        Assert.Equal(sent.TopicPartitionOffset.ToString(),
-            Encoding.UTF8.GetString(archived.Headers.GetLastBytes("source-offset")));
+        foreach (var original in sent)
+        {
+            var archived = rejected.Consume(cancellationToken).Message;
+            Assert.Equal(original.Message.Key, archived.Key);
+            Assert.Equal(original.Message.Value, archived.Value);
+            Assert.Equal(original.TopicPartitionOffset.ToString(),
+                Encoding.UTF8.GetString(archived.Headers.GetLastBytes("source-offset")));
+        }
+
+        static Message<string, string> ToMessage(AppointmentContract item) => new()
+        {
+            Key = item.ExternalId.ToString(),
+            Value = JsonSerializer.Serialize(item, JsonSerializerOptions.Web)
+        };
     }
 
     /// <summary>
