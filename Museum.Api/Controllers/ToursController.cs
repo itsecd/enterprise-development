@@ -1,4 +1,4 @@
-```
+
 using Microsoft.AspNetCore.Mvc;
 using Museum.Contracts.Dto;
 using Museum.Contracts.Interfaces;
@@ -130,4 +130,4 @@ public sealed class ToursController(
         }
     }
 }
-```
+
