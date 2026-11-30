@@ -65,7 +65,7 @@ internal sealed class AppointmentConsumer(
                             await ImportAsync(record.Message, stoppingToken);
                         }
                         catch (Exception exception) when (exception is JsonException or ValidationException
-                            or KeyNotFoundException or InvalidPetBreedException)
+                            or KeyNotFoundException or InvalidPetBreedException or ConflictException)
                         {
                             await SendToDeadLetterAsync(rejectedMessages, record, stoppingToken);
                             logger.LogWarning("Запись {Key} перенесена в {Topic}: {Reason}",

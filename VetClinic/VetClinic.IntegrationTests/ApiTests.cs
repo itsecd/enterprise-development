@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using Confluent.Kafka.Admin;
+using Microsoft.Data.SqlClient;
 using VetClinic.Contracts.Dto.Appointments;
 using VetClinic.Contracts.Dto.Owners;
 using VetClinic.Contracts.Dto.Vets;
@@ -18,6 +19,7 @@ namespace VetClinic.IntegrationTests;
 [Collection(ClinicCollection.Name)]
 public class ApiTests(ClinicApplicationFixture fixture)
 {
+    private const string ConsumerGroup = "vetclinic-api";
     private readonly ClinicApplicationFixture _fixture = fixture;
 
     /// <summary>
@@ -140,7 +142,6 @@ public class ApiTests(ClinicApplicationFixture fixture)
     [Fact]
     public async Task ConsumeAsync_AfterDatabaseWriteFails_RetriesWithoutDuplicates()
     {
-        const string consumerGroup = "vetclinic-api";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
         var cancellationToken = timeout.Token;
@@ -155,7 +156,7 @@ public class ApiTests(ClinicApplicationFixture fixture)
         using var offsetReader = new ConsumerBuilder<Ignore, Ignore>(new ConsumerConfig
         {
             BootstrapServers = kafkaAddress,
-            GroupId = consumerGroup,
+            GroupId = ConsumerGroup,
             EnableAutoCommit = false
         }).Build();
         var contract = new AppointmentContract(
@@ -173,7 +174,6 @@ public class ApiTests(ClinicApplicationFixture fixture)
             Vet = contract.Vet with { PassportNumber = "1000 345678" },
             RoomNumber = "778"
         };
-        var blockingVet = await PostAsync<VetDto>("api/vets", pending.Vet);
         var next = contract with
         {
             ExternalId = Guid.NewGuid(),
@@ -185,21 +185,36 @@ public class ApiTests(ClinicApplicationFixture fixture)
 
         await PublishAsync(contract);
         var duplicateRecord = await PublishAsync(contract);
-        var initialConsumer = await WaitForGroupAsync(duplicateRecord.Offset.Value + 1);
+        var initialConsumer = await WaitForGroupAsync(
+            admin, offsetReader, partition, duplicateRecord.Offset.Value + 1, cancellationToken);
         Assert.NotNull(initialConsumer);
-        var pendingRecord = await PublishAsync(pending);
-        var nextRecord = await PublishAsync(next);
 
-        await WaitForGroupAsync(pendingRecord.Offset.Value, initialConsumer);
+        await using var sql = new SqlConnection(await _fixture.GetDatabaseConnectionStringAsync(cancellationToken));
+        await sql.OpenAsync(cancellationToken);
+        await using var constraint = new SqlCommand(
+            "ALTER TABLE [Vets] ADD CONSTRAINT [CK_TestRejectPassport] CHECK ([PassportNumber] <> N'1000 345678')", sql);
+        await constraint.ExecuteNonQueryAsync(cancellationToken);
+        DeliveryResult<string, string> nextRecord;
+        try
+        {
+            var pendingRecord = await PublishAsync(pending);
+            nextRecord = await PublishAsync(next);
+            await WaitForGroupAsync(
+                admin, offsetReader, partition, pendingRecord.Offset.Value, cancellationToken, initialConsumer);
 
-        var beforeRetry = await GetAsync<List<AppointmentDto>>("api/appointments");
-        Assert.DoesNotContain(beforeRetry, item => item.RoomNumber == pending.RoomNumber || item.RoomNumber == next.RoomNumber);
-        var ownersBeforeRetry = await GetAsync<List<OwnerDto>>("api/owners");
-        Assert.DoesNotContain(ownersBeforeRetry, owner => owner.FullName == pending.Owner.FullName);
+            var beforeRetry = await GetAsync<List<AppointmentDto>>("api/appointments");
+            Assert.DoesNotContain(beforeRetry,
+                item => item.RoomNumber == pending.RoomNumber || item.RoomNumber == next.RoomNumber);
+            var ownersBeforeRetry = await GetAsync<List<OwnerDto>>("api/owners");
+            Assert.DoesNotContain(ownersBeforeRetry, owner => owner.FullName == pending.Owner.FullName);
+        }
+        finally
+        {
+            constraint.CommandText = "ALTER TABLE [Vets] DROP CONSTRAINT [CK_TestRejectPassport]";
+            await constraint.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
 
-        using var response = await _fixture.Api.DeleteAsync($"api/vets/{blockingVet.Id}", cancellationToken);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        await WaitForGroupAsync(nextRecord.Offset.Value + 1);
+        await WaitForGroupAsync(admin, offsetReader, partition, nextRecord.Offset.Value + 1, cancellationToken);
         var appointments = await GetAsync<List<AppointmentDto>>("api/appointments");
 
         var saved = Assert.Single(appointments, item => item.RoomNumber == contract.RoomNumber);
@@ -212,53 +227,55 @@ public class ApiTests(ClinicApplicationFixture fixture)
         Assert.Single(owners, owner => owner.FullName == pending.Owner.FullName);
 
         Task<DeliveryResult<string, string>> PublishAsync(AppointmentContract item) =>
-            producer.ProduceAsync(partition, new Message<string, string>
-            {
-                Key = item.ExternalId.ToString(),
-                Value = JsonSerializer.Serialize(item, JsonSerializerOptions.Web)
-            }, cancellationToken);
+            producer.ProduceAsync(partition, ToMessage(item), cancellationToken);
+    }
 
-        async Task<string?> WaitForGroupAsync(long expectedOffset, string? previousConsumer = null)
+    private static async Task<string?> WaitForGroupAsync(
+        IAdminClient admin,
+        IConsumer<Ignore, Ignore> offsetReader,
+        TopicPartition partition,
+        long expectedOffset,
+        CancellationToken cancellationToken,
+        string? previousConsumer = null)
+    {
+        var committed = Offset.Unset.Value;
+        string? consumer = null;
+        try
         {
-            var committed = Offset.Unset.Value;
-            string? consumer = null;
-            try
+            while (true)
             {
-                while (true)
+                cancellationToken.ThrowIfCancellationRequested();
+                committed = Assert.Single(offsetReader.Committed([partition], TimeSpan.FromSeconds(5))).Offset.Value;
+                if (previousConsumer is not null)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    committed = Assert.Single(offsetReader.Committed([partition], TimeSpan.FromSeconds(5))).Offset.Value;
-                    if (previousConsumer is not null)
-                    {
-                        Assert.True(committed <= expectedOffset,
-                            $"Офсет {committed} прошёл запись {expectedOffset} до устранения конфликта в SQL Server");
-                    }
-
-                    if (committed >= expectedOffset)
-                    {
-                        var groups = await admin.DescribeConsumerGroupsAsync(
-                            [consumerGroup], new DescribeConsumerGroupsOptions { RequestTimeout = TimeSpan.FromSeconds(5) })
-                            .WaitAsync(cancellationToken);
-                        consumer = Assert.Single(groups.ConsumerGroupDescriptions).Members.SingleOrDefault()?.ConsumerId;
-                        if (consumer != previousConsumer)
-                        {
-                            return consumer;
-                        }
-                    }
-
-                    await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
+                    Assert.True(committed <= expectedOffset,
+                        $"Офсет {committed} прошёл запись {expectedOffset} до устранения сбоя записи в SQL Server");
                 }
+
+                if (committed >= expectedOffset)
+                {
+                    var groups = await admin.DescribeConsumerGroupsAsync(
+                        [ConsumerGroup], new DescribeConsumerGroupsOptions { RequestTimeout = TimeSpan.FromSeconds(5) })
+                        .WaitAsync(cancellationToken);
+                    consumer = Assert.Single(groups.ConsumerGroupDescriptions).Members.SingleOrDefault()?.ConsumerId;
+                    if (consumer != previousConsumer)
+                    {
+                        return consumer;
+                    }
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
             }
-            catch (OperationCanceledException exception) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
-            {
-                var expectedMember = previousConsumer is null
-                    ? "активный консьюмер"
-                    : $"выход консьюмера {previousConsumer} из группы";
-                throw new TimeoutException(
-                    $"Ожидался офсет {expectedOffset} и {expectedMember} в группе {consumerGroup}. " +
-                    $"Последний офсет {committed}, консьюмер {consumer ?? "отсутствует"}",
-                    exception);
-            }
+        }
+        catch (OperationCanceledException exception) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
+        {
+            var expectedMember = previousConsumer is null
+                ? "активный консьюмер"
+                : $"выход консьюмера {previousConsumer} из группы";
+            throw new TimeoutException(
+                $"Ожидался офсет {expectedOffset} и {expectedMember} в группе {ConsumerGroup}. " +
+                $"Последний офсет {committed}, консьюмер {consumer ?? "отсутствует"}",
+                exception);
         }
     }
 
@@ -295,13 +312,20 @@ public class ApiTests(ClinicApplicationFixture fixture)
             new DateTime(2026, 11, 30, 14, 0, 0),
             "780",
             false);
-        var invalid = contract with { RoomNumber = "781" };
+        var invalid = contract with
+        {
+            RoomNumber = "781",
+            Vet = contract.Vet with { PassportNumber = "1000 567893" }
+        };
+        await producer.ProduceAsync(source, ToMessage(contract), cancellationToken);
         Message<string, string>[] rejectedMessages =
         [
             new() { Key = Guid.NewGuid().ToString(), Value = "{" },
             ToMessage(invalid with { ExternalId = Guid.NewGuid(), Pet = invalid.Pet with { BreedId = int.MaxValue } }),
             ToMessage(invalid with { ExternalId = Guid.NewGuid(), Pet = invalid.Pet with { Species = AnimalSpecies.Cat } }),
-            ToMessage(invalid with { ExternalId = Guid.NewGuid(), Vet = invalid.Vet with { SpecializationId = int.MaxValue } })
+            ToMessage(invalid with { ExternalId = Guid.NewGuid(), Vet = invalid.Vet with { SpecializationId = int.MaxValue } }),
+            ToMessage(invalid with { ExternalId = Guid.NewGuid(), Vet = contract.Vet }),
+            ToMessage(contract with { ExternalId = Guid.NewGuid(), Vet = contract.Vet with { PassportNumber = "1000 567891" } })
         ];
         var sent = new List<DeliveryResult<string, string>>();
         foreach (var message in rejectedMessages)
@@ -309,26 +333,30 @@ public class ApiTests(ClinicApplicationFixture fixture)
             sent.Add(await producer.ProduceAsync(source, message, cancellationToken));
         }
 
-        await producer.ProduceAsync(source, ToMessage(contract), cancellationToken);
+        var next = invalid with
+        {
+            ExternalId = Guid.NewGuid(),
+            Vet = contract.Vet with { PassportNumber = "1000 567892" },
+            RoomNumber = "782"
+        };
+        await producer.ProduceAsync(source, ToMessage(next), cancellationToken);
 
-        var appointments = await WaitForAppointmentsAsync(item => item.RoomNumber == contract.RoomNumber, cancellationToken);
+        var appointments = await WaitForAppointmentsAsync(item => item.RoomNumber == next.RoomNumber, cancellationToken);
         Assert.Single(appointments, item => item.RoomNumber == contract.RoomNumber);
         Assert.DoesNotContain(appointments, item => item.RoomNumber == invalid.RoomNumber);
         rejected.Assign(new TopicPartitionOffset(AppointmentContract.DeadLetterTopic, new Partition(0), Offset.Beginning));
         foreach (var original in sent)
         {
-            var archived = rejected.Consume(cancellationToken).Message;
-            Assert.Equal(original.Message.Key, archived.Key);
+            Message<string, string> archived;
+            do
+            {
+                archived = rejected.Consume(cancellationToken).Message;
+            } while (archived.Key != original.Message.Key);
+
             Assert.Equal(original.Message.Value, archived.Value);
             Assert.Equal(original.TopicPartitionOffset.ToString(),
                 Encoding.UTF8.GetString(archived.Headers.GetLastBytes("source-offset")));
         }
-
-        static Message<string, string> ToMessage(AppointmentContract item) => new()
-        {
-            Key = item.ExternalId.ToString(),
-            Value = JsonSerializer.Serialize(item, JsonSerializerOptions.Web)
-        };
     }
 
     /// <summary>
@@ -344,12 +372,19 @@ public class ApiTests(ClinicApplicationFixture fixture)
 
         var appointments = await WaitForAppointmentsAsync(IsGenerated, cancellationToken);
         var generated = appointments.First(IsGenerated);
+        Assert.All(appointments.Where(IsGenerated), item => Assert.False(item.IsRepeat));
         var vet = await GetAsync<VetDto>($"api/vets/{generated.VetId}");
         Assert.Equal(3, vet.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
 
         bool IsGenerated(AppointmentDto item) =>
             item.DateTime.Date > today && item.RoomNumber is "101" or "102" or "205";
     }
+
+    private static Message<string, string> ToMessage(AppointmentContract item) => new()
+    {
+        Key = item.ExternalId.ToString(),
+        Value = JsonSerializer.Serialize(item, JsonSerializerOptions.Web)
+    };
 
     private async Task<List<AppointmentDto>> WaitForAppointmentsAsync(
         Func<AppointmentDto, bool> condition, CancellationToken cancellationToken)

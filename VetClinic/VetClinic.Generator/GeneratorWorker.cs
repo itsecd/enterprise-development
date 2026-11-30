@@ -32,7 +32,11 @@ internal sealed class GeneratorWorker(
             for (var index = 0; index < generation.BatchSize; index++)
             {
                 stoppingToken.ThrowIfCancellationRequested();
-                var contract = generator.Generate();
+                if (generator.Generate() is not { } contract)
+                {
+                    break;
+                }
+
                 var message = new Message<string, string>
                 {
                     Key = contract.ExternalId.ToString(),

@@ -8,6 +8,11 @@ namespace VetClinic.Domain.Repositories;
 public interface IAppointmentRepository : IRepository<Appointment>
 {
     /// <summary>
+    /// Проверить, занят ли кабинет в указанное время
+    /// </summary>
+    public Task<bool> RoomSlotExistsAsync(string roomNumber, DateTime dateTime, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Количество повторных приемов питомцев выбранной породы
     /// </summary>
     /// <param name="breedId">Идентификатор породы</param>

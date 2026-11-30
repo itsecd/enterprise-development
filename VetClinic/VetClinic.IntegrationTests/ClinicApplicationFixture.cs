@@ -76,6 +76,13 @@ public sealed class ClinicApplicationFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// Строка подключения к тестовой базе
+    /// </summary>
+    public async Task<string> GetDatabaseConnectionStringAsync(CancellationToken cancellationToken) =>
+        await Application.GetConnectionStringAsync("vetclinic", cancellationToken)
+            ?? throw new InvalidOperationException("Aspire не передал адрес SQL Server");
+
+    /// <summary>
     /// Запущенное приложение
     /// </summary>
     private DistributedApplication Application =>

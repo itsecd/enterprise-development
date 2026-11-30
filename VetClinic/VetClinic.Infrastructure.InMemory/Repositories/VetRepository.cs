@@ -18,6 +18,10 @@ public class VetRepository(VetClinicSeed seed) : InMemoryRepository<Vet>(seed, s
     protected override void SetId(Vet entity, int id) => entity.Id = id;
 
     /// <inheritdoc/>
+    public Task<bool> PassportExistsAsync(string passportNumber, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Seed.Vets.Any(vet => vet.PassportNumber == passportNumber));
+
+    /// <inheritdoc/>
     public Task<IReadOnlyList<Vet>> GetBySpeciesAsync(AnimalSpecies species, CancellationToken cancellationToken = default)
     {
         var result = Seed.Vets

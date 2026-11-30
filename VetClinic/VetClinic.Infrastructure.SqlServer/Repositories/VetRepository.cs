@@ -12,6 +12,10 @@ namespace VetClinic.Infrastructure.SqlServer.Repositories;
 public class VetRepository(VetClinicDbContext context) : EfRepository<Vet>(context), IVetRepository
 {
     /// <inheritdoc/>
+    public Task<bool> PassportExistsAsync(string passportNumber, CancellationToken cancellationToken = default) =>
+        Entities.AnyAsync(vet => vet.PassportNumber == passportNumber, cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<Vet>> GetBySpeciesAsync(AnimalSpecies species, CancellationToken cancellationToken = default) =>
         await Entities
             .AsNoTracking()

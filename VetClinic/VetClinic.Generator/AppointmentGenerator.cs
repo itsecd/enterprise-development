@@ -21,45 +21,58 @@ internal sealed class AppointmentGenerator
         (AnimalSpecies.Hamster, 10, 8, ["Хома", "Рыжик", "Пончик"], 0.1, 0.2)
     ];
 
-    private readonly Faker<AppointmentContract> _faker = new Faker<AppointmentContract>("ru")
-        .UseSeed(6411)
-        .CustomInstantiator(faker =>
-        {
-            var today = DateTime.Today;
-            var animal = faker.PickRandom(Animals);
-            var owner = new OwnerContract(
-                GenerateFullName(faker),
-                $"{faker.Address.StreetAddress()}, г. {faker.Address.City()}",
-                faker.Phone.PhoneNumber("+79#########"));
-            var pet = new PetContract(
-                faker.PickRandom(animal.Nicknames),
-                animal.Species,
-                animal.BreedId,
-                faker.Date.Between(today.AddYears(-2), today.AddMonths(-2)).Date,
-                Math.Round(faker.Random.Double(animal.MinWeight, animal.MaxWeight), 2));
-            var age = faker.Random.Int(25, 65);
-            var passport = Random.Shared.NextInt64(10_000_000_000).ToString("D10", CultureInfo.InvariantCulture);
-            var vet = new VetContract(
-                passport.Insert(4, " "),
-                GenerateFullName(faker),
-                today.Year - age,
-                animal.SpecializationId,
-                faker.Random.Int(1, age - 24));
-
-            return new AppointmentContract(
-                Guid.NewGuid(),
-                owner,
-                pet,
-                vet,
-                today.AddDays(faker.Random.Int(1, 14)).AddHours(faker.Random.Int(9, 17)),
-                faker.PickRandom("101", "102", "205"),
-                faker.Random.Bool(0.25f));
-        });
+    private static readonly string[] Rooms = ["101", "102", "205"];
+    private readonly Faker _faker = new("ru") { Random = new Randomizer(6411) };
+    private DateTime _nextStart;
+    private int _roomIndex;
 
     /// <summary>
-    /// Сгенерировать следующую запись на приём
+    /// Создать первичный приём на следующее свободное в расписании генератора время
     /// </summary>
-    public AppointmentContract Generate() => _faker.Generate();
+    public AppointmentContract? Generate()
+    {
+        var today = DateTime.Today;
+        if (_nextStart.Date <= today)
+        {
+            _nextStart = today.AddDays(1).AddHours(9);
+            _roomIndex = 0;
+        }
+
+        if (_nextStart.Date > today.AddDays(14))
+        {
+            return null;
+        }
+
+        var dateTime = _nextStart;
+        var roomNumber = Rooms[_roomIndex++];
+        if (_roomIndex == Rooms.Length)
+        {
+            _roomIndex = 0;
+            _nextStart = dateTime.Hour == 17 ? dateTime.Date.AddDays(1).AddHours(9) : dateTime.AddHours(1);
+        }
+
+        var animal = _faker.PickRandom(Animals);
+        var owner = new OwnerContract(
+            GenerateFullName(_faker),
+            $"{_faker.Address.StreetAddress()}, г. {_faker.Address.City()}",
+            _faker.Phone.PhoneNumber("+79#########"));
+        var pet = new PetContract(
+            _faker.PickRandom(animal.Nicknames),
+            animal.Species,
+            animal.BreedId,
+            _faker.Date.Between(today.AddYears(-2), today.AddMonths(-2)).Date,
+            Math.Round(_faker.Random.Double(animal.MinWeight, animal.MaxWeight), 2));
+        var age = _faker.Random.Int(25, 65);
+        var passport = Random.Shared.NextInt64(10_000_000_000).ToString("D10", CultureInfo.InvariantCulture);
+        var vet = new VetContract(
+            passport.Insert(4, " "),
+            GenerateFullName(_faker),
+            today.Year - age,
+            animal.SpecializationId,
+            _faker.Random.Int(1, age - 24));
+
+        return new AppointmentContract(Guid.NewGuid(), owner, pet, vet, dateTime, roomNumber, IsRepeat: false);
+    }
 
     /// <summary>
     /// Сгенерировать фамилию, имя и отчество

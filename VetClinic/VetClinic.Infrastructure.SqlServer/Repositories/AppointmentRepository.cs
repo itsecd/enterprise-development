@@ -11,6 +11,12 @@ namespace VetClinic.Infrastructure.SqlServer.Repositories;
 public class AppointmentRepository(VetClinicDbContext context) : EfRepository<Appointment>(context), IAppointmentRepository
 {
     /// <inheritdoc/>
+    public Task<bool> RoomSlotExistsAsync(
+        string roomNumber, DateTime dateTime, CancellationToken cancellationToken = default) =>
+        Entities.AnyAsync(appointment => appointment.RoomNumber == roomNumber && appointment.DateTime == dateTime,
+            cancellationToken);
+
+    /// <inheritdoc/>
     public async Task<int> CountRepeatByBreedAsync(int breedId, CancellationToken cancellationToken = default) =>
         await Entities.CountAsync(a => a.IsRepeat && a.Pet!.BreedId == breedId, cancellationToken);
 

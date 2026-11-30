@@ -5,6 +5,7 @@ using VetClinic.Contracts.Dto.Pets;
 using VetClinic.Contracts.Dto.Vets;
 using VetClinic.Contracts.Messages;
 using VetClinic.Infrastructure.InMemory;
+using VetClinic.Infrastructure.InMemory.Repositories;
 using VetClinic.Shared;
 using VetClinic.Tests.Fixtures;
 
@@ -105,5 +106,6 @@ public sealed class AppointmentImportTests
     /// </summary>
     private AppointmentImportService CreateImporter() =>
         new(_clinic.Owners, _clinic.Pets, _clinic.Vets, _clinic.Appointments,
+            new VetRepository(_clinic.Seed), new AppointmentRepository(_clinic.Seed),
             new ProcessedContractsInMemory(), new InMemoryClinicTransaction());
 }

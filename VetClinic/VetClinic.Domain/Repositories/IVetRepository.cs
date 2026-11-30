@@ -9,6 +9,11 @@ namespace VetClinic.Domain.Repositories;
 public interface IVetRepository : IRepository<Vet>
 {
     /// <summary>
+    /// Проверить, зарегистрирован ли врач с таким номером паспорта
+    /// </summary>
+    public Task<bool> PassportExistsAsync(string passportNumber, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Ветеринары, специализирующиеся на выбранном виде животных
     /// </summary>
     /// <param name="species">Вид животного</param>
