@@ -4,4 +4,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Museum.Shared\Museum.Shared.csproj" />
+	</ItemGroup>
 </Project>

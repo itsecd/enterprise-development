@@ -1,6 +1,6 @@
 ﻿
 using Museum.Domain.Entities;
-using Museum.Domain.Enums;
+using Museum.Shared.Enums;
 
 namespace Museum.Domain.Data;
 

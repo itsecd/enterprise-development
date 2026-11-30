@@ -1,6 +1,6 @@
 ﻿namespace Museum.Domain.Entities;
 
-using Museum.Domain.Enums;
+using Museum.Shared.Enums;
 
 /// <summary>
 /// Представляет выставку музея.

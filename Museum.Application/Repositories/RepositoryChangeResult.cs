@@ -5,12 +5,20 @@ namespace Museum.Application.Repositories;
 /// </summary>
 public enum RepositoryChangeResult
 {
-    /// <summary>Операция выполнена.</summary>
+    /// <summary>
+    /// Операция выполнена.
+    /// </summary>
     Success,
-    /// <summary>Изменяемая запись не найдена.</summary>
+    /// <summary>
+    /// Изменяемая запись не найдена.
+    /// </summary>
     NotFound,
-    /// <summary>Связанная запись не найдена.</summary>
+    /// <summary>
+    /// Связанная запись не найдена.
+    /// </summary>
     InvalidReference,
-    /// <summary>Такая связь уже существует.</summary>
+    /// <summary>
+    /// Такая связь уже существует.
+    /// </summary>
     Conflict
 }

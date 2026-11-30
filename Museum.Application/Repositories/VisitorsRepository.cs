@@ -8,23 +8,32 @@ namespace Museum.Application.Repositories;
 /// <summary>
 /// Работает с посетителями в хранилище музея.
 /// </summary>
-public class VisitorsRepository(MuseumDbContext context)
+/// <param name="context">Контекст базы данных.</param>
+public class VisitorsRepository(MuseumDbContext context) : IVisitorsRepository
 {
-    /// <summary>Возвращает всех посетителей.</summary>
+    /// <summary>
+    /// Возвращает всех посетителей.
+    /// </summary>
     public IReadOnlyList<VisitorResponse> GetAll()
     {
         return context.Visitors.AsNoTracking().OrderBy(x => x.Id)
             .ToArray().Select(ToResponse).ToArray();
     }
 
-    /// <summary>Возвращает посетителя по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает посетителя по идентификатору.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     public VisitorResponse? GetById(int id)
     {
         var visitor = context.Visitors.AsNoTracking().FirstOrDefault(x => x.Id == id);
         return visitor is null ? null : ToResponse(visitor);
     }
 
-    /// <summary>Создаёт посетителя.</summary>
+    /// <summary>
+    /// Создаёт посетителя.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     public VisitorResponse Create(VisitorRequest request)
     {
         var visitor = new Visitor
@@ -38,7 +47,11 @@ public class VisitorsRepository(MuseumDbContext context)
         return ToResponse(visitor);
     }
 
-    /// <summary>Изменяет существующего посетителя.</summary>
+    /// <summary>
+    /// Изменяет существующего посетителя.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
+    /// <param name="request">Данные запроса.</param>
     public bool Update(int id, VisitorRequest request)
     {
         var visitor = context.Visitors.FirstOrDefault(x => x.Id == id);
@@ -50,7 +63,10 @@ public class VisitorsRepository(MuseumDbContext context)
         return true;
     }
 
-    /// <summary>Удаляет посетителя вместе с его билетами.</summary>
+    /// <summary>
+    /// Удаляет посетителя вместе с его билетами.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     public bool Delete(int id)
     {
         var visitor = context.Visitors.FirstOrDefault(x => x.Id == id);
@@ -60,7 +76,10 @@ public class VisitorsRepository(MuseumDbContext context)
         return true;
     }
 
-    /// <summary>Преобразует доменную сущность в ответ API.</summary>
+    /// <summary>
+    /// Преобразует доменную сущность в ответ API.
+    /// </summary>
+    /// <param name="visitor">Посетитель.</param>
     private static VisitorResponse ToResponse(Visitor visitor) => new(
         visitor.Id, visitor.FullName, visitor.Phone, visitor.BirthDate);
 }

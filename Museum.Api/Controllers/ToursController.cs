@@ -7,11 +7,15 @@ namespace Museum.Api.Controllers;
 /// <summary>
 /// REST API для экскурсий.
 /// </summary>
+/// <param name="repository">Репозиторий данных.</param>
+/// <param name="logger">Средство ведения журнала.</param>
 [ApiController]
 [Route("api/tours")]
-public class ToursController(ToursRepository repository, ILogger<ToursController> logger) : ControllerBase
+public class ToursController(IToursRepository repository, ILogger<ToursController> logger) : ControllerBase
 {
-    /// <summary>Возвращает экскурсии.</summary>
+    /// <summary>
+    /// Возвращает экскурсии.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TourResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -28,7 +32,10 @@ public class ToursController(ToursRepository repository, ILogger<ToursController
         }
     }
 
-    /// <summary>Возвращает экскурсию по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает экскурсию по идентификатору.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(TourResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -48,7 +55,10 @@ public class ToursController(ToursRepository repository, ILogger<ToursController
         }
     }
 
-    /// <summary>Создаёт экскурсию.</summary>
+    /// <summary>
+    /// Создаёт экскурсию.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     [HttpPost]
     [ProducesResponseType(typeof(TourResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -70,7 +80,11 @@ public class ToursController(ToursRepository repository, ILogger<ToursController
         }
     }
 
-    /// <summary>Изменяет экскурсию.</summary>
+    /// <summary>
+    /// Изменяет экскурсию.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
+    /// <param name="request">Данные запроса.</param>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -93,7 +107,10 @@ public class ToursController(ToursRepository repository, ILogger<ToursController
         }
     }
 
-    /// <summary>Удаляет экскурсию.</summary>
+    /// <summary>
+    /// Удаляет экскурсию.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -113,7 +130,10 @@ public class ToursController(ToursRepository repository, ILogger<ToursController
         }
     }
 
-    /// <summary>Проверяет данные запроса.</summary>
+    /// <summary>
+    /// Проверяет данные запроса.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     private static bool IsValid(TourRequest request)
     {
         return request.StartDateTime != default && request.Duration > TimeSpan.Zero;

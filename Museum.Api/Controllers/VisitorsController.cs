@@ -7,11 +7,15 @@ namespace Museum.Api.Controllers;
 /// <summary>
 /// REST API для посетителей.
 /// </summary>
+/// <param name="repository">Репозиторий данных.</param>
+/// <param name="logger">Средство ведения журнала.</param>
 [ApiController]
 [Route("api/visitors")]
-public class VisitorsController(VisitorsRepository repository, ILogger<VisitorsController> logger) : ControllerBase
+public class VisitorsController(IVisitorsRepository repository, ILogger<VisitorsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает посетители.</summary>
+    /// <summary>
+    /// Возвращает посетителей.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<VisitorResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -28,7 +32,10 @@ public class VisitorsController(VisitorsRepository repository, ILogger<VisitorsC
         }
     }
 
-    /// <summary>Возвращает посетителя по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает посетителя по идентификатору.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(VisitorResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -48,7 +55,10 @@ public class VisitorsController(VisitorsRepository repository, ILogger<VisitorsC
         }
     }
 
-    /// <summary>Создаёт посетителя.</summary>
+    /// <summary>
+    /// Создаёт посетителя.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     [HttpPost]
     [ProducesResponseType(typeof(VisitorResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -70,7 +80,11 @@ public class VisitorsController(VisitorsRepository repository, ILogger<VisitorsC
         }
     }
 
-    /// <summary>Изменяет посетителя.</summary>
+    /// <summary>
+    /// Изменяет посетителя.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
+    /// <param name="request">Данные запроса.</param>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -93,7 +107,10 @@ public class VisitorsController(VisitorsRepository repository, ILogger<VisitorsC
         }
     }
 
-    /// <summary>Удаляет посетителя.</summary>
+    /// <summary>
+    /// Удаляет посетителя.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -113,7 +130,10 @@ public class VisitorsController(VisitorsRepository repository, ILogger<VisitorsC
         }
     }
 
-    /// <summary>Проверяет данные запроса.</summary>
+    /// <summary>
+    /// Проверяет данные запроса.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     private static bool IsValid(VisitorRequest request)
     {
         return !string.IsNullOrWhiteSpace(request.FullName)

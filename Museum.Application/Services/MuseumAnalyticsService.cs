@@ -7,7 +7,8 @@ namespace Museum.Application.Services;
 /// <summary>
 /// Выполняет аналитические запросы к данным музея.
 /// </summary>
-public class MuseumAnalyticsService(MuseumDbContext context)
+/// <param name="context">Контекст базы данных.</param>
+public class MuseumAnalyticsService(MuseumDbContext context) : IMuseumAnalyticsService
 {
     /// <summary>
     /// Возвращает пять выставок с наибольшим числом посетителей.
@@ -67,6 +68,8 @@ public class MuseumAnalyticsService(MuseumDbContext context)
     /// <summary>
     /// Возвращает статистику посещаемости по тематикам за период.
     /// </summary>
+    /// <param name="periodStart">Дата начала периода.</param>
+    /// <param name="periodEnd">Дата окончания периода.</param>
     public IReadOnlyList<ThemeAttendanceResponse> GetAttendanceByTheme(
         DateOnly periodStart,
         DateOnly periodEnd)
@@ -138,6 +141,9 @@ public class MuseumAnalyticsService(MuseumDbContext context)
     /// <summary>
     /// Возвращает экскурсии в выбранном зале за период.
     /// </summary>
+    /// <param name="hallNumber">Номер зала.</param>
+    /// <param name="periodStart">Дата начала периода.</param>
+    /// <param name="periodEnd">Дата окончания периода.</param>
     public IReadOnlyList<HallTourResponse> GetToursInHall(
         int hallNumber,
         DateOnly periodStart,
@@ -166,6 +172,7 @@ public class MuseumAnalyticsService(MuseumDbContext context)
     /// <summary>
     /// Возвращает посетителей экскурсии в порядке ФИО.
     /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
     public IReadOnlyList<TourVisitorResponse>? GetTourVisitors(int tourId)
     {
         if (!context.Tours.Any(tour => tour.Id == tourId))

@@ -7,24 +7,38 @@ namespace Museum.Application.Data;
 /// <summary>
 /// Контекст базы данных музея для Entity Framework Core.
 /// </summary>
+/// <param name="options">Параметры контекста EF Core.</param>
 public class MuseumDbContext(DbContextOptions<MuseumDbContext> options) : DbContext(options)
 {
-    /// <summary>Выставки.</summary>
+    /// <summary>
+    /// Выставки.
+    /// </summary>
     public DbSet<Exhibition> Exhibitions => Set<Exhibition>();
 
-    /// <summary>Экскурсии.</summary>
+    /// <summary>
+    /// Экскурсии.
+    /// </summary>
     public DbSet<Tour> Tours => Set<Tour>();
 
-    /// <summary>Посетители.</summary>
+    /// <summary>
+    /// Посетители.
+    /// </summary>
     public DbSet<Visitor> Visitors => Set<Visitor>();
 
-    /// <summary>Билеты.</summary>
+    /// <summary>
+    /// Билеты.
+    /// </summary>
     public DbSet<Ticket> Tickets => Set<Ticket>();
 
-    /// <summary>Связи экскурсий и выставок.</summary>
+    /// <summary>
+    /// Связи экскурсий и выставок.
+    /// </summary>
     public DbSet<TourExhibition> TourExhibitions => Set<TourExhibition>();
 
-    /// <summary>Задаёт ключи, отношения и первоначальные данные для миграции.</summary>
+    /// <summary>
+    /// Задаёт ключи, отношения и первоначальные данные для миграции.
+    /// </summary>
+    /// <param name="modelBuilder">Конструктор модели EF Core.</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

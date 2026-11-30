@@ -2,17 +2,25 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Museum.Contracts;
 
-/// <summary>Данные для создания или изменения посетителя.</summary>
+/// <summary>
+/// Данные для создания или изменения посетителя.
+/// </summary>
 public class VisitorRequest
 {
-    /// <summary>ФИО посетителя.</summary>
+    /// <summary>
+    /// ФИО посетителя.
+    /// </summary>
     [Required]
     public required string FullName { get; set; }
 
-    /// <summary>Номер телефона посетителя.</summary>
+    /// <summary>
+    /// Номер телефона посетителя.
+    /// </summary>
     [Required]
     public required string Phone { get; set; }
 
-    /// <summary>Дата рождения посетителя.</summary>
+    /// <summary>
+    /// Дата рождения посетителя.
+    /// </summary>
     public DateOnly BirthDate { get; set; }
 }

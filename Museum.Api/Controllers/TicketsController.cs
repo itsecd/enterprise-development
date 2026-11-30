@@ -7,11 +7,15 @@ namespace Museum.Api.Controllers;
 /// <summary>
 /// REST API для билетов.
 /// </summary>
+/// <param name="repository">Репозиторий данных.</param>
+/// <param name="logger">Средство ведения журнала.</param>
 [ApiController]
 [Route("api/tickets")]
-public class TicketsController(TicketsRepository repository, ILogger<TicketsController> logger) : ControllerBase
+public class TicketsController(ITicketsRepository repository, ILogger<TicketsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает билеты.</summary>
+    /// <summary>
+    /// Возвращает билеты.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TicketResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -28,7 +32,10 @@ public class TicketsController(TicketsRepository repository, ILogger<TicketsCont
         }
     }
 
-    /// <summary>Возвращает билет по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает билет по идентификатору.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -48,7 +55,10 @@ public class TicketsController(TicketsRepository repository, ILogger<TicketsCont
         }
     }
 
-    /// <summary>Создаёт билет.</summary>
+    /// <summary>
+    /// Создаёт билет.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     [HttpPost]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -72,7 +82,11 @@ public class TicketsController(TicketsRepository repository, ILogger<TicketsCont
         }
     }
 
-    /// <summary>Изменяет билет.</summary>
+    /// <summary>
+    /// Изменяет билет.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
+    /// <param name="request">Данные запроса.</param>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -98,7 +112,10 @@ public class TicketsController(TicketsRepository repository, ILogger<TicketsCont
         }
     }
 
-    /// <summary>Удаляет билет.</summary>
+    /// <summary>
+    /// Удаляет билет.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -118,7 +135,10 @@ public class TicketsController(TicketsRepository repository, ILogger<TicketsCont
         }
     }
 
-    /// <summary>Проверяет данные запроса.</summary>
+    /// <summary>
+    /// Проверяет данные запроса.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     private static bool IsValid(TicketRequest request)
     {
         return request.TourId > 0

@@ -8,16 +8,23 @@ namespace Museum.Application.Repositories;
 /// <summary>
 /// Работает со связями экскурсий и выставок в хранилище музея.
 /// </summary>
-public class TourExhibitionsRepository(MuseumDbContext context)
+/// <param name="context">Контекст базы данных.</param>
+public class TourExhibitionsRepository(MuseumDbContext context) : ITourExhibitionsRepository
 {
-    /// <summary>Возвращает все связи экскурсий и выставок.</summary>
+    /// <summary>
+    /// Возвращает все связи экскурсий и выставок.
+    /// </summary>
     public IReadOnlyList<TourExhibitionResponse> GetAll()
     {
         return context.TourExhibitions.AsNoTracking().OrderBy(x => x.TourId)
             .ThenBy(x => x.ExhibitionId).ToArray().Select(ToResponse).ToArray();
     }
 
-    /// <summary>Возвращает связь по составному ключу.</summary>
+    /// <summary>
+    /// Возвращает связь по составному ключу.
+    /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
+    /// <param name="exhibitionId">Идентификатор выставки.</param>
     public TourExhibitionResponse? GetById(int tourId, int exhibitionId)
     {
         var relation = context.TourExhibitions.AsNoTracking().FirstOrDefault(x =>
@@ -25,7 +32,10 @@ public class TourExhibitionsRepository(MuseumDbContext context)
         return relation is null ? null : ToResponse(relation);
     }
 
-    /// <summary>Создаёт связь между экскурсией и выставкой.</summary>
+    /// <summary>
+    /// Создаёт связь между экскурсией и выставкой.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     public (RepositoryChangeResult Status, TourExhibitionResponse? Response) Create(TourExhibitionRequest request)
     {
         var tour = context.Tours.Find(request.TourId);
@@ -45,7 +55,12 @@ public class TourExhibitionsRepository(MuseumDbContext context)
         return (RepositoryChangeResult.Success, ToResponse(relation));
     }
 
-    /// <summary>Изменяет связь с проверкой дублирования.</summary>
+    /// <summary>
+    /// Изменяет связь с проверкой дублирования.
+    /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
+    /// <param name="exhibitionId">Идентификатор выставки.</param>
+    /// <param name="request">Данные запроса.</param>
     public RepositoryChangeResult Update(int tourId, int exhibitionId, TourExhibitionRequest request)
     {
         var relation = context.TourExhibitions.Find(tourId, exhibitionId);
@@ -75,7 +90,11 @@ public class TourExhibitionsRepository(MuseumDbContext context)
         return RepositoryChangeResult.Success;
     }
 
-    /// <summary>Удаляет связь экскурсии и выставки.</summary>
+    /// <summary>
+    /// Удаляет связь экскурсии и выставки.
+    /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
+    /// <param name="exhibitionId">Идентификатор выставки.</param>
     public bool Delete(int tourId, int exhibitionId)
     {
         var relation = context.TourExhibitions.Find(tourId, exhibitionId);
@@ -85,7 +104,10 @@ public class TourExhibitionsRepository(MuseumDbContext context)
         return true;
     }
 
-    /// <summary>Преобразует доменную сущность в ответ API.</summary>
+    /// <summary>
+    /// Преобразует доменную сущность в ответ API.
+    /// </summary>
+    /// <param name="relation">Связь экскурсии и выставки.</param>
     private static TourExhibitionResponse ToResponse(TourExhibition relation) => new(
         relation.TourId, relation.ExhibitionId);
 }

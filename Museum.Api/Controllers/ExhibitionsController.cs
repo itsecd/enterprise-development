@@ -7,11 +7,15 @@ namespace Museum.Api.Controllers;
 /// <summary>
 /// REST API для выставок.
 /// </summary>
+/// <param name="repository">Репозиторий данных.</param>
+/// <param name="logger">Средство ведения журнала.</param>
 [ApiController]
 [Route("api/exhibitions")]
-public class ExhibitionsController(ExhibitionsRepository repository, ILogger<ExhibitionsController> logger) : ControllerBase
+public class ExhibitionsController(IExhibitionsRepository repository, ILogger<ExhibitionsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает выставки.</summary>
+    /// <summary>
+    /// Возвращает выставки.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ExhibitionResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -28,7 +32,10 @@ public class ExhibitionsController(ExhibitionsRepository repository, ILogger<Exh
         }
     }
 
-    /// <summary>Возвращает выставку по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает выставку по идентификатору.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ExhibitionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -48,7 +55,10 @@ public class ExhibitionsController(ExhibitionsRepository repository, ILogger<Exh
         }
     }
 
-    /// <summary>Создаёт выставку.</summary>
+    /// <summary>
+    /// Создаёт выставку.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     [HttpPost]
     [ProducesResponseType(typeof(ExhibitionResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -70,7 +80,11 @@ public class ExhibitionsController(ExhibitionsRepository repository, ILogger<Exh
         }
     }
 
-    /// <summary>Изменяет выставку.</summary>
+    /// <summary>
+    /// Изменяет выставку.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
+    /// <param name="request">Данные запроса.</param>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -93,7 +107,10 @@ public class ExhibitionsController(ExhibitionsRepository repository, ILogger<Exh
         }
     }
 
-    /// <summary>Удаляет выставку.</summary>
+    /// <summary>
+    /// Удаляет выставку.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -113,7 +130,10 @@ public class ExhibitionsController(ExhibitionsRepository repository, ILogger<Exh
         }
     }
 
-    /// <summary>Проверяет данные запроса.</summary>
+    /// <summary>
+    /// Проверяет данные запроса.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     private static bool IsValid(ExhibitionRequest request)
     {
         return !string.IsNullOrWhiteSpace(request.Name)

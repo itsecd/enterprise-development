@@ -7,11 +7,15 @@ namespace Museum.Api.Controllers;
 /// <summary>
 /// REST API для связей экскурсий и выставок.
 /// </summary>
+/// <param name="repository">Репозиторий данных.</param>
+/// <param name="logger">Средство ведения журнала.</param>
 [ApiController]
 [Route("api/tour-exhibitions")]
-public class TourExhibitionsController(TourExhibitionsRepository repository, ILogger<TourExhibitionsController> logger) : ControllerBase
+public class TourExhibitionsController(ITourExhibitionsRepository repository, ILogger<TourExhibitionsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает связи экскурсий и выставок.</summary>
+    /// <summary>
+    /// Возвращает связи экскурсий и выставок.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TourExhibitionResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -28,7 +32,11 @@ public class TourExhibitionsController(TourExhibitionsRepository repository, ILo
         }
     }
 
-    /// <summary>Возвращает связь экскурсии и выставки по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает связь экскурсии и выставки по идентификатору.
+    /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
+    /// <param name="exhibitionId">Идентификатор выставки.</param>
     [HttpGet("{tourId:int}/{exhibitionId:int}")]
     [ProducesResponseType(typeof(TourExhibitionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -48,7 +56,10 @@ public class TourExhibitionsController(TourExhibitionsRepository repository, ILo
         }
     }
 
-    /// <summary>Создаёт связь экскурсии и выставки.</summary>
+    /// <summary>
+    /// Создаёт связь экскурсии и выставки.
+    /// </summary>
+    /// <param name="request">Данные запроса.</param>
     [HttpPost]
     [ProducesResponseType(typeof(TourExhibitionResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -74,7 +85,12 @@ public class TourExhibitionsController(TourExhibitionsRepository repository, ILo
         }
     }
 
-    /// <summary>Изменяет связь экскурсии и выставки.</summary>
+    /// <summary>
+    /// Изменяет связь экскурсии и выставки.
+    /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
+    /// <param name="exhibitionId">Идентификатор выставки.</param>
+    /// <param name="request">Данные запроса.</param>
     [HttpPut("{tourId:int}/{exhibitionId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -100,7 +116,11 @@ public class TourExhibitionsController(TourExhibitionsRepository repository, ILo
         }
     }
 
-    /// <summary>Удаляет связь экскурсии и выставки.</summary>
+    /// <summary>
+    /// Удаляет связь экскурсии и выставки.
+    /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
+    /// <param name="exhibitionId">Идентификатор выставки.</param>
     [HttpDelete("{tourId:int}/{exhibitionId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

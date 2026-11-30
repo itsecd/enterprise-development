@@ -1,5 +1,5 @@
 ﻿using Museum.Tests.Fixtures;
-using Museum.Domain.Enums;
+using Museum.Shared.Enums;
 
 namespace Museum.Tests.Api;
 

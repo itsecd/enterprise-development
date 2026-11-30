@@ -7,11 +7,15 @@ namespace Museum.Api.Controllers;
 /// <summary>
 /// Предоставляет аналитические запросы по данным музея.
 /// </summary>
+/// <param name="analytics">Сервис аналитических запросов.</param>
+/// <param name="logger">Средство ведения журнала.</param>
 [ApiController]
 [Route("api/analytics")]
-public class AnalyticsController(MuseumAnalyticsService analytics, ILogger<AnalyticsController> logger) : ControllerBase
+public class AnalyticsController(IMuseumAnalyticsService analytics, ILogger<AnalyticsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает пять выставок с наибольшим числом посетителей.</summary>
+    /// <summary>
+    /// Возвращает пять выставок с наибольшим числом посетителей.
+    /// </summary>
     [HttpGet("top-exhibitions")]
     [ProducesResponseType(typeof(IReadOnlyList<ExhibitionVisitorsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -28,7 +32,9 @@ public class AnalyticsController(MuseumAnalyticsService analytics, ILogger<Analy
         }
     }
 
-    /// <summary>Возвращает экскурсии с минимальным количеством участников.</summary>
+    /// <summary>
+    /// Возвращает экскурсии с минимальным количеством участников.
+    /// </summary>
     [HttpGet("min-participant-tours")]
     [ProducesResponseType(typeof(IReadOnlyList<TourParticipantsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -45,7 +51,11 @@ public class AnalyticsController(MuseumAnalyticsService analytics, ILogger<Analy
         }
     }
 
-    /// <summary>Возвращает статистику посещаемости по тематике за период.</summary>
+    /// <summary>
+    /// Возвращает статистику посещаемости по тематике за период.
+    /// </summary>
+    /// <param name="startDate">Дата начала периода.</param>
+    /// <param name="endDate">Дата окончания периода.</param>
     [HttpGet("attendance-by-theme")]
     [ProducesResponseType(typeof(IReadOnlyList<ThemeAttendanceResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -66,7 +76,12 @@ public class AnalyticsController(MuseumAnalyticsService analytics, ILogger<Analy
         }
     }
 
-    /// <summary>Возвращает экскурсии в выбранном зале за период.</summary>
+    /// <summary>
+    /// Возвращает экскурсии в выбранном зале за период.
+    /// </summary>
+    /// <param name="hallNumber">Номер зала.</param>
+    /// <param name="startDate">Дата начала периода.</param>
+    /// <param name="endDate">Дата окончания периода.</param>
     [HttpGet("tours-in-hall")]
     [ProducesResponseType(typeof(IReadOnlyList<HallTourResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -87,7 +102,10 @@ public class AnalyticsController(MuseumAnalyticsService analytics, ILogger<Analy
         }
     }
 
-    /// <summary>Возвращает посетителей экскурсии в порядке ФИО.</summary>
+    /// <summary>
+    /// Возвращает посетителей экскурсии в порядке ФИО.
+    /// </summary>
+    /// <param name="tourId">Идентификатор экскурсии.</param>
     [HttpGet("tours/{tourId:int}/visitors")]
     [ProducesResponseType(typeof(IReadOnlyList<TourVisitorResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -3,20 +3,32 @@ using Museum.Application.Repositories;
 using Museum.Application.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using Museum.Shared.Enums;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddSchemaTransformer((schema, context, cancellationToken) =>
+    {
+        if (context.JsonTypeInfo.Type == typeof(TicketType))
+        {
+            schema.Description = "Тип билета: 0 — Adult (полный), 1 — Concessionary (льготный).";
+        }
+
+        return Task.CompletedTask;
+    });
+});
 
 builder.Services.AddDbContext<MuseumDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("museumdb")));
-builder.Services.AddScoped<MuseumAnalyticsService>();
-builder.Services.AddScoped<ExhibitionsRepository>();
-builder.Services.AddScoped<ToursRepository>();
-builder.Services.AddScoped<VisitorsRepository>();
-builder.Services.AddScoped<TicketsRepository>();
-builder.Services.AddScoped<TourExhibitionsRepository>();
+builder.Services.AddScoped<IMuseumAnalyticsService, MuseumAnalyticsService>();
+builder.Services.AddScoped<IExhibitionsRepository, ExhibitionsRepository>();
+builder.Services.AddScoped<IToursRepository, ToursRepository>();
+builder.Services.AddScoped<IVisitorsRepository, VisitorsRepository>();
+builder.Services.AddScoped<ITicketsRepository, TicketsRepository>();
+builder.Services.AddScoped<ITourExhibitionsRepository, TourExhibitionsRepository>();
 
 var app = builder.Build();
 
