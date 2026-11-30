@@ -4,14 +4,18 @@ using Museum.Contracts.Interfaces;
 
 namespace Museum.Api.Controllers;
 
-/// <summary>Обрабатывает HTTP-запросы для работы с билетами</summary>
+/// <summary>
+/// Обрабатывает HTTP-запросы для работы с билетами.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class TicketsController(
     ITicketService ticketService,
     ILogger<TicketsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает список всех билетов</summary>
+    /// <summary>
+    /// Возвращает список всех билетов.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TicketDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TicketDto>>> GetAll()
@@ -20,7 +24,9 @@ public sealed class TicketsController(
         return Ok(tickets);
     }
 
-    /// <summary>Возвращает билет по его идентификатору</summary>
+    /// <summary>
+    /// Возвращает билет по его идентификатору.
+    /// </summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(TicketDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -37,7 +43,9 @@ public sealed class TicketsController(
         return Ok(ticket);
     }
 
-    /// <summary>Оформляет новый билет</summary>
+    /// <summary>
+    /// Оформляет новый билет.
+    /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(TicketDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -52,7 +60,6 @@ public sealed class TicketsController(
         {
             var ticket = await ticketService.CreateAsync(dto);
 
-
             return CreatedAtAction(
                 nameof(GetById),
                 new { id = ticket.Id },
@@ -65,7 +72,9 @@ public sealed class TicketsController(
         }
     }
 
-    /// <summary>Обновляет сведения о билете</summary>
+    /// <summary>
+    /// Обновляет сведения о билете.
+    /// </summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -93,7 +102,9 @@ public sealed class TicketsController(
         }
     }
 
-    /// <summary>Удаляет билет по его идентификатору</summary>
+    /// <summary>
+    /// Удаляет билет по его идентификатору.
+    /// </summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
