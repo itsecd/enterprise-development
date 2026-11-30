@@ -4,14 +4,18 @@ using Museum.Contracts.Interfaces;
 
 namespace Museum.Api.Controllers;
 
-/// <summary>Обрабатывает HTTP-запросы для работы с выставками</summary>
+/// <summary>
+///Обрабатывает HTTP-запросы для работы с выставками
+///</summary>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class ExhibitionsController(
     IExhibitionService exhibitionService,
     ILogger<ExhibitionsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает список всех выставок</summary>
+    /// <summary>
+    ///Возвращает список всех выставок
+    ///</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ExhibitionDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ExhibitionDto>>> GetAll()
@@ -20,7 +24,9 @@ public sealed class ExhibitionsController(
         return Ok(exhibitions);
     }
 
-    /// <summary>Возвращает выставку по её идентификатору</summary>
+    /// <summary>
+    ///Возвращает выставку по её идентификатору
+    ///</summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ExhibitionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -37,7 +43,9 @@ public sealed class ExhibitionsController(
         return Ok(exhibition);
     }
 
-    /// <summary>Создаёт новую выставку</summary>
+    /// <summary>
+    ///Создаёт новую выставку
+    ///</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ExhibitionDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -54,7 +62,9 @@ public sealed class ExhibitionsController(
             exhibition);
     }
 
-    /// <summary>Обновляет сведения о выставке</summary>
+    /// <summary>
+    ///Обновляет сведения о выставке
+    ///</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ExhibitionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
