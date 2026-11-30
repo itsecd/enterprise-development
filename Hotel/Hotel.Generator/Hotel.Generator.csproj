@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Bogus" Version="35.6.5" />
+	<PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.14" />
     <ProjectReference Include="..\Hotel.Application.Contracts\Hotel.Application.Contracts.csproj" />
   </ItemGroup>
 
