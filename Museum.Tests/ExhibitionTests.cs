@@ -35,11 +35,14 @@ public class ExhibitionTests(MuseumFixture fixture) : IClassFixture<MuseumFixtur
     [Fact]
     public void GetTours_WithMinVisitors_ReturnsLowestCount()
     {
-        int[] expected = [3, 4, 5, 6, 7, 8, 9, 10];
+        int[] expected = [11];
 
-        var tourVisitorCounts = fixture.Tickets
-            .GroupBy(t => t.Tour)
-            .Select(g => new { Tour = g.Key, VisitorCount = g.Count() })
+        var tourVisitorCounts = fixture.Tours
+            .Select(tour => new
+            {
+                Tour = tour,
+                VisitorCount = fixture.Tickets.Count(t => t.Tour.Id == tour.Id)
+            })
             .ToList();
 
         var minCount = tourVisitorCounts.Min(x => x.VisitorCount);

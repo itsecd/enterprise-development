@@ -28,37 +28,37 @@ public sealed class AnalyticsService(
             .ToList();
     }
 
-    /// <summary>Возвращает экскурсии с наименьшим количеством участников среди экскурсий с билетами</summary>
+    /// <summary>Возвращает экскурсии с наименьшим количеством участников, включая экскурсии без билетов</summary>
     public async Task<IReadOnlyList<TourWithVisitorCountDto>> GetToursWithMinVisitorsAsync()
     {
+        var tours = await tourRepository.GetAllAsync();
+
+        if (tours.Count == 0)
+            return [];
+
         var tickets = await ticketRepository.GetAllAsync();
 
-        var visitorCounts = tickets
+        var ticketCounts = tickets
             .GroupBy(ticket => ticket.Tour.Id)
-            .Select(group => new
+            .ToDictionary(group => group.Key, group => group.Count());
+
+        var toursWithCounts = tours
+            .Select(tour => new
             {
-                TourId = group.Key,
-                VisitorCount = group.Count()
+                Tour = tour,
+                VisitorCount = ticketCounts.GetValueOrDefault(tour.Id)
             })
             .ToList();
 
-        if (visitorCounts.Count == 0)
-            return [];
+        var minVisitorCount = toursWithCounts.Min(item => item.VisitorCount);
 
-        var minVisitorCount = visitorCounts.Min(item => item.VisitorCount);
-        var tours = await tourRepository.GetAllAsync();
-
-        return visitorCounts
+        return toursWithCounts
             .Where(item => item.VisitorCount == minVisitorCount)
-            .Join(
-                tours,
-                count => count.TourId,
-                tour => tour.Id,
-                (count, tour) => new TourWithVisitorCountDto
-                {
-                    Tour = TourMapper.ToDto(tour),
-                    VisitorCount = count.VisitorCount
-                })
+            .Select(item => new TourWithVisitorCountDto
+            {
+                Tour = TourMapper.ToDto(item.Tour),
+                VisitorCount = item.VisitorCount
+            })
             .ToList();
     }
 
