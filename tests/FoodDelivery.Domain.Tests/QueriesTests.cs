@@ -14,7 +14,7 @@ public class QueriesTests(FoodDeliveryFixture fixture) : IClassFixture<FoodDeliv
     /// Проверяет наличие минимум 10 экземпляров каждого класса.
     /// </summary>
     [Fact]
-    public void DataSet_ShouldContainAtLeastTenInstancesOfEachEntity()
+    public void DataSetContainsAtLeastTenInstancesOfEachEntity()
     {
         const int expectedMinimumCount = 10;
 
@@ -30,7 +30,7 @@ public class QueriesTests(FoodDeliveryFixture fixture) : IClassFixture<FoodDeliv
     /// Проверяет выборку пяти ресторанов с наибольшим количеством заказов.
     /// </summary>
     [Fact]
-    public void GetTopFiveRestaurantsByOrderCount_ReturnsExpectedRestaurants()
+    public void TopFiveRestaurantsAreOrderedByOrderCount()
     {
         var expected = new[]
         {
@@ -63,7 +63,7 @@ public class QueriesTests(FoodDeliveryFixture fixture) : IClassFixture<FoodDeliv
     /// Проверяет поиск всех заказов с минимальным временем доставки.
     /// </summary>
     [Fact]
-    public void GetOrdersWithMinimumDeliveryTime_ReturnsAllShortestDeliveries()
+    public void OrdersWithMinimumDeliveryTimeIncludeAllShortestDeliveries()
     {
         var expectedDeliveryTime = TimeSpan.FromMinutes(15);
         var expectedOrderIds = new[] { 4, 16 };
@@ -84,7 +84,7 @@ public class QueriesTests(FoodDeliveryFixture fixture) : IClassFixture<FoodDeliv
     /// Проверяет получение уникальных клиентов выбранного ресторана в порядке ФИО.
     /// </summary>
     [Fact]
-    public void GetClientsByRestaurant_ReturnsDistinctClientsOrderedByFullName()
+    public void RestaurantClientsAreDistinctAndOrderedByFullName()
     {
         var expected = new[]
         {
@@ -110,7 +110,7 @@ public class QueriesTests(FoodDeliveryFixture fixture) : IClassFixture<FoodDeliv
     /// Проверяет статистику заказов по категориям блюд за указанный период.
     /// </summary>
     [Fact]
-    public void GetOrderStatisticsByDishCategoryForPeriod_ReturnsExpectedStatistics()
+    public void CategoryStatisticsContainExpectedOrderCountsAndAmountsForPeriod()
     {
         var expected = new[]
         {
@@ -172,7 +172,7 @@ public class QueriesTests(FoodDeliveryFixture fixture) : IClassFixture<FoodDeliv
     /// Проверяет получение всех клиентов с максимальной суммой заказов, включая равенство сумм.
     /// </summary>
     [Fact]
-    public void GetClientsWithMaximumSpentAmount_ReturnsAllClientsWhenMaximumIsTied()
+    public void ClientsWithEqualMaximumSpendingAreAllReturned()
     {
         const decimal expectedMaximumSpent = 7300m;
         const decimal additionalOrderAmount = 5900m;
