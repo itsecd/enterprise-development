@@ -14,4 +14,10 @@ internal sealed class GenerationOptions
     /// Количество записей в одной пачке
     /// </summary>
     public int BatchSize { get; init; }
+
+    /// <summary>
+    /// Путь к файлу состояния расписания
+    /// </summary>
+    public string StatePath { get; init; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VetClinic", "generator-state.json");
 }

@@ -18,9 +18,9 @@ public class AppointmentRepository(VetClinicSeed seed) : InMemoryRepository<Appo
 
     /// <inheritdoc/>
     public Task<bool> RoomSlotExistsAsync(
-        string roomNumber, DateTime dateTime, CancellationToken cancellationToken = default) =>
+        string roomNumber, DateTime dateTime, int? exceptId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Seed.Appointments.Any(appointment =>
-            appointment.RoomNumber == roomNumber && appointment.DateTime == dateTime));
+            appointment.RoomNumber == roomNumber && appointment.DateTime == dateTime && appointment.Id != exceptId));
 
     /// <inheritdoc/>
     public Task<int> CountRepeatByBreedAsync(int breedId, CancellationToken cancellationToken = default) =>

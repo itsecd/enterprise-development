@@ -71,6 +71,37 @@ public class ApiTests(ClinicApplicationFixture fixture)
     }
 
     /// <summary>
+    /// Два запроса на один слот дают только одну запись, а перенос на занятый слот отклоняется
+    /// </summary>
+    [Fact]
+    public async Task WriteAppointments_WithSameRoomAndTime_RejectsConflict()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        const string url = "api/appointments";
+        var time = new DateTime(2026, 12, 1, 12, 0, 0);
+        var first = new { dateTime = time, roomNumber = "783", petId = 1, vetId = 1, isRepeat = false };
+
+        var responses = await Task.WhenAll(
+            _fixture.Api.PostAsJsonAsync(url, first, cancellationToken),
+            _fixture.Api.PostAsJsonAsync(url, first, cancellationToken));
+        using var left = responses[0];
+        using var right = responses[1];
+        var created = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+        var appointment = Assert.IsType<AppointmentDto>(
+            await created.Content.ReadFromJsonAsync<AppointmentDto>(cancellationToken));
+
+        using var sameSlot = await _fixture.Api.PutAsJsonAsync(
+            $"{url}/{appointment.Id}", first with { isRepeat = true }, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, sameSlot.StatusCode);
+
+        var second = await PostAsync<AppointmentDto>(url, first with { dateTime = time.AddHours(1) });
+        using var move = await _fixture.Api.PutAsJsonAsync($"{url}/{second.Id}", first, cancellationToken);
+        Assert.Equal(HttpStatusCode.Conflict, move.StatusCode);
+        Assert.Equal(second.DateTime, (await GetAsync<AppointmentDto>($"{url}/{second.Id}")).DateTime);
+    }
+
+    /// <summary>
     /// Повтор номера паспорта врача отклоняется базой
     /// </summary>
     [Fact]
@@ -360,10 +391,10 @@ public class ApiTests(ClinicApplicationFixture fixture)
     }
 
     /// <summary>
-    /// Генератор запускается через Aspire и его запись появляется в API
+    /// После перезапуска генератор продолжает расписание с нового слота
     /// </summary>
     [Fact]
-    public async Task GetAppointments_AfterGeneratorStarts_ReturnsGeneratedAppointment()
+    public async Task GenerateAppointments_AfterRestart_ContinuesSchedule()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(2));
@@ -376,8 +407,48 @@ public class ApiTests(ClinicApplicationFixture fixture)
         var vet = await GetAsync<VetDto>($"api/vets/{generated.VetId}");
         Assert.Equal(3, vet.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
 
+        await _fixture.SetGeneratorRunningAsync(start: false, cancellationToken);
+        using var reader = new ConsumerBuilder<string, string>(new ConsumerConfig
+        {
+            BootstrapServers = await _fixture.GetKafkaAddressAsync(cancellationToken),
+            GroupId = "vetclinic-schedule-test",
+            EnableAutoCommit = false
+        }).Build();
+        var partition = new TopicPartition(AppointmentContract.Topic, new Partition(0));
+        var beforeRestart = reader.QueryWatermarkOffsets(partition, TimeSpan.FromSeconds(5)).High;
+        reader.Assign(new TopicPartitionOffset(partition, Offset.Beginning));
+        await _fixture.SetGeneratorRunningAsync(start: true, cancellationToken);
+
+        var previousIds = new HashSet<Guid>();
+        var previousSlots = new HashSet<(DateTime, string)>();
+        while (true)
+        {
+            var message = reader.Consume(cancellationToken);
+            var contract = JsonSerializer.Deserialize<AppointmentContract>(message.Message.Value, JsonSerializerOptions.Web);
+            if (contract is null || !IsGeneratorRoom(contract.RoomNumber))
+            {
+                continue;
+            }
+
+            var slot = (contract.DateTime, contract.RoomNumber);
+            if (message.Offset < beforeRestart)
+            {
+                previousIds.Add(contract.ExternalId);
+                previousSlots.Add(slot);
+            }
+            else if (!previousIds.Contains(contract.ExternalId))
+            {
+                Assert.NotEmpty(previousSlots);
+                Assert.DoesNotContain(slot, previousSlots);
+                await WaitForAppointmentsAsync(item => (item.DateTime, item.RoomNumber) == slot, cancellationToken);
+                break;
+            }
+        }
+
         bool IsGenerated(AppointmentDto item) =>
-            item.DateTime.Date > today && item.RoomNumber is "101" or "102" or "205";
+            item.DateTime.Date > today && IsGeneratorRoom(item.RoomNumber);
+
+        static bool IsGeneratorRoom(string room) => room is "101" or "102" or "205";
     }
 
     private static Message<string, string> ToMessage(AppointmentContract item) => new()

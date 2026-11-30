@@ -34,4 +34,9 @@ if (builder.Configuration["Generation:BatchSize"] is { } batchSize)
     generator.WithEnvironment("Generation__BatchSize", batchSize);
 }
 
+if (builder.Configuration["Generation:StatePath"] is { } statePath)
+{
+    generator.WithEnvironment("Generation__StatePath", statePath);
+}
+
 builder.Build().Run();

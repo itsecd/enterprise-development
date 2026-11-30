@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace VetClinic.IntegrationTests;
 
@@ -15,6 +17,7 @@ public sealed class ClinicApplicationFixture : IAsyncLifetime
 
     private DistributedApplication? _application;
     private HttpClient? _api;
+    private string? _generatorStatePath;
 
     /// <summary>
     /// Клиент API, готовый к запросам после запуска приложения
@@ -34,6 +37,8 @@ public sealed class ClinicApplicationFixture : IAsyncLifetime
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.VetClinic_AppHost>(
             ["--SqlDataVolume=false"], cancellationToken);
         builder.Configuration["AppHost:FilePath"] = string.Empty;
+        _generatorStatePath = Path.Combine(Directory.CreateTempSubdirectory("vetclinic-tests-").FullName, "state.json");
+        builder.Configuration["Generation:StatePath"] = _generatorStatePath;
         var application = await builder.BuildAsync();
         _application = application;
         await application.StartAsync(cancellationToken);
@@ -83,6 +88,22 @@ public sealed class ClinicApplicationFixture : IAsyncLifetime
             ?? throw new InvalidOperationException("Aspire не передал адрес SQL Server");
 
     /// <summary>
+    /// Запустить или остановить тестовый генератор
+    /// </summary>
+    /// <param name="start">Запуск при true, остановка при false</param>
+    /// <param name="cancellationToken">Токен отмены</param>
+    public async Task SetGeneratorRunningAsync(bool start, CancellationToken cancellationToken)
+    {
+        var command = start ? KnownResourceCommands.StartCommand : KnownResourceCommands.StopCommand;
+        var result = await Application.Services.GetRequiredService<ResourceCommandService>()
+            .ExecuteCommandAsync("generator", command, cancellationToken);
+        Assert.True(result.Success, result.Message);
+
+        var states = start ? [KnownResourceStates.Running] : KnownResourceStates.TerminalStates;
+        await Application.ResourceNotifications.WaitForResourceAsync("generator", states, cancellationToken);
+    }
+
+    /// <summary>
     /// Запущенное приложение
     /// </summary>
     private DistributedApplication Application =>
@@ -95,6 +116,17 @@ public sealed class ClinicApplicationFixture : IAsyncLifetime
         if (_application is not null)
         {
             await _application.DisposeAsync();
+        }
+
+        if (_generatorStatePath is { } statePath)
+        {
+            File.Delete(statePath);
+            File.Delete(statePath + ".lock");
+            File.Delete(statePath + ".tmp");
+            if (Path.GetDirectoryName(statePath) is { } directory)
+            {
+                Directory.Delete(directory);
+            }
         }
     }
 

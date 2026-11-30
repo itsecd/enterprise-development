@@ -18,7 +18,6 @@ namespace VetClinic.Application.Services;
 /// <param name="vets">Сервис врачей</param>
 /// <param name="appointments">Сервис записей на приём</param>
 /// <param name="vetRepository">Проверка номера паспорта врача</param>
-/// <param name="appointmentRepository">Проверка занятости кабинета</param>
 /// <param name="processedContracts">Отметки об обработке контрактов</param>
 /// <param name="transaction">Общая транзакция записи и отметки</param>
 public sealed class AppointmentImportService(
@@ -27,7 +26,6 @@ public sealed class AppointmentImportService(
     IVetService vets,
     IAppointmentService appointments,
     IVetRepository vetRepository,
-    IAppointmentRepository appointmentRepository,
     IProcessedContractRepository processedContracts,
     IClinicTransaction transaction)
 {
@@ -59,11 +57,6 @@ public sealed class AppointmentImportService(
             if (await vetRepository.PassportExistsAsync(contract.Vet.PassportNumber, token))
             {
                 throw new ConflictException("Врач с таким номером паспорта уже зарегистрирован");
-            }
-
-            if (await appointmentRepository.RoomSlotExistsAsync(contract.RoomNumber, contract.DateTime, token))
-            {
-                throw new ConflictException("Кабинет уже занят на указанное время");
             }
 
             var owner = await owners.CreateAsync(Validate(new OwnerEditDto

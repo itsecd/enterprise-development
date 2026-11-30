@@ -12,8 +12,9 @@ public class AppointmentRepository(VetClinicDbContext context) : EfRepository<Ap
 {
     /// <inheritdoc/>
     public Task<bool> RoomSlotExistsAsync(
-        string roomNumber, DateTime dateTime, CancellationToken cancellationToken = default) =>
-        Entities.AnyAsync(appointment => appointment.RoomNumber == roomNumber && appointment.DateTime == dateTime,
+        string roomNumber, DateTime dateTime, int? exceptId, CancellationToken cancellationToken = default) =>
+        Entities.AnyAsync(appointment => appointment.RoomNumber == roomNumber && appointment.DateTime == dateTime
+            && appointment.Id != exceptId,
             cancellationToken);
 
     /// <inheritdoc/>

@@ -25,6 +25,7 @@ builder.Services.AddOptions<GenerationOptions>()
     .Validate(options => options.IntervalSeconds > 0 && options.IntervalSeconds <= (uint.MaxValue - 1) / 1000,
         "Интервал генерации должен быть положительным и допустимым для таймера")
     .Validate(options => options.BatchSize > 0, "Размер пачки должен быть положительным")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.StatePath), "Путь к файлу состояния не задан")
     .ValidateOnStart();
 builder.Services.AddSingleton<AppointmentGenerator>();
 builder.Services.AddHostedService<GeneratorWorker>();

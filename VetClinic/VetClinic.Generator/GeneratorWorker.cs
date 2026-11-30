@@ -26,17 +26,29 @@ internal sealed class GeneratorWorker(
         using var producer = new ProducerBuilder<string, string>(config).Build();
         var generation = options.Value;
         var interval = TimeSpan.FromSeconds(generation.IntervalSeconds);
+        var statePath = Path.GetFullPath(generation.StatePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(statePath) ?? throw new InvalidOperationException("Не задан каталог состояния"));
+
+        using var stateLock = File.Open(statePath + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        var state = await GenerationState.LoadAsync(statePath, stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
             for (var index = 0; index < generation.BatchSize; index++)
             {
                 stoppingToken.ThrowIfCancellationRequested();
-                if (generator.Generate() is not { } contract)
+                if (state is not { Published: false })
                 {
-                    break;
+                    if (generator.Generate(state?.Contract) is not { } next)
+                    {
+                        break;
+                    }
+
+                    state = new GenerationState(next, Published: false);
+                    await state.SaveAsync(statePath, stoppingToken);
                 }
 
+                var contract = state.Contract;
                 var message = new Message<string, string>
                 {
                     Key = contract.ExternalId.ToString(),
@@ -44,6 +56,8 @@ internal sealed class GeneratorWorker(
                 };
 
                 await PublishAsync(producer, message, stoppingToken);
+                state = state with { Published = true };
+                await state.SaveAsync(statePath, stoppingToken);
                 logger.LogInformation("Отправлена запись на приём {ExternalId}", contract.ExternalId);
             }
 

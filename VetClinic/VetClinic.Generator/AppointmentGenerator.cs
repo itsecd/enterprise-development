@@ -23,32 +23,30 @@ internal sealed class AppointmentGenerator
 
     private static readonly string[] Rooms = ["101", "102", "205"];
     private readonly Faker _faker = new("ru") { Random = new Randomizer(6411) };
-    private DateTime _nextStart;
-    private int _roomIndex;
 
     /// <summary>
     /// Создать первичный приём на следующее свободное в расписании генератора время
     /// </summary>
-    public AppointmentContract? Generate()
+    /// <param name="previous">Последний опубликованный контракт</param>
+    public AppointmentContract? Generate(AppointmentContract? previous)
     {
         var today = DateTime.Today;
-        if (_nextStart.Date <= today)
+        var dateTime = today.AddDays(1).AddHours(9);
+        var roomIndex = 0;
+        if (previous is not null && previous.DateTime >= dateTime)
         {
-            _nextStart = today.AddDays(1).AddHours(9);
-            _roomIndex = 0;
+            dateTime = previous.DateTime;
+            roomIndex = Array.IndexOf(Rooms, previous.RoomNumber) + 1;
+            if (roomIndex == Rooms.Length)
+            {
+                roomIndex = 0;
+                dateTime = dateTime.Hour == 17 ? dateTime.Date.AddDays(1).AddHours(9) : dateTime.AddHours(1);
+            }
         }
 
-        if (_nextStart.Date > today.AddDays(14))
+        if (dateTime.Date > today.AddDays(14))
         {
             return null;
-        }
-
-        var dateTime = _nextStart;
-        var roomNumber = Rooms[_roomIndex++];
-        if (_roomIndex == Rooms.Length)
-        {
-            _roomIndex = 0;
-            _nextStart = dateTime.Hour == 17 ? dateTime.Date.AddDays(1).AddHours(9) : dateTime.AddHours(1);
         }
 
         var animal = _faker.PickRandom(Animals);
@@ -71,7 +69,7 @@ internal sealed class AppointmentGenerator
             animal.SpecializationId,
             _faker.Random.Int(1, age - 24));
 
-        return new AppointmentContract(Guid.NewGuid(), owner, pet, vet, dateTime, roomNumber, IsRepeat: false);
+        return new AppointmentContract(Guid.NewGuid(), owner, pet, vet, dateTime, Rooms[roomIndex], IsRepeat: false);
     }
 
     /// <summary>

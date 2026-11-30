@@ -11,6 +11,8 @@ public interface IVetRepository : IRepository<Vet>
     /// <summary>
     /// Проверить, зарегистрирован ли врач с таким номером паспорта
     /// </summary>
+    /// <param name="passportNumber">Номер паспорта врача</param>
+    /// <param name="cancellationToken">Токен отмены</param>
     public Task<bool> PassportExistsAsync(string passportNumber, CancellationToken cancellationToken = default);
 
     /// <summary>

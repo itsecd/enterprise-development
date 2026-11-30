@@ -10,7 +10,12 @@ public interface IAppointmentRepository : IRepository<Appointment>
     /// <summary>
     /// Проверить, занят ли кабинет в указанное время
     /// </summary>
-    public Task<bool> RoomSlotExistsAsync(string roomNumber, DateTime dateTime, CancellationToken cancellationToken = default);
+    /// <param name="roomNumber">Номер кабинета</param>
+    /// <param name="dateTime">Дата и время приема</param>
+    /// <param name="exceptId">Идентификатор изменяемого приема</param>
+    /// <param name="cancellationToken">Токен отмены</param>
+    public Task<bool> RoomSlotExistsAsync(
+        string roomNumber, DateTime dateTime, int? exceptId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Количество повторных приемов питомцев выбранной породы

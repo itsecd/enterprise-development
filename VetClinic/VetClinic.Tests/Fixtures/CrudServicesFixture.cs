@@ -22,7 +22,7 @@ public sealed class CrudServicesFixture
             seed,
             new OwnerService(new OwnerRepository(seed)),
             new PetService(new PetRepository(seed), new OwnerRepository(seed), new BreedRepository(seed), transaction),
-            new AppointmentService(new AppointmentRepository(seed), new PetRepository(seed), new VetRepository(seed)),
+            new AppointmentService(new AppointmentRepository(seed), new PetRepository(seed), new VetRepository(seed), transaction),
             new BreedService(new BreedRepository(seed), new PetRepository(seed), transaction),
             new VetService(new VetRepository(seed), new SpecializationRepository(seed)));
     }
