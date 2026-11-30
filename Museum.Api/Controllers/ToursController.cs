@@ -1,17 +1,22 @@
+```
 using Microsoft.AspNetCore.Mvc;
 using Museum.Contracts.Dto;
 using Museum.Contracts.Interfaces;
 
 namespace Museum.Api.Controllers;
 
-/// <summary>Обрабатывает HTTP-запросы для работы с экскурсиями</summary>
+/// <summary>
+/// Обрабатывает HTTP-запросы для работы с экскурсиями.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class ToursController(
     ITourService tourService,
     ILogger<ToursController> logger) : ControllerBase
 {
-    /// <summary>Возвращает список всех экскурсий</summary>
+    /// <summary>
+    /// Возвращает список всех экскурсий.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TourDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TourDto>>> GetAll()
@@ -20,7 +25,9 @@ public sealed class ToursController(
         return Ok(tours);
     }
 
-    /// <summary>Возвращает экскурсию по её идентификатору</summary>
+    /// <summary>
+    /// Возвращает экскурсию по её идентификатору.
+    /// </summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(TourDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -37,7 +44,9 @@ public sealed class ToursController(
         return Ok(tour);
     }
 
-    /// <summary>Создаёт новую экскурсию</summary>
+    /// <summary>
+    /// Создаёт новую экскурсию.
+    /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(TourDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -48,7 +57,6 @@ public sealed class ToursController(
         try
         {
             var tour = await tourService.CreateAsync(dto);
-
 
             return CreatedAtAction(
                 nameof(GetById),
@@ -62,7 +70,9 @@ public sealed class ToursController(
         }
     }
 
-    /// <summary>Обновляет сведения об экскурсии</summary>
+    /// <summary>
+    /// Обновляет сведения об экскурсии.
+    /// </summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -90,7 +100,9 @@ public sealed class ToursController(
         }
     }
 
-    /// <summary>Удаляет экскурсию, если на неё не оформлены билеты</summary>
+    /// <summary>
+    /// Удаляет экскурсию, если на неё не оформлены билеты.
+    /// </summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -118,3 +130,4 @@ public sealed class ToursController(
         }
     }
 }
+```
