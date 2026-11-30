@@ -27,7 +27,9 @@ public static class MySqlServiceCollectionExtensions
             "Не задана строка подключения museum. Запускайте проект через Museum.AppHost");
 
         services.AddDbContext<MuseumDbContext>(options =>
-            options.UseMySql(connectionString, ServerVersion));
+            options
+                .UseMySql(connectionString, ServerVersion)
+                .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IExhibitionRepository, EfExhibitionRepository>();
         services.AddScoped<ITourRepository, EfTourRepository>();

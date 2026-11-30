@@ -14,7 +14,7 @@ public sealed class VisitorConfiguration : IEntityTypeConfiguration<Visitor>
     /// </summary>
     public void Configure(EntityTypeBuilder<Visitor> builder)
     {
-        builder.ToTable("Visitors");
+        builder.ToTable("visitors");
         builder.HasKey(v => v.Id);
 
         builder.Property(v => v.FullName).IsRequired().HasMaxLength(200);

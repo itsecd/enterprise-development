@@ -18,117 +18,117 @@ namespace Museum.Infrastructure.MySql.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Exhibitions",
+                name: "exhibitions",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    Name = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
+                    name = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Theme = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
+                    theme = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    HallNumber = table.Column<int>(type: "int", nullable: false),
-                    StartDate = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    EndDate = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    hall_number = table.Column<int>(type: "int", nullable: false),
+                    start_date = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    end_date = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Exhibitions", x => x.Id);
+                    table.PrimaryKey("pk_exhibitions", x => x.id);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Tours",
+                name: "tours",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    Date = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    StartTime = table.Column<TimeSpan>(type: "time(6)", nullable: false),
-                    DurationMinutes = table.Column<int>(type: "int", nullable: false)
+                    date = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    start_time = table.Column<TimeSpan>(type: "time(6)", nullable: false),
+                    duration_minutes = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Tours", x => x.Id);
+                    table.PrimaryKey("pk_tours", x => x.id);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Visitors",
+                name: "visitors",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    FullName = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
+                    full_name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Phone = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false)
+                    phone = table.Column<string>(type: "varchar(32)", maxLength: 32, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    BirthDate = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    birth_date = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Visitors", x => x.Id);
+                    table.PrimaryKey("pk_visitors", x => x.id);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "TourExhibitions",
+                name: "tour_exhibitions",
                 columns: table => new
                 {
-                    TourId = table.Column<int>(type: "int", nullable: false),
-                    ExhibitionId = table.Column<int>(type: "int", nullable: false)
+                    tour_id = table.Column<int>(type: "int", nullable: false),
+                    exhibition_id = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_TourExhibitions", x => new { x.TourId, x.ExhibitionId });
+                    table.PrimaryKey("pk_tour_exhibitions", x => new { x.tour_id, x.exhibition_id });
                     table.ForeignKey(
-                        name: "FK_TourExhibitions_Exhibitions_ExhibitionId",
-                        column: x => x.ExhibitionId,
-                        principalTable: "Exhibitions",
-                        principalColumn: "Id",
+                        name: "fk_tour_exhibitions_exhibitions_exhibition_id",
+                        column: x => x.exhibition_id,
+                        principalTable: "exhibitions",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_TourExhibitions_Tours_TourId",
-                        column: x => x.TourId,
-                        principalTable: "Tours",
-                        principalColumn: "Id",
+                        name: "fk_tour_exhibitions_tours_tour_id",
+                        column: x => x.tour_id,
+                        principalTable: "tours",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Tickets",
+                name: "tickets",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    TourId = table.Column<int>(type: "int", nullable: false),
-                    VisitorId = table.Column<int>(type: "int", nullable: false),
-                    Type = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
+                    tour_id = table.Column<int>(type: "int", nullable: false),
+                    visitor_id = table.Column<int>(type: "int", nullable: false),
+                    type = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Price = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false)
+                    price = table.Column<decimal>(type: "decimal(10,2)", precision: 10, scale: 2, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Tickets", x => x.Id);
+                    table.PrimaryKey("pk_tickets", x => x.id);
                     table.ForeignKey(
-                        name: "FK_Tickets_Tours_TourId",
-                        column: x => x.TourId,
-                        principalTable: "Tours",
-                        principalColumn: "Id",
+                        name: "fk_tickets_tours_tour_id",
+                        column: x => x.tour_id,
+                        principalTable: "tours",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Tickets_Visitors_VisitorId",
-                        column: x => x.VisitorId,
-                        principalTable: "Visitors",
-                        principalColumn: "Id",
+                        name: "fk_tickets_visitors_visitor_id",
+                        column: x => x.visitor_id,
+                        principalTable: "visitors",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.InsertData(
-                table: "Exhibitions",
-                columns: new[] { "Id", "EndDate", "HallNumber", "Name", "StartDate", "Theme" },
+                table: "exhibitions",
+                columns: new[] { "id", "end_date", "hall_number", "name", "start_date", "theme" },
                 values: new object[,]
                 {
                     { 1, new DateTime(2025, 3, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), 1, "Барокко", new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Art" },
@@ -145,8 +145,8 @@ namespace Museum.Infrastructure.MySql.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Tours",
-                columns: new[] { "Id", "Date", "DurationMinutes", "StartTime" },
+                table: "tours",
+                columns: new[] { "id", "date", "duration_minutes", "start_time" },
                 values: new object[,]
                 {
                     { 1, new DateTime(2025, 2, 10, 0, 0, 0, 0, DateTimeKind.Unspecified), 90, new TimeSpan(0, 10, 0, 0, 0) },
@@ -163,8 +163,8 @@ namespace Museum.Infrastructure.MySql.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Visitors",
-                columns: new[] { "Id", "BirthDate", "FullName", "Phone" },
+                table: "visitors",
+                columns: new[] { "id", "birth_date", "full_name", "phone" },
                 values: new object[,]
                 {
                     { 1, new DateTime(1990, 5, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), "Иванов Иван Иванович", "+79001234567" },
@@ -181,8 +181,8 @@ namespace Museum.Infrastructure.MySql.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Tickets",
-                columns: new[] { "Id", "Price", "TourId", "Type", "VisitorId" },
+                table: "tickets",
+                columns: new[] { "id", "price", "tour_id", "type", "visitor_id" },
                 values: new object[,]
                 {
                     { 1, 500m, 1, "Adult", 1 },
@@ -200,8 +200,8 @@ namespace Museum.Infrastructure.MySql.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "TourExhibitions",
-                columns: new[] { "ExhibitionId", "TourId" },
+                table: "tour_exhibitions",
+                columns: new[] { "exhibition_id", "tour_id" },
                 values: new object[,]
                 {
                     { 1, 1 },
@@ -224,38 +224,38 @@ namespace Museum.Infrastructure.MySql.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Tickets_TourId",
-                table: "Tickets",
-                column: "TourId");
+                name: "ix_tickets_tour_id",
+                table: "tickets",
+                column: "tour_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Tickets_VisitorId",
-                table: "Tickets",
-                column: "VisitorId");
+                name: "ix_tickets_visitor_id",
+                table: "tickets",
+                column: "visitor_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_TourExhibitions_ExhibitionId",
-                table: "TourExhibitions",
-                column: "ExhibitionId");
+                name: "ix_tour_exhibitions_exhibition_id",
+                table: "tour_exhibitions",
+                column: "exhibition_id");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Tickets");
+                name: "tickets");
 
             migrationBuilder.DropTable(
-                name: "TourExhibitions");
+                name: "tour_exhibitions");
 
             migrationBuilder.DropTable(
-                name: "Visitors");
+                name: "visitors");
 
             migrationBuilder.DropTable(
-                name: "Exhibitions");
+                name: "exhibitions");
 
             migrationBuilder.DropTable(
-                name: "Tours");
+                name: "tours");
         }
     }
 }

@@ -16,6 +16,7 @@ public sealed class MuseumDbContextFactory : IDesignTimeDbContextFactory<MuseumD
     {
         var options = new DbContextOptionsBuilder<MuseumDbContext>()
             .UseMySql("Server=localhost;Database=museum;User ID=root;Password=design", MySqlServiceCollectionExtensions.ServerVersion)
+            .UseSnakeCaseNamingConvention()
             .Options;
 
         return new MuseumDbContext(options);

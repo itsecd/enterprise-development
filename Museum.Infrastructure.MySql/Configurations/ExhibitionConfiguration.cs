@@ -14,7 +14,7 @@ public sealed class ExhibitionConfiguration : IEntityTypeConfiguration<Exhibitio
     /// </summary>
     public void Configure(EntityTypeBuilder<Exhibition> builder)
     {
-        builder.ToTable("Exhibitions");
+        builder.ToTable("exhibitions");
         builder.HasKey(e => e.Id);
 
         builder.Property(e => e.Name).IsRequired().HasMaxLength(100);

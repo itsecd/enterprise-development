@@ -12,7 +12,7 @@ using Museum.Infrastructure.MySql;
 namespace Museum.Infrastructure.MySql.Migrations
 {
     [DbContext(typeof(MuseumDbContext))]
-    [Migration("20261115191502_InitialCreate")]
+    [Migration("20261130110952_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -29,32 +29,39 @@ namespace Museum.Infrastructure.MySql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("EndDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("end_date");
 
                     b.Property<int>("HallNumber")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("hall_number");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("name");
 
                     b.Property<DateTime>("StartDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("start_date");
 
                     b.Property<string>("Theme")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("theme");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_exhibitions");
 
-                    b.ToTable("Exhibitions", (string)null);
+                    b.ToTable("exhibitions", (string)null);
 
                     b.HasData(
                         new
@@ -162,32 +169,40 @@ namespace Museum.Infrastructure.MySql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("Price")
                         .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("price");
 
                     b.Property<int>("TourId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("tour_id");
 
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("type");
 
                     b.Property<int>("VisitorId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("visitor_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_tickets");
 
-                    b.HasIndex("TourId");
+                    b.HasIndex("TourId")
+                        .HasDatabaseName("ix_tickets_tour_id");
 
-                    b.HasIndex("VisitorId");
+                    b.HasIndex("VisitorId")
+                        .HasDatabaseName("ix_tickets_visitor_id");
 
-                    b.ToTable("Tickets", (string)null);
+                    b.ToTable("tickets", (string)null);
 
                     b.HasData(
                         new
@@ -292,22 +307,27 @@ namespace Museum.Infrastructure.MySql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("Date")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("date");
 
                     b.Property<int>("DurationMinutes")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("duration_minutes");
 
                     b.Property<TimeSpan>("StartTime")
-                        .HasColumnType("time(6)");
+                        .HasColumnType("time(6)")
+                        .HasColumnName("start_time");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_tours");
 
-                    b.ToTable("Tours", (string)null);
+                    b.ToTable("tours", (string)null);
 
                     b.HasData(
                         new
@@ -393,26 +413,31 @@ namespace Museum.Infrastructure.MySql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("BirthDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("birth_date");
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("full_name");
 
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(32)
-                        .HasColumnType("varchar(32)");
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("phone");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_visitors");
 
-                    b.ToTable("Visitors", (string)null);
+                    b.ToTable("visitors", (string)null);
 
                     b.HasData(
                         new
@@ -497,16 +522,20 @@ namespace Museum.Infrastructure.MySql.Migrations
             modelBuilder.Entity("TourExhibitions", b =>
                 {
                     b.Property<int>("TourId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("tour_id");
 
                     b.Property<int>("ExhibitionId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("exhibition_id");
 
-                    b.HasKey("TourId", "ExhibitionId");
+                    b.HasKey("TourId", "ExhibitionId")
+                        .HasName("pk_tour_exhibitions");
 
-                    b.HasIndex("ExhibitionId");
+                    b.HasIndex("ExhibitionId")
+                        .HasDatabaseName("ix_tour_exhibitions_exhibition_id");
 
-                    b.ToTable("TourExhibitions");
+                    b.ToTable("tour_exhibitions", (string)null);
 
                     b.HasData(
                         new
@@ -602,13 +631,15 @@ namespace Museum.Infrastructure.MySql.Migrations
                         .WithMany()
                         .HasForeignKey("TourId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_tickets_tours_tour_id");
 
                     b.HasOne("Museum.Domain.Visitor", "Visitor")
                         .WithMany()
                         .HasForeignKey("VisitorId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_tickets_visitors_visitor_id");
 
                     b.Navigation("Tour");
 
@@ -621,13 +652,15 @@ namespace Museum.Infrastructure.MySql.Migrations
                         .WithMany()
                         .HasForeignKey("ExhibitionId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_tour_exhibitions_exhibitions_exhibition_id");
 
                     b.HasOne("Museum.Domain.Tour", null)
                         .WithMany()
                         .HasForeignKey("TourId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_tour_exhibitions_tours_tour_id");
                 });
 #pragma warning restore 612, 618
         }

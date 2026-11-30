@@ -14,7 +14,7 @@ public sealed class TourConfiguration : IEntityTypeConfiguration<Tour>
     /// </summary>
     public void Configure(EntityTypeBuilder<Tour> builder)
     {
-        builder.ToTable("Tours");
+        builder.ToTable("tours");
         builder.HasKey(t => t.Id);
 
         builder

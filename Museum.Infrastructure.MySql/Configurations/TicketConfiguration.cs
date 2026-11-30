@@ -14,7 +14,7 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
     /// </summary>
     public void Configure(EntityTypeBuilder<Ticket> builder)
     {
-        builder.ToTable("Tickets");
+        builder.ToTable("tickets");
         builder.HasKey(t => t.Id);
 
         builder.Property(t => t.Type).HasConversion<string>().HasMaxLength(20);
