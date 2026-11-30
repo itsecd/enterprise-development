@@ -39,7 +39,10 @@ public class HallService(
     /// </summary>
     public async Task<HallDto> AddAsync(HallEditDto editDto, CancellationToken cancellationToken = default)
     {
-        var hall = await hallRepository.AddAsync(editDto.ToEntity());
+        if (await hallRepository.AnyAsync(hall => hall.Name == editDto.Name, cancellationToken))
+            throw new ConflictException($"Зал с названием «{editDto.Name}» уже существует.");
+
+        var hall = await hallRepository.AddAsync(editDto.ToEntity(), cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
             logger.LogInformation("Создан зал {HallId}: {HallName}", hall.Id, hall.Name);
         return hall.ToDto();
@@ -55,6 +58,11 @@ public class HallService(
             logger.LogWarning("Зал {HallId} не найден для обновления", id);
             throw new NotFoundException($"Зал с ID {id} не найден.");
         }
+        if (await hallRepository.AnyAsync(
+                existing => existing.Id != id && existing.Name == editDto.Name,
+                cancellationToken))
+            throw new ConflictException($"Зал с названием «{editDto.Name}» уже существует.");
+
         hall.UpdateEntity(editDto);
         await hallRepository.UpdateAsync(hall, cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))

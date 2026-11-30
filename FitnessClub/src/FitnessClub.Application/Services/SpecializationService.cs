@@ -39,7 +39,12 @@ public class SpecializationService(
     /// </summary>
     public async Task<SpecializationDto> AddAsync(SpecializationEditDto editDto, CancellationToken cancellationToken = default)
     {
-        var specialization = await specializationRepository.AddAsync(editDto.ToEntity());
+        if (await specializationRepository.AnyAsync(
+                specialization => specialization.Name == editDto.Name,
+                cancellationToken))
+            throw new ConflictException($"Специализация «{editDto.Name}» уже существует.");
+
+        var specialization = await specializationRepository.AddAsync(editDto.ToEntity(), cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
             logger.LogInformation("Создана специализация {SpecializationId}: {SpecializationName}", specialization.Id, specialization.Name);
         return specialization.ToDto();
@@ -55,6 +60,11 @@ public class SpecializationService(
             logger.LogWarning("Специализация {SpecializationId} не найдена для обновления", id);
             throw new NotFoundException($"Специализация с ID {id} не найдена.");
         }
+        if (await specializationRepository.AnyAsync(
+                existing => existing.Id != id && existing.Name == editDto.Name,
+                cancellationToken))
+            throw new ConflictException($"Специализация «{editDto.Name}» уже существует.");
+
         specialization.UpdateEntity(editDto);
         await specializationRepository.UpdateAsync(specialization, cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
