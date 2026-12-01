@@ -149,7 +149,6 @@ public partial class InitialCreate : Migration
             {
                 Id = table.Column<int>(type: "int", nullable: false)
                     .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                EventId = table.Column<Guid>(type: "char(36)", nullable: true, collation: "ascii_general_ci"),
                 PetId = table.Column<int>(type: "int", nullable: false),
                 VeterinarianId = table.Column<int>(type: "int", nullable: false),
                 AppointmentDateTime = table.Column<DateTime>(type: "datetime(6)", nullable: false),
@@ -300,31 +299,25 @@ public partial class InitialCreate : Migration
 
         migrationBuilder.InsertData(
             table: "Appointments",
-            columns: new[] { "Id", "AppointmentDateTime", "EventId", "IsRepeat", "PetId", "RoomNumber", "VeterinarianId" },
+            columns: new[] { "Id", "AppointmentDateTime", "IsRepeat", "PetId", "RoomNumber", "VeterinarianId" },
             values: new object[,]
             {
-                { 1, new DateTime(2026, 10, 15, 13, 0, 0, 0, DateTimeKind.Unspecified), null, false, 1, 101, 1 },
-                { 2, new DateTime(2026, 10, 15, 14, 0, 0, 0, DateTimeKind.Unspecified), null, true, 1, 102, 1 },
-                { 3, new DateTime(2026, 10, 15, 15, 0, 0, 0, DateTimeKind.Unspecified), null, true, 1, 101, 1 },
-                { 4, new DateTime(2026, 10, 15, 16, 0, 0, 0, DateTimeKind.Unspecified), null, false, 2, 101, 1 },
-                { 5, new DateTime(2026, 9, 15, 12, 0, 0, 0, DateTimeKind.Unspecified), null, true, 3, 101, 2 },
-                { 6, new DateTime(2026, 10, 15, 17, 0, 0, 0, DateTimeKind.Unspecified), null, false, 4, 102, 5 },
-                { 7, new DateTime(2026, 10, 15, 18, 0, 0, 0, DateTimeKind.Unspecified), null, true, 6, 101, 8 },
-                { 8, new DateTime(2026, 11, 15, 12, 0, 0, 0, DateTimeKind.Unspecified), null, false, 8, 101, 4 },
-                { 9, new DateTime(2026, 10, 15, 19, 0, 0, 0, DateTimeKind.Unspecified), null, true, 7, 101, 6 },
-                { 10, new DateTime(2026, 10, 15, 20, 0, 0, 0, DateTimeKind.Unspecified), null, true, 5, 102, 3 },
-                { 11, new DateTime(2026, 10, 15, 21, 0, 0, 0, DateTimeKind.Unspecified), null, false, 9, 101, 7 },
-                { 12, new DateTime(2026, 10, 15, 22, 0, 0, 0, DateTimeKind.Unspecified), null, false, 10, 101, 5 },
-                { 13, new DateTime(2026, 10, 15, 23, 0, 0, 0, DateTimeKind.Unspecified), null, false, 3, 101, 2 },
-                { 14, new DateTime(2026, 9, 15, 12, 0, 0, 0, DateTimeKind.Unspecified), null, false, 1, 102, 2 },
-                { 15, new DateTime(2026, 10, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), null, true, 4, 102, 4 }
+                { 1, new DateTime(2026, 10, 15, 13, 0, 0, 0, DateTimeKind.Unspecified), false, 1, 101, 1 },
+                { 2, new DateTime(2026, 10, 15, 14, 0, 0, 0, DateTimeKind.Unspecified), true, 1, 102, 1 },
+                { 3, new DateTime(2026, 10, 15, 15, 0, 0, 0, DateTimeKind.Unspecified), true, 1, 101, 1 },
+                { 4, new DateTime(2026, 10, 15, 16, 0, 0, 0, DateTimeKind.Unspecified), false, 2, 101, 1 },
+                { 5, new DateTime(2026, 9, 15, 12, 0, 0, 0, DateTimeKind.Unspecified), true, 3, 101, 2 },
+                { 6, new DateTime(2026, 10, 15, 17, 0, 0, 0, DateTimeKind.Unspecified), false, 4, 102, 5 },
+                { 7, new DateTime(2026, 10, 15, 18, 0, 0, 0, DateTimeKind.Unspecified), true, 6, 101, 8 },
+                { 8, new DateTime(2026, 11, 15, 12, 0, 0, 0, DateTimeKind.Unspecified), false, 8, 101, 4 },
+                { 9, new DateTime(2026, 10, 15, 19, 0, 0, 0, DateTimeKind.Unspecified), true, 7, 101, 6 },
+                { 10, new DateTime(2026, 10, 15, 20, 0, 0, 0, DateTimeKind.Unspecified), true, 5, 102, 3 },
+                { 11, new DateTime(2026, 10, 15, 21, 0, 0, 0, DateTimeKind.Unspecified), false, 9, 101, 7 },
+                { 12, new DateTime(2026, 10, 15, 22, 0, 0, 0, DateTimeKind.Unspecified), false, 10, 101, 5 },
+                { 13, new DateTime(2026, 10, 15, 23, 0, 0, 0, DateTimeKind.Unspecified), false, 3, 101, 2 },
+                { 14, new DateTime(2026, 9, 15, 12, 0, 0, 0, DateTimeKind.Unspecified), false, 1, 102, 2 },
+                { 15, new DateTime(2026, 10, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), true, 4, 102, 4 }
             });
-
-        migrationBuilder.CreateIndex(
-            name: "IX_Appointments_EventId",
-            table: "Appointments",
-            column: "EventId",
-            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_Appointments_PetId",

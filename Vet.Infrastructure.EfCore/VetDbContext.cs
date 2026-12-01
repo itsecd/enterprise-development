@@ -172,8 +172,7 @@ public class VetDbContext(DbContextOptions options) : DbContext(options)
                 VeterinarianId = a.Veterinarian.Id,
                 a.AppointmentDateTime,
                 a.RoomNumber,
-                a.IsRepeat
-                ,
+                a.IsRepeat,
                 a.EventId
             }));
         });

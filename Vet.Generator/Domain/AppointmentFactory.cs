@@ -26,10 +26,11 @@ public sealed class AppointmentFactory(GeneratorOptions options) : IAppointmentF
         }
 
         return new Faker<AppointmentCreateUpdateDto>()
-            .RuleFor(appointment => appointment.PetId, faker => faker.PickRandom(options.PetIds))
-            .RuleFor(appointment => appointment.VeterinarianId, faker => faker.PickRandom(options.VeterinarianIds))
-            .RuleFor(appointment => appointment.AppointmentDateTime, faker => DateTime.UtcNow.AddMinutes(faker.Random.Int(1, 1440)))
-            .RuleFor(appointment => appointment.RoomNumber, faker => faker.Random.Int(101, 103))
-            .RuleFor(appointment => appointment.IsRepeat, faker => faker.Random.Bool());
+            .CustomInstantiator(faker => new AppointmentCreateUpdateDto(
+                faker.PickRandom(options.PetIds),
+                faker.PickRandom(options.VeterinarianIds),
+                DateTime.UtcNow.AddMinutes(faker.Random.Int(1, 1440)),
+                faker.Random.Int(101, 103),
+                faker.Random.Bool()));
     }
 }

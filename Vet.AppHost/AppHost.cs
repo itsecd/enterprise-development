@@ -17,8 +17,8 @@ builder.AddProject<Projects.Vet_Api>("vet-api")
     .WithEnvironment("Kafka__Topic", "vet.appointments")
     .WithEnvironment("Kafka__ConsumerGroup", "vet-api")
     .WithEnvironment("Kafka__DltTopic", "vet.appointments-dlt")
-    .WaitFor(vetDb)
-    .WaitFor(kafka);
+    .WaitFor(kafka)
+    .WaitFor(vetDb);
 
 builder.AddProject<Projects.Vet_Generator_Kafka>("vet-generator-kafka")
     .WithReference(kafka)

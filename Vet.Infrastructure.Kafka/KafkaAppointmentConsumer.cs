@@ -56,13 +56,16 @@ public sealed class KafkaAppointmentConsumer(
 
     private async Task ConsumeAsync(CancellationToken stoppingToken)
     {
-        using var consumer = new ConsumerBuilder<Null, string>(new ConsumerConfig
+        using var consumer = new ConsumerBuilder<int, string>(new ConsumerConfig
         {
             BootstrapServers = _bootstrapServers,
             GroupId = _groupId,
             AutoOffsetReset = AutoOffsetReset.Earliest,
             EnableAutoCommit = false
-        }).Build();
+        })
+        .SetKeyDeserializer(new VetKeyDeserializer())
+        .SetLogHandler((_, _) => { })
+        .Build();
 
         consumer.Subscribe(_topic);
         logger.LogInformation("Subscribed to Kafka topic {Topic}", _topic);

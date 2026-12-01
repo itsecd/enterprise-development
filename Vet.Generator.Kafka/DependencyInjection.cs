@@ -43,6 +43,7 @@ public static class DependencyInjection
                 RetryBackoffMs = 1000,
                 MessageTimeoutMs = 5000
             })
+            .SetLogHandler((_, _) => { })
             .SetKeySerializer(new VetKeySerializer())
             .SetValueSerializer(new VetValueSerializer())
             .Build();

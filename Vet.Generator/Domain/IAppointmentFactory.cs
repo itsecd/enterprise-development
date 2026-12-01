@@ -3,7 +3,7 @@ using Vet.Contracts.Dtos;
 namespace Vet.Generator.Domain;
 
 /// <summary>
-/// Фабрика контрактов записей на приём
+/// Генератор контрактов записей на приём
 /// </summary>
 public interface IAppointmentFactory
 {

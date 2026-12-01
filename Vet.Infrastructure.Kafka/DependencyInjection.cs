@@ -28,7 +28,9 @@ public static class DependencyInjection
                 Acks = Acks.All,
                 MessageSendMaxRetries = 5,
                 RetryBackoffMs = 1000
-            }).Build();
+            })
+            .SetLogHandler((_, _) => { })
+            .Build();
         });
         services.AddHostedService<KafkaAppointmentConsumer>();
         return services;

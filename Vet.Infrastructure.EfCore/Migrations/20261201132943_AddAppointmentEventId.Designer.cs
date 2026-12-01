@@ -12,8 +12,8 @@ using Vet.Infrastructure.EfCore;
 namespace Vet.Infrastructure.EfCore.Migrations
 {
     [DbContext(typeof(VetDbContext))]
-    [Migration("20261201110055_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20261201132943_AddAppointmentEventId")]
+    partial class AddAppointmentEventId
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
