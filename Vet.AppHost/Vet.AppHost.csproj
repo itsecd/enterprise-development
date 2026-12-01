@@ -12,11 +12,13 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.MySql" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.Kafka" Version="13.6.5" />
     <PackageReference Include="EnvDTE" Version="17.14.40260" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Vet.Api\Vet.Api.csproj" />
+    <ProjectReference Include="..\Vet.Generator.Kafka\Vet.Generator.Kafka.csproj" />
   </ItemGroup>
 
 </Project>
