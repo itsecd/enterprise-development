@@ -28,7 +28,7 @@ public class RabbitMqOrderConsumer(
 
     private readonly string _routingKey =
         configuration.GetSection("RabbitMQ")["RoutingKey"]
-        ?? throw new KeyNotFoundException("RabbitMQ:RuttingKey is missing");
+        ?? throw new KeyNotFoundException("RabbitMQ:RoutingKey is missing");
 
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(5);
 
@@ -129,20 +129,27 @@ public class RabbitMqOrderConsumer(
 
                 using var scope = scopeFactory.CreateScope();
                 var receiver = scope.ServiceProvider.GetRequiredService<IOrderBatchReceiver>();
-                var saved = await receiver.ReceiveBatch(batch, cancellationToken);
+                var result = await receiver.ReceiveBatch(batch, cancellationToken);
 
                 logger.LogInformation(
                     "Принят батч из {Total} заказов, сохранено {Saved}, отсеяно {Rejected}",
-                    batch.Count, saved, batch.Count - saved);
+                    batch.Count, result.Saved, result.Rejected.Count);
 
-                await channel.BasicAckAsync(deliveryTag, multiple: false, cancellationToken);
+                foreach (var rejected in result.Rejected)
+                {
+                    logger.LogWarning(
+                        "Заказ пропущен (ClientId={ClientId}, RestaurantId={RestaurantId}): {Reason}",
+                        rejected.Order.ClientId, rejected.Order.RestaurantId, rejected.Reason);
+                }
+
+                await base.Channel.BasicAckAsync(deliveryTag, multiple: false, cancellationToken);
             }
             catch (Exception ex)
             {
                 logger.LogError(ex,
                     "Ошибка обработки сообщения (routingKey={RoutingKey}); сообщение не возвращается в очередь",
                     routingKey);
-                await channel.BasicNackAsync(deliveryTag, multiple: false, requeue: false, cancellationToken);
+                await base.Channel.BasicNackAsync(deliveryTag, multiple: false, requeue: false, cancellationToken);
             }
         }
     }

@@ -147,9 +147,10 @@ public class OrderService(
 
 
     /// <inheritdoc />
-    public async Task<int> ReceiveBatch(IList<OrderCreateUpdateDto> batch, CancellationToken cancellationToken)
+    public async Task<BatchReceiveResult> ReceiveBatch(IList<OrderCreateUpdateDto> batch, CancellationToken cancellationToken)
     {
         var saved = 0;
+        var rejected = new List<RejectedOrder>();
 
         foreach (var dto in batch)
         {
@@ -160,16 +161,16 @@ public class OrderService(
                 await Create(dto);
                 saved++;
             }
-            catch (KeyNotFoundException)
+            catch (KeyNotFoundException ex)
             {
-                // Заказ с несуществующими id пропускается
+                rejected.Add(new RejectedOrder(dto, ex.Message));
             }
-            catch (ArgumentException)
+            catch (ArgumentException ex)
             {
-                // Заказ с некорректными данными пропускается
+                rejected.Add(new RejectedOrder(dto, ex.Message));
             }
         }
 
-        return saved;
+        return new BatchReceiveResult(saved, rejected);
     }
 }

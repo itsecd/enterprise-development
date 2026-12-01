@@ -13,7 +13,7 @@ public static class OrderGenerator
         {
             var items = Enumerable.Range(0, f.Random.Int(1, 5))
                 .Select(_ => new OrderItemCreateUpdateDto(
-                    DishId: f.Random.Int(1, 13),
+                    DishId: f.Random.Int(1, 12),
                     Quantity: f.Random.Int(1, 5)))
                 .ToList();
 
@@ -22,8 +22,8 @@ public static class OrderGenerator
                 : null;
 
             return new OrderCreateUpdateDto(
-                ClientId: f.Random.Int(1, 25),
-                RestaurantId: f.Random.Int(1, 15),
+                ClientId: f.Random.Int(1, 14),
+                RestaurantId: f.Random.Int(1, 13),
                 DeliveredAt: deliveredAt,
                 Items: items);
         });

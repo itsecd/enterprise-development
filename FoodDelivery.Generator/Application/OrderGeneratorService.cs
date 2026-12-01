@@ -1,51 +1,47 @@
 ﻿using FoodDelivery.Generator.Domain;
 using FoodDelivery.Generator.Infrastructure;
-using Microsoft.Extensions.Configuration;
+using FoodDelivery.Generator.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FoodDelivery.Generator.Application;
 
 /// <summary>
-/// Генерации и отправка заказов
+/// Фоновая служба генерации и отправки заказов
 /// </summary>
-/// <param name="configuration">Конфигурация с параметрами генератора</param>
+/// <param name="options">Настройки генератора</param>
 /// <param name="scopeFactory">Фабрика для создания scope с зависимостями</param>
 /// <param name="logger">Логгер</param>
 public class OrderGeneratorService(
-    IConfiguration configuration,
+    IOptions<GeneratorOptions> options,
     IServiceScopeFactory scopeFactory,
     ILogger<OrderGeneratorService> logger) : BackgroundService
 {
-    private readonly int _batchSize = configuration.GetValue("Generator:BatchSize", 5);
-    private readonly int _payloadLimit = configuration.GetValue("Generator:PayloadLimit", 20);
-    private readonly int _waitTimeSeconds = configuration.GetValue("Generator:WaitTimeSeconds", 3);
-
     /// <inheritdoc />
-    protected override async Task ExecuteAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var settings = options.Value;
+
         logger.LogInformation(
             "Генератор запущен: batchSize={BatchSize}, payloadLimit={PayloadLimit}, waitTime={WaitTime}s",
-            _batchSize, _payloadLimit, _waitTimeSeconds);
-
-        if (_batchSize <= 0 || _payloadLimit <= 0 || _waitTimeSeconds < 0)
-            throw new FormatException("Параметры Generator должны быть положительными");
+            settings.BatchSize, settings.PayloadLimit, settings.WaitTimeSeconds);
 
         var sent = 0;
         using var scope = scopeFactory.CreateScope();
         var producer = scope.ServiceProvider.GetRequiredService<IProducerService>();
 
-        while (sent < _payloadLimit && !cancellationToken.IsCancellationRequested)
+        while (sent < settings.PayloadLimit && !stoppingToken.IsCancellationRequested)
         {
-            var batch = OrderGenerator.GenerateBatch(Math.Min(_batchSize, _payloadLimit - sent));
-            await producer.SendAsync(batch, cancellationToken);
+            var batch = OrderGenerator.GenerateBatch(Math.Min(settings.BatchSize, settings.PayloadLimit - sent));
+            await producer.SendAsync(batch, stoppingToken);
             sent += batch.Count;
 
-            logger.LogInformation("Отправлено {Sent}/{Limit} заказов", sent, _payloadLimit);
+            logger.LogInformation("Отправлено {Sent}/{Limit} заказов", sent, settings.PayloadLimit);
 
-            if (sent < _payloadLimit)
-                await Task.Delay(TimeSpan.FromSeconds(_waitTimeSeconds), cancellationToken);
+            if (sent < settings.PayloadLimit)
+                await Task.Delay(TimeSpan.FromSeconds(settings.WaitTimeSeconds), stoppingToken);
         }
 
         logger.LogInformation("Генератор завершил работу: отправлено {Sent} заказов", sent);

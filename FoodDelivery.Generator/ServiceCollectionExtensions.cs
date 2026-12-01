@@ -1,5 +1,6 @@
 ﻿using FoodDelivery.Generator.Application;
 using FoodDelivery.Generator.Infrastructure;
+using FoodDelivery.Generator.Options;
 using FoodDelivery.Generator.Presentation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,12 +15,14 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Регистрирует службы генератора контрактов
     /// </summary>
-    /// <typeparam name="TProducer">Реализация IProducerService</typeparam>
-    /// <param name="services">Коллекция служб</param>
-    /// <returns>Коллекция служб</returns>
     public static IServiceCollection AddGeneratorServices<TProducer>(this IServiceCollection services)
         where TProducer : class, IProducerService
     {
+        services.AddOptions<GeneratorOptions>()
+            .BindConfiguration(GeneratorOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddScoped<IProducerService, TProducer>();
         services.AddHostedService<OrderGeneratorService>();
         services.AddControllers().AddApplicationPart(typeof(OrdersGeneratorController).Assembly);
