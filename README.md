@@ -26,25 +26,6 @@
 | `DryCleaning.AppHost` | Запуск API и контейнера PostgreSQL через Aspire, подключение тома и передача строки подключения. |
 | `DryCleaning.Tests` | Модульные тесты аналитических запросов на исходных данных предметной области. |
 
-### Зависимости проектов
-
-Стрелка направлена от проекта к его прямой зависимости, указанной в `ProjectReference`. Для краткости в схеме опущен общий префикс `DryCleaning.`.
-
-```mermaid
-flowchart TD
-    Infrastructure["Infrastructure.Postgres"]
-    Api --> Domain
-    Api --> Contracts
-    Api --> Application
-    Api --> Infrastructure
-    AppHost --> Api
-    Application --> Domain
-    Application --> Contracts
-    Contracts --> Domain
-    Infrastructure --> Domain
-    Tests --> Domain
-```
-
 ### Как обрабатывается запрос
 
 При вызове `POST /api/clients` контроллер `ClientsController` принимает `ClientEditDto` и передаёт его в `IClientService.AddAsync`. Метод `ClientService.AddAsync` проверяет данные, создаёт сущность `Client` и вызывает `IClientRepository.AddAsync`.
