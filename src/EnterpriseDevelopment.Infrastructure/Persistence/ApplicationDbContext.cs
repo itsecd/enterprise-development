@@ -6,13 +6,9 @@ namespace EnterpriseDevelopment.Infrastructure.Persistence;
 /// <summary>
 /// Контекст базы данных службы доставки еды
 /// </summary>
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext(
+    DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-        : base(options)
-    {
-    }
-
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<Dish> Dishes => Set<Dish>();
     public DbSet<DishCategory> DishCategories => Set<DishCategory>();
