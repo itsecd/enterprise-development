@@ -2,8 +2,10 @@ using DryCleaning.Domain.Enum;
 
 namespace DryCleaning.Domain.Seeds;
 
+/// <summary>Начальные данные химчистки.</summary>
 public class TestData
 {
+    /// <summary>Исходный список клиентов.</summary>
     public List<Client> Clients { get; } =
     [
         new Client { ClientId = 1,  FullName = "Александр Кузнецов", PhoneNumber = "+7 927 416 5823" },
@@ -18,6 +20,7 @@ public class TestData
         new Client { ClientId = 10, FullName = "Мария Васильева",    PhoneNumber = "+7 919 582 6473" }
     ];
 
+    /// <summary>Исходный список категорий.</summary>
     public List<ItemCategory> Categories { get; } =
     [
         new ItemCategory { CategoryId = 1,  CategoryName = "Одежда",          RecommendedCleaningType = CleaningType.DryCleaning,   Price = 1500m },
@@ -32,9 +35,12 @@ public class TestData
         new ItemCategory { CategoryId = 10, CategoryName = "Футболки",        RecommendedCleaningType = CleaningType.Ironing,       Price = 1200m }
     ];
 
+    /// <summary>Исходный список изделий.</summary>
     public List<Item> Items { get; }
+    /// <summary>Исходный список заказов.</summary>
     public List<Order> Orders { get; }
 
+    /// <summary>Создаёт начальный набор связанных записей.</summary>
     public TestData()
     {
         Items =

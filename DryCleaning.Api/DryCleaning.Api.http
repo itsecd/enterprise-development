@@ -1,11 +1,16 @@
-@DryCleaning.Api_HostAddress = http://localhost:5100
+@host = http://localhost:5100
 
-GET {{DryCleaning.Api_HostAddress}}/openapi/v1.json
-Accept: application/json
+### Описание API (профиль Development)
+GET {{host}}/swagger/v1/swagger.json
 
-###
+### Клиенты
+GET {{host}}/api/clients
 
-GET {{DryCleaning.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Заказы в обработке
+GET {{host}}/api/orders/in-progress
 
-###
+### Изделия
+GET {{host}}/api/items
+
+### Популярность категорий за год до указанной даты
+GET {{host}}/api/categories/popularity?end=2026-11-01

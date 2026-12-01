@@ -14,7 +14,7 @@
     <ProjectReference Include="..\DryCleaning.Domain\DryCleaning.Domain.csproj" />
     <ProjectReference Include="..\DryCleaning.Contracts\DryCleaning.Contracts.csproj" />
     <ProjectReference Include="..\DryCleaning.Application\DryCleaning.Application.csproj" />
-    <ProjectReference Include="..\DryCleaning.Infrastructure.InMemory\DryCleaning.Infrastructure.InMemory.csproj" />
+    <ProjectReference Include="..\DryCleaning.Infrastructure.Postgres\DryCleaning.Infrastructure.Postgres.csproj" />
   </ItemGroup>
 
 </Project>

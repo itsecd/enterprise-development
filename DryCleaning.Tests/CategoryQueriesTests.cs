@@ -3,8 +3,10 @@ using DryCleaning.Tests.Services;
 
 namespace DryCleaning.Tests;
 
+/// <summary>Тесты рейтинга категорий изделий.</summary>
 public class CategoryQueriesTests(TestData data) : IClassFixture<TestData>
 {
+    /// <summary>Проверяет порядок наиболее популярных категорий.</summary>
     [Fact]
     public void MostPopularCategoriesAreCalculated()
     {
@@ -19,6 +21,7 @@ public class CategoryQueriesTests(TestData data) : IClassFixture<TestData>
         Assert.Equal(expectedIds, categories.Select(c => c.CategoryId));
     }
 
+    /// <summary>Проверяет порядок наименее популярных категорий.</summary>
     [Fact]
     public void LeastPopularCategoriesAreCalculated()
     {

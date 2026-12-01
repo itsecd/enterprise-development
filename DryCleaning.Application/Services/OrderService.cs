@@ -7,40 +7,41 @@ using DryCleaning.Domain.Interfaces;
 
 namespace DryCleaning.Application.Services;
 
+/// <summary>Реализация сервиса заказов.</summary>
 public class OrderService(
     IOrderRepository orderRepository,
     IClientRepository clientRepository,
     IItemRepository itemRepository) : IOrderService
 {
-    private readonly IOrderRepository _orderRepository = orderRepository;
-    private readonly IClientRepository _clientRepository = clientRepository;
-    private readonly IItemRepository _itemRepository = itemRepository;
-
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<OrderDto>> GetAllAsync()
     {
-        var orders = await _orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync();
         return [.. orders.Select(MapToDto)];
     }
 
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<OrderDto>?> GetByClientIdAsync(int clientId)
     {
-        var client = await _clientRepository.GetByIdAsync(clientId);
+        var client = await clientRepository.GetByIdAsync(clientId);
         if (client is null) return null;
-        var orders = await _orderRepository.GetByClientIdAsync(clientId);
+        var orders = await orderRepository.GetByClientIdAsync(clientId);
         return [.. orders.Select(MapToDto)];
     }
 
+    /// <inheritdoc/>
     public async Task<OrderDto?> GetByIdAsync(int id)
     {
-        var order = await _orderRepository.GetByIdAsync(id);
+        var order = await orderRepository.GetByIdAsync(id);
         return order is null ? null : MapToDto(order);
     }
 
+    /// <inheritdoc/>
     public async Task<OrderDto> AddAsync(OrderCreateDto order)
     {
-        Validate(order);
-        var client = await _clientRepository.GetByIdAsync(order.ClientId) ?? throw new ValidationException("Клиент не найден");
-        var item = await _itemRepository.GetByIdAsync(order.ItemId) ?? throw new ValidationException("Изделие не найдено");
+        RequestValidator.Validate(order);
+        var client = await clientRepository.GetByIdAsync(order.ClientId) ?? throw new ValidationException("Клиент не найден");
+        var item = await itemRepository.GetByIdAsync(order.ItemId) ?? throw new ValidationException("Изделие не найдено");
 
         var newOrder = new Order
         {
@@ -51,19 +52,20 @@ public class OrderService(
             AcceptDate = DateTime.UtcNow,
             CompletedDate = null
         };
-        var created = await _orderRepository.AddAsync(newOrder);
+        var created = await orderRepository.AddAsync(newOrder);
         return MapToDto(created);
     }
 
+    /// <inheritdoc/>
     public async Task<bool> UpdateAsync(int id, OrderEditDto order)
     {
-        Validate(order);
-        var existing = await _orderRepository.GetByIdAsync(id);
+        RequestValidator.Validate(order);
+        var existing = await orderRepository.GetByIdAsync(id);
         if (existing is null) return false;
 
         var completedDate = ValidateCompletedDate(order, existing.AcceptDate);
-        var client = await _clientRepository.GetByIdAsync(order.ClientId) ?? throw new ValidationException("Клиент не найден");
-        var item = await _itemRepository.GetByIdAsync(order.ItemId) ?? throw new ValidationException("Изделие не найдено");
+        var client = await clientRepository.GetByIdAsync(order.ClientId) ?? throw new ValidationException("Клиент не найден");
+        var item = await itemRepository.GetByIdAsync(order.ItemId) ?? throw new ValidationException("Изделие не найдено");
 
         var updated = new Order
         {
@@ -75,14 +77,16 @@ public class OrderService(
             AcceptDate = existing.AcceptDate,
             CompletedDate = completedDate
         };
-        return await _orderRepository.UpdateAsync(updated);
+        return await orderRepository.UpdateAsync(updated);
     }
 
-    public async Task<bool> DeleteAsync(int id) => await _orderRepository.DeleteAsync(id);
+    /// <inheritdoc/>
+    public async Task<bool> DeleteAsync(int id) => await orderRepository.DeleteAsync(id);
 
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<OrderDto>> GetInProgressAsync()
     {
-        var orders = await _orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync();
         return [.. orders
             .Where(order => order.Status == OrderStatus.InProgress)
             .OrderBy(order => order.AcceptDate)
@@ -101,18 +105,15 @@ public class OrderService(
         CompletedDate = order.CompletedDate
     };
 
-    private static void Validate(object request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        Validator.ValidateObject(request, new ValidationContext(request), validateAllProperties: true);
-    }
-
     private static DateTime? ValidateCompletedDate(OrderEditDto order, DateTime acceptDate)
     {
         var finished = order.Status is OrderStatus.Completed or OrderStatus.Issued;
         if (finished && order.CompletedDate is null) throw new ValidationException("Для завершенного заказа нужна дата завершения");
         if (!finished && order.CompletedDate is not null) throw new ValidationException("У незавершенного заказа не должно быть даты завершения");
         if (order.CompletedDate is not DateTime completed) return null;
+        completed = completed.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(completed, DateTimeKind.Utc)
+            : completed.ToUniversalTime();
         if (completed < acceptDate) throw new ValidationException("Дата завершения не может быть раньше даты приема");
         return completed;
     }

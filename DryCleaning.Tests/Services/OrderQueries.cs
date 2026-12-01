@@ -6,12 +6,14 @@ namespace DryCleaning.Tests.Services;
 /// <summary>Аналитические запросы по заказам.</summary>
 public static class OrderQueries
 {
+    /// <summary>Возвращает заказы в обработке по дате приёма.</summary>
     public static List<Order> GetInProgressOrders(IEnumerable<Order> orders) =>
         [.. orders
             .Where(o => o.Status == OrderStatus.InProgress)
             .OrderBy(o => o.AcceptDate)
             .ThenBy(o => o.Id)];
 
+    /// <summary>Возвращает до пяти клиентов по количеству сданных изделий за период.</summary>
     public static List<Client> GetTop5Clients(
         IEnumerable<Order> orders, DateTime from, DateTime to) =>
         [.. orders
@@ -24,6 +26,7 @@ public static class OrderQueries
             .Take(5)
             .Select(g => g.First().Client)];
 
+    /// <summary>Возвращает клиентов с максимальным сроком обработки.</summary>
     public static List<Client> GetClientsWithLongestProcessing(IEnumerable<Order> orders) =>
         [.. orders
             .Where(o => o.ProcessingDays == orders.Max(x => x.ProcessingDays))
@@ -32,6 +35,7 @@ public static class OrderQueries
             .OrderBy(c => c.FullName)
             .ThenBy(c => c.ClientId)];
 
+    /// <summary>Возвращает до пяти категорий в заданном порядке популярности.</summary>
     public static List<ItemCategory> GetCategoryPopularity(
         IEnumerable<Order> orders,
         IEnumerable<ItemCategory> categories,
@@ -52,6 +56,7 @@ public static class OrderQueries
             .Take(5)];
     }
 
+    /// <summary>Возвращает клиента с наибольшей суммой по выданным заказам.</summary>
     public static Client? GetTopSpendingClient(IEnumerable<Order> orders) =>
         orders
             .Where(o => o.Status == OrderStatus.Issued)

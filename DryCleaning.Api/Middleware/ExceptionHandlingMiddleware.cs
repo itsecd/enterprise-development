@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DryCleaning.Api.Middleware;
 
+/// <summary>Преобразует исключения в ответы HTTP с описанием ошибки.</summary>
 public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
 {
+    /// <summary>Выполняет следующий обработчик и формирует ответ при ошибке.</summary>
     public async Task InvokeAsync(HttpContext context)
     {
         try { await next(context); }
