@@ -28,13 +28,17 @@ internal sealed class TripGeneratorClient(
 
                     if (batch.IsFinal)
                     {
-                        return;
+                        logger.LogInformation("Generator finished the current stream");
+                        break;
                     }
                 }
+
+                logger.LogInformation("gRPC stream finished, reconnecting");
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
-            catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded)
+            catch (RpcException ex)
             {
-                logger.LogWarning(ex, "Generator is unavailable, retrying");
+                logger.LogWarning(ex, "Generator stream failed, retrying");
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
