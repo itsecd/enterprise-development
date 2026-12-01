@@ -3,6 +3,7 @@ using System.Reflection;
 using Vet.Api;
 using Vet.Application;
 using Vet.Infrastructure.EfCore;
+using Vet.Infrastructure.Kafka;
 using Vet.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,6 +41,10 @@ var connectionStringBuilder = new MySqlConnector.MySqlConnectionStringBuilder(co
 };
 
 builder.Services.AddEfCoreInfrastructure(connectionStringBuilder.ConnectionString);
+if (builder.Configuration.GetValue("Kafka:Enabled", false))
+{
+    builder.Services.AddKafkaConsumer();
+}
 
 var app = builder.Build();
 

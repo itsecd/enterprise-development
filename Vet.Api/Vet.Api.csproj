@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Vet.Contracts\Vet.Contracts.csproj" />
     <ProjectReference Include="..\Vet.ServiceDefaults\Vet.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Vet.Infrastructure.EfCore\Vet.Infrastructure.EfCore.csproj" />
+    <ProjectReference Include="..\Vet.Infrastructure.Kafka\Vet.Infrastructure.Kafka.csproj" />
   </ItemGroup>
   
 </Project>
