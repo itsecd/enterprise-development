@@ -12,31 +12,69 @@ public interface IAnalyticsService
     /// Получает пять ресторанов с наибольшим количеством заказов
     /// </summary>
     /// <returns>Коллекция ресторанов с количеством заказов</returns>
-    public IEnumerable<TopRestaurantDto> GetTopRestaurants();
+    IEnumerable<TopRestaurantDto> GetTopRestaurants();
+
+    /// <summary>
+    /// Асинхронно получает пять ресторанов с наибольшим количеством заказов
+    /// </summary>
+    /// <returns>Коллекция ресторанов с количеством заказов</returns>
+    Task<List<TopRestaurantDto>> GetTopRestaurantsAsync();
 
     /// <summary>
     /// Получает все заказы с минимальным временем доставки
     /// </summary>
     /// <returns>Коллекция заказов с минимальным временем доставки</returns>
-    public IEnumerable<FastestOrderDto> GetFastestOrders();
+    IEnumerable<FastestOrderDto> GetFastestOrders();
+
+    /// <summary>
+    /// Асинхронно получает все заказы с минимальным временем доставки
+    /// </summary>
+    /// <returns>Коллекция заказов с минимальным временем доставки</returns>
+    Task<List<FastestOrderDto>> GetFastestOrdersAsync();
 
     /// <summary>
     /// Получает уникальных клиентов указанного ресторана
     /// </summary>
+    /// <param name="restaurantId">Идентификатор ресторана</param>
     /// <returns>Коллекция клиентов ресторана</returns>
-    public IEnumerable<RestaurantClientDto> GetRestaurantClients(int restaurantId);
+    IEnumerable<RestaurantClientDto> GetRestaurantClients(int restaurantId);
 
     /// <summary>
-    /// Получает статистику заказанных блюд по категориям за указанный период
+    /// Асинхронно получает уникальных клиентов указанного ресторана
     /// </summary>
+    /// <param name="restaurantId">Идентификатор ресторана</param>
+    /// <returns>Коллекция клиентов ресторана</returns>
+    Task<List<RestaurantClientDto>> GetRestaurantClientsAsync(int restaurantId);
+
+    /// <summary>
+    /// Получает статистику заказанных блюд по категориям за период
+    /// </summary>
+    /// <param name="startDate">Начальная дата периода</param>
+    /// <param name="endDate">Конечная дата периода</param>
     /// <returns>Коллекция категорий с количеством заказанных блюд</returns>
-    public IEnumerable<CategoryStatisticsDto> GetCategoryStatistics(
+    IEnumerable<CategoryStatisticsDto> GetCategoryStatistics(
         DateTimeOffset startDate,
         DateTimeOffset endDate);
 
     /// <summary>
-    /// Получает клиента с наибольшей суммой заказов
+    /// Асинхронно получает статистику заказанных блюд по категориям за период
+    /// </summary>
+    /// <param name="startDate">Начальная дата периода</param>
+    /// <param name="endDate">Конечная дата периода</param>
+    /// <returns>Коллекция категорий с количеством заказанных блюд</returns>
+    Task<List<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
+        DateTimeOffset startDate,
+        DateTimeOffset endDate);
+
+    /// <summary>
+    /// Получает клиентов с наибольшей суммой заказов
     /// </summary>
     /// <returns>Коллекция клиентов с максимальной суммой заказов</returns>
-    public IEnumerable<TopClientDto> GetTopClients();
+    IEnumerable<TopClientDto> GetTopClients();
+
+    /// <summary>
+    /// Асинхронно получает клиентов с наибольшей суммой заказов
+    /// </summary>
+    /// <returns>Коллекция клиентов с максимальной суммой заказов</returns>
+    Task<List<TopClientDto>> GetTopClientsAsync();
 }

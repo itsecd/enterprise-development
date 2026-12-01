@@ -18,27 +18,32 @@ public class DishesController(
     /// </summary>
     /// <returns>Список блюд</returns>
     [HttpGet]
-    public ActionResult<IEnumerable<DishDto>> GetAll()
+    public async Task<ActionResult<IEnumerable<DishDto>>> GetAll()
     {
         logger.LogInformation("Запрошен список блюд");
 
-        return Ok(service.GetAll());
+        var dishes = await service.GetAllAsync();
+
+        return Ok(dishes);
     }
 
     /// <summary>
     /// Получает блюдо по идентификатору
     /// </summary>
+    /// <param name="id">Идентификатор блюда</param>
     /// <returns>Данные блюда</returns>
     [HttpGet("{id:int}")]
-    public ActionResult<DishDto> GetById(int id)
+    public async Task<ActionResult<DishDto>> GetById(int id)
     {
         logger.LogInformation("Запрошено блюдо с ID {DishId}", id);
 
-        var dish = service.GetById(id);
+        var dish = await service.GetByIdAsync(id);
 
         if (dish is null)
         {
-            logger.LogWarning("Блюдо с ID {DishId} не найдено", id);
+            logger.LogWarning(
+                "Блюдо с ID {DishId} не найдено", id);
+
             return NotFound();
         }
 
@@ -48,13 +53,15 @@ public class DishesController(
     /// <summary>
     /// Создаёт блюдо
     /// </summary>
+    /// <param name="dto">Данные нового блюда</param>
     /// <returns>Данные созданного блюда</returns>
     [HttpPost]
-    public ActionResult<DishDto> Create(CreateDishDto dto)
+    public async Task<ActionResult<DishDto>> Create(CreateDishDto dto)
     {
-        var dish = service.Create(dto);
+        var dish = await service.CreateAsync(dto);
 
-        logger.LogInformation("Создано блюдо с ID {DishId}", dish.Id);
+        logger.LogInformation(
+            "Создано блюдо с ID {DishId}", dish.Id);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -65,17 +72,22 @@ public class DishesController(
     /// <summary>
     /// Обновляет блюдо
     /// </summary>
+    /// <param name="id">Идентификатор блюда</param>
+    /// <param name="dto">Новые данные блюда</param>
     /// <returns>Результат обновления</returns>
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, UpdateDishDto dto)
+    public async Task<IActionResult> Update(int id, UpdateDishDto dto)
     {
-        if (!service.Update(id, dto))
+        if (!await service.UpdateAsync(id, dto))
         {
-            logger.LogWarning("Блюдо с ID {DishId} не найдено", id);
+            logger.LogWarning(
+                "Блюдо с ID {DishId} не найдено", id);
+
             return NotFound();
         }
 
-        logger.LogInformation("Обновлено блюдо с ID {DishId}", id);
+        logger.LogInformation(
+            "Обновлено блюдо с ID {DishId}", id);
 
         return NoContent();
     }
@@ -83,14 +95,21 @@ public class DishesController(
     /// <summary>
     /// Удаляет блюдо
     /// </summary>
+    /// <param name="id">Идентификатор блюда</param>
     /// <returns>Результат удаления</returns>
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        service.Delete(id);
+        if (!await service.DeleteAsync(id))
+        {
+            logger.LogWarning(
+                "Блюдо с ID {DishId} не найдено", id);
+
+            return NotFound();
+        }
 
         logger.LogInformation(
-            "Обработано удаление блюда с ID {DishId}", id);
+            "Удалено блюдо с ID {DishId}", id);
 
         return NoContent();
     }

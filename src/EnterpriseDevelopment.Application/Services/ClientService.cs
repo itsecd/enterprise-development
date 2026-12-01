@@ -62,9 +62,11 @@ public class ClientService(
         }
 
         Validate(dto.FullName, dto.PhoneNumber, dto.DeliveryAddress);
+
         client.FullName = dto.FullName;
         client.PhoneNumber = dto.PhoneNumber;
         client.DeliveryAddress = dto.DeliveryAddress;
+
         repository.Update(client);
 
         return true;
@@ -88,6 +90,102 @@ public class ClientService(
         }
 
         repository.Delete(client);
+        return true;
+    }
+
+    /// <summary>
+    /// Асинхронно получает всех клиентов
+    /// </summary>
+    /// <returns>Коллекция клиентов</returns>
+    public async Task<List<ClientDto>> GetAllAsync()
+    {
+        var clients = await repository.GetAllAsync();
+
+        return clients.Select(ToDto).ToList();
+    }
+
+    /// <summary>
+    /// Асинхронно получает клиента по идентификатору
+    /// </summary>
+    /// <param name="id">Идентификатор клиента</param>
+    /// <returns>Данные клиента или null</returns>
+    public async Task<ClientDto?> GetByIdAsync(int id)
+    {
+        var client = await repository.GetByIdAsync(id);
+
+        return client is null ? null : ToDto(client);
+    }
+
+    /// <summary>
+    /// Асинхронно создаёт нового клиента
+    /// </summary>
+    /// <param name="dto">Данные нового клиента</param>
+    /// <returns>Данные созданного клиента</returns>
+    public async Task<ClientDto> CreateAsync(CreateClientDto dto)
+    {
+        Validate(dto.FullName, dto.PhoneNumber, dto.DeliveryAddress);
+
+        var client = new Client
+        {
+            FullName = dto.FullName,
+            PhoneNumber = dto.PhoneNumber,
+            DeliveryAddress = dto.DeliveryAddress
+        };
+
+        var createdClient = await repository.AddAsync(client);
+
+        return ToDto(createdClient);
+    }
+
+    /// <summary>
+    /// Асинхронно обновляет данные клиента
+    /// </summary>
+    /// <param name="id">Идентификатор клиента</param>
+    /// <param name="dto">Новые данные клиента</param>
+    /// <returns>true, если клиент обновлён, иначе false</returns>
+    public async Task<bool> UpdateAsync(int id, UpdateClientDto dto)
+    {
+        var client = await repository.GetByIdAsync(id);
+
+        if (client is null)
+        {
+            return false;
+        }
+
+        Validate(dto.FullName, dto.PhoneNumber, dto.DeliveryAddress);
+
+        client.FullName = dto.FullName;
+        client.PhoneNumber = dto.PhoneNumber;
+        client.DeliveryAddress = dto.DeliveryAddress;
+
+        await repository.UpdateAsync(client);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Асинхронно удаляет клиента без связанных заказов
+    /// </summary>
+    /// <param name="id">Идентификатор клиента</param>
+    /// <returns>true, если клиент удалён, иначе false</returns>
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var client = await repository.GetByIdAsync(id);
+
+        if (client is null)
+        {
+            return false;
+        }
+
+        var orders = await orderRepository.GetAllAsync();
+
+        if (orders.Any(order => order.ClientId == id))
+        {
+            return false;
+        }
+
+        await repository.DeleteAsync(client);
+
         return true;
     }
 

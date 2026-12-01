@@ -5,6 +5,7 @@ namespace EnterpriseDevelopment.Infrastructure.Repositories;
 /// <summary>
 /// Базовый репозиторий для хранения и управления сущностями
 /// </summary>
+/// <typeparam name="T">Тип сущности</typeparam>
 public class Repository<T>(
     List<T> items,
     Func<T, int> getId,
@@ -22,6 +23,7 @@ public class Repository<T>(
     /// <summary>
     /// Получает сущность по идентификатору
     /// </summary>
+    /// <param name="id">Идентификатор сущности</param>
     /// <returns>Найденная сущность или null</returns>
     public T? GetById(int id)
     {
@@ -31,6 +33,7 @@ public class Repository<T>(
     /// <summary>
     /// Добавляет новую сущность в хранилище
     /// </summary>
+    /// <param name="entity">Добавляемая сущность</param>
     /// <returns>Добавленная сущность</returns>
     public T Add(T entity)
     {
@@ -48,6 +51,7 @@ public class Repository<T>(
     /// <summary>
     /// Обновляет существующую сущность в хранилище
     /// </summary>
+    /// <param name="entity">Обновляемая сущность</param>
     public void Update(T entity)
     {
         var id = getId(entity);
@@ -64,14 +68,66 @@ public class Repository<T>(
     /// <summary>
     /// Удаляет сущность из хранилища
     /// </summary>
+    /// <param name="entity">Удаляемая сущность</param>
     public void Delete(T entity)
     {
         var id = getId(entity);
         var existing = GetById(id);
 
-        if (existing != null)
+        if (existing is not null)
         {
             items.Remove(existing);
         }
+    }
+
+    /// <summary>
+    /// Асинхронно получает все сущности
+    /// </summary>
+    /// <returns>Коллекция сущностей</returns>
+    public Task<List<T>> GetAllAsync()
+    {
+        return Task.FromResult(items.ToList());
+    }
+
+    /// <summary>
+    /// Асинхронно получает сущность по идентификатору
+    /// </summary>
+    /// <param name="id">Идентификатор сущности</param>
+    /// <returns>Найденная сущность или null</returns>
+    public Task<T?> GetByIdAsync(int id)
+    {
+        return Task.FromResult(GetById(id));
+    }
+
+    /// <summary>
+    /// Асинхронно добавляет новую сущность
+    /// </summary>
+    /// <param name="entity">Добавляемая сущность</param>
+    /// <returns>Добавленная сущность</returns>
+    public Task<T> AddAsync(T entity)
+    {
+        return Task.FromResult(Add(entity));
+    }
+
+    /// <summary>
+    /// Асинхронно обновляет существующую сущность
+    /// </summary>
+    /// <param name="entity">Обновляемая сущность</param>
+    public Task UpdateAsync(T entity)
+    {
+        Update(entity);
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Асинхронно удаляет существующую сущность
+    /// </summary>
+    /// <param name="entity">Удаляемая сущность</param>
+    public Task DeleteAsync(T entity)
+    {
+        Delete(entity);
+
+        return Task.CompletedTask;
     }
 }

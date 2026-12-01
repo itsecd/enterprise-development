@@ -18,27 +18,32 @@ public class OrdersController(
     /// </summary>
     /// <returns>Список заказов</returns>
     [HttpGet]
-    public ActionResult<IEnumerable<OrderDto>> GetAll()
+    public async Task<ActionResult<IEnumerable<OrderDto>>> GetAll()
     {
         logger.LogInformation("Запрошен список заказов");
 
-        return Ok(service.GetAll());
+        var orders = await service.GetAllAsync();
+
+        return Ok(orders);
     }
 
     /// <summary>
     /// Получает заказ по идентификатору
     /// </summary>
+    /// <param name="id">Идентификатор заказа</param>
     /// <returns>Данные заказа</returns>
     [HttpGet("{id:int}")]
-    public ActionResult<OrderDto> GetById(int id)
+    public async Task<ActionResult<OrderDto>> GetById(int id)
     {
         logger.LogInformation("Запрошен заказ с ID {OrderId}", id);
 
-        var order = service.GetById(id);
+        var order = await service.GetByIdAsync(id);
 
         if (order is null)
         {
-            logger.LogWarning("Заказ с ID {OrderId} не найден", id);
+            logger.LogWarning(
+                "Заказ с ID {OrderId} не найден", id);
+
             return NotFound();
         }
 
@@ -48,13 +53,15 @@ public class OrdersController(
     /// <summary>
     /// Создаёт заказ
     /// </summary>
+    /// <param name="dto">Данные нового заказа</param>
     /// <returns>Данные созданного заказа</returns>
     [HttpPost]
-    public ActionResult<OrderDto> Create(CreateOrderDto dto)
+    public async Task<ActionResult<OrderDto>> Create(CreateOrderDto dto)
     {
-        var order = service.Create(dto);
+        var order = await service.CreateAsync(dto);
 
-        logger.LogInformation("Создан заказ с ID {OrderId}", order.Id);
+        logger.LogInformation(
+            "Создан заказ с ID {OrderId}", order.Id);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -65,17 +72,22 @@ public class OrdersController(
     /// <summary>
     /// Обновляет заказ
     /// </summary>
+    /// <param name="id">Идентификатор заказа</param>
+    /// <param name="dto">Новые данные заказа</param>
     /// <returns>Результат обновления</returns>
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, UpdateOrderDto dto)
+    public async Task<IActionResult> Update(int id, UpdateOrderDto dto)
     {
-        if (!service.Update(id, dto))
+        if (!await service.UpdateAsync(id, dto))
         {
-            logger.LogWarning("Заказ с ID {OrderId} не найден", id);
+            logger.LogWarning(
+                "Заказ с ID {OrderId} не найден", id);
+
             return NotFound();
         }
 
-        logger.LogInformation("Обновлён заказ с ID {OrderId}", id);
+        logger.LogInformation(
+            "Обновлён заказ с ID {OrderId}", id);
 
         return NoContent();
     }
@@ -83,14 +95,21 @@ public class OrdersController(
     /// <summary>
     /// Удаляет заказ
     /// </summary>
+    /// <param name="id">Идентификатор заказа</param>
     /// <returns>Результат удаления</returns>
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        service.Delete(id);
+        if (!await service.DeleteAsync(id))
+        {
+            logger.LogWarning(
+                "Заказ с ID {OrderId} не найден", id);
+
+            return NotFound();
+        }
 
         logger.LogInformation(
-            "Обработано удаление заказа с ID {OrderId}", id);
+            "Удалён заказ с ID {OrderId}", id);
 
         return NoContent();
     }

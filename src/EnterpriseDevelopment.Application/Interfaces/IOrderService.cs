@@ -6,6 +6,7 @@ namespace EnterpriseDevelopment.Application.Interfaces;
 /// Интерфейс сервиса для работы с заказами
 /// </summary>
 public interface IOrderService
-    : ICrudService<OrderDto, CreateOrderDto, UpdateOrderDto>
+    : ICrudService<OrderDto, CreateOrderDto, UpdateOrderDto>,
+      IAsyncCrudService<OrderDto, CreateOrderDto, UpdateOrderDto>
 {
 }

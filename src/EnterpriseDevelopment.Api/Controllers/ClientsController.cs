@@ -18,23 +18,26 @@ public class ClientsController(
     /// </summary>
     /// <returns>Список клиентов</returns>
     [HttpGet]
-    public ActionResult<IEnumerable<ClientDto>> GetAll()
+    public async Task<ActionResult<IEnumerable<ClientDto>>> GetAll()
     {
         logger.LogInformation("Запрошен список клиентов");
 
-        return Ok(service.GetAll());
+        var clients = await service.GetAllAsync();
+
+        return Ok(clients);
     }
 
     /// <summary>
     /// Получает клиента по идентификатору
     /// </summary>
+    /// <param name="id">Идентификатор клиента</param>
     /// <returns>Данные клиента</returns>
     [HttpGet("{id:int}")]
-    public ActionResult<ClientDto> GetById(int id)
+    public async Task<ActionResult<ClientDto>> GetById(int id)
     {
         logger.LogInformation("Запрошен клиент с ID {ClientId}", id);
 
-        var client = service.GetById(id);
+        var client = await service.GetByIdAsync(id);
 
         if (client is null)
         {
@@ -48,13 +51,15 @@ public class ClientsController(
     /// <summary>
     /// Создаёт клиента
     /// </summary>
+    /// <param name="dto">Данные нового клиента</param>
     /// <returns>Данные созданного клиента</returns>
     [HttpPost]
-    public ActionResult<ClientDto> Create(CreateClientDto dto)
+    public async Task<ActionResult<ClientDto>> Create(CreateClientDto dto)
     {
-        var client = service.Create(dto);
+        var client = await service.CreateAsync(dto);
 
-        logger.LogInformation("Создан клиент с ID {ClientId}", client.Id);
+        logger.LogInformation(
+            "Создан клиент с ID {ClientId}", client.Id);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -65,17 +70,22 @@ public class ClientsController(
     /// <summary>
     /// Обновляет клиента
     /// </summary>
+    /// <param name="id">Идентификатор клиента</param>
+    /// <param name="dto">Новые данные клиента</param>
     /// <returns>Результат обновления</returns>
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, UpdateClientDto dto)
+    public async Task<IActionResult> Update(int id, UpdateClientDto dto)
     {
-        if (!service.Update(id, dto))
+        if (!await service.UpdateAsync(id, dto))
         {
-            logger.LogWarning("Клиент с ID {ClientId} не найден", id);
+            logger.LogWarning(
+                "Клиент с ID {ClientId} не найден", id);
+
             return NotFound();
         }
 
-        logger.LogInformation("Обновлён клиент с ID {ClientId}", id);
+        logger.LogInformation(
+            "Обновлён клиент с ID {ClientId}", id);
 
         return NoContent();
     }
@@ -83,14 +93,32 @@ public class ClientsController(
     /// <summary>
     /// Удаляет клиента
     /// </summary>
+    /// <param name="id">Идентификатор клиента</param>
     /// <returns>Результат удаления</returns>
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        service.Delete(id);
+        if (!await service.DeleteAsync(id))
+        {
+            var client = await service.GetByIdAsync(id);
+
+            if (client is null)
+            {
+                logger.LogWarning(
+                    "Клиент с ID {ClientId} не найден", id);
+
+                return NotFound();
+            }
+
+            logger.LogWarning(
+                "Нельзя удалить клиента с ID {ClientId}, поскольку у него есть заказы",
+                id);
+
+            return Conflict("Нельзя удалить клиента, у которого есть заказы");
+        }
 
         logger.LogInformation(
-            "Обработано удаление клиента с ID {ClientId}", id);
+            "Удалён клиент с ID {ClientId}", id);
 
         return NoContent();
     }

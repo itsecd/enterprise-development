@@ -18,27 +18,32 @@ public class RestaurantsController(
     /// </summary>
     /// <returns>Список ресторанов</returns>
     [HttpGet]
-    public ActionResult<IEnumerable<RestaurantDto>> GetAll()
+    public async Task<ActionResult<IEnumerable<RestaurantDto>>> GetAll()
     {
         logger.LogInformation("Запрошен список ресторанов");
 
-        return Ok(service.GetAll());
+        var restaurants = await service.GetAllAsync();
+
+        return Ok(restaurants);
     }
 
     /// <summary>
     /// Получает ресторан по идентификатору
     /// </summary>
+    /// <param name="id">Идентификатор ресторана</param>
     /// <returns>Данные ресторана</returns>
     [HttpGet("{id:int}")]
-    public ActionResult<RestaurantDto> GetById(int id)
+    public async Task<ActionResult<RestaurantDto>> GetById(int id)
     {
         logger.LogInformation("Запрошен ресторан с ID {RestaurantId}", id);
 
-        var restaurant = service.GetById(id);
+        var restaurant = await service.GetByIdAsync(id);
 
         if (restaurant is null)
         {
-            logger.LogWarning("Ресторан с ID {RestaurantId} не найден", id);
+            logger.LogWarning(
+                "Ресторан с ID {RestaurantId} не найден", id);
+
             return NotFound();
         }
 
@@ -48,15 +53,15 @@ public class RestaurantsController(
     /// <summary>
     /// Создаёт ресторан
     /// </summary>
+    /// <param name="dto">Данные нового ресторана</param>
     /// <returns>Данные созданного ресторана</returns>
     [HttpPost]
-    public ActionResult<RestaurantDto> Create(CreateRestaurantDto dto)
+    public async Task<ActionResult<RestaurantDto>> Create(CreateRestaurantDto dto)
     {
-        var restaurant = service.Create(dto);
+        var restaurant = await service.CreateAsync(dto);
 
         logger.LogInformation(
-            "Создан ресторан с ID {RestaurantId}",
-            restaurant.Id);
+            "Создан ресторан с ID {RestaurantId}", restaurant.Id);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -67,19 +72,22 @@ public class RestaurantsController(
     /// <summary>
     /// Обновляет ресторан
     /// </summary>
+    /// <param name="id">Идентификатор ресторана</param>
+    /// <param name="dto">Новые данные ресторана</param>
     /// <returns>Результат обновления</returns>
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, UpdateRestaurantDto dto)
+    public async Task<IActionResult> Update(int id, UpdateRestaurantDto dto)
     {
-        var updated = service.Update(id, dto);
-
-        if (!updated)
+        if (!await service.UpdateAsync(id, dto))
         {
-            logger.LogWarning("Ресторан с ID {RestaurantId} не найден", id);
+            logger.LogWarning(
+                "Ресторан с ID {RestaurantId} не найден", id);
+
             return NotFound();
         }
 
-        logger.LogInformation("Обновлён ресторан с ID {RestaurantId}", id);
+        logger.LogInformation(
+            "Обновлён ресторан с ID {RestaurantId}", id);
 
         return NoContent();
     }
@@ -87,13 +95,33 @@ public class RestaurantsController(
     /// <summary>
     /// Удаляет ресторан
     /// </summary>
+    /// <param name="id">Идентификатор ресторана</param>
     /// <returns>Результат удаления</returns>
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
-        service.Delete(id);
+        if (!await service.DeleteAsync(id))
+        {
+            var restaurant = await service.GetByIdAsync(id);
 
-        logger.LogInformation("Обработано удаление ресторана с ID {RestaurantId}", id);
+            if (restaurant is null)
+            {
+                logger.LogWarning(
+                    "Ресторан с ID {RestaurantId} не найден", id);
+
+                return NotFound();
+            }
+
+            logger.LogWarning(
+                "Нельзя удалить ресторан с ID {RestaurantId}, поскольку есть связанные блюда или заказы",
+                id);
+
+            return Conflict(
+                "Нельзя удалить ресторан, у которого есть связанные блюда или заказы");
+        }
+
+        logger.LogInformation(
+            "Удалён ресторан с ID {RestaurantId}", id);
 
         return NoContent();
     }

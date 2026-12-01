@@ -18,11 +18,13 @@ public class AnalyticsController(
     /// </summary>
     /// <returns>Список ресторанов с количеством заказов</returns>
     [HttpGet("top-restaurants")]
-    public ActionResult<IEnumerable<TopRestaurantDto>> GetTopRestaurants()
+    public async Task<ActionResult<IEnumerable<TopRestaurantDto>>> GetTopRestaurants()
     {
         logger.LogInformation("Запрошена аналитика популярных ресторанов");
 
-        return Ok(service.GetTopRestaurants());
+        var restaurants = await service.GetTopRestaurantsAsync();
+
+        return Ok(restaurants);
     }
 
     /// <summary>
@@ -30,33 +32,41 @@ public class AnalyticsController(
     /// </summary>
     /// <returns>Список самых быстрых заказов</returns>
     [HttpGet("fastest-orders")]
-    public ActionResult<IEnumerable<FastestOrderDto>> GetFastestOrders()
+    public async Task<ActionResult<IEnumerable<FastestOrderDto>>> GetFastestOrders()
     {
         logger.LogInformation("Запрошена аналитика времени доставки");
 
-        return Ok(service.GetFastestOrders());
+        var orders = await service.GetFastestOrdersAsync();
+
+        return Ok(orders);
     }
 
     /// <summary>
     /// Получает уникальных клиентов ресторана
     /// </summary>
+    /// <param name="restaurantId">Идентификатор ресторана</param>
     /// <returns>Список клиентов ресторана</returns>
     [HttpGet("restaurants/{restaurantId:int}/clients")]
-    public ActionResult<IEnumerable<RestaurantClientDto>> GetRestaurantClients(
+    public async Task<ActionResult<IEnumerable<RestaurantClientDto>>> GetRestaurantClients(
         int restaurantId)
     {
         logger.LogInformation(
-            "Запрошены клиенты ресторана {RestaurantId}", restaurantId);
+            "Запрошены клиенты ресторана {RestaurantId}",
+            restaurantId);
 
-        return Ok(service.GetRestaurantClients(restaurantId));
+        var clients = await service.GetRestaurantClientsAsync(restaurantId);
+
+        return Ok(clients);
     }
 
     /// <summary>
     /// Получает статистику блюд по категориям за период
     /// </summary>
+    /// <param name="startDate">Начальная дата периода</param>
+    /// <param name="endDate">Конечная дата периода</param>
     /// <returns>Статистика категорий блюд</returns>
     [HttpGet("category-statistics")]
-    public ActionResult<IEnumerable<CategoryStatisticsDto>> GetCategoryStatistics(
+    public async Task<ActionResult<IEnumerable<CategoryStatisticsDto>>> GetCategoryStatistics(
         [FromQuery] DateTimeOffset startDate,
         [FromQuery] DateTimeOffset endDate)
     {
@@ -65,18 +75,25 @@ public class AnalyticsController(
             startDate,
             endDate);
 
-        return Ok(service.GetCategoryStatistics(startDate, endDate));
+        var statistics = await service.GetCategoryStatisticsAsync(
+            startDate,
+            endDate);
+
+        return Ok(statistics);
     }
 
     /// <summary>
-    /// Получает клиента с наибольшей суммой заказов
+    /// Получает клиентов с наибольшей суммой заказов
     /// </summary>
     /// <returns>Список клиентов с максимальной суммой заказов</returns>
     [HttpGet("top-clients")]
-    public ActionResult<IEnumerable<TopClientDto>> GetTopClients()
+    public async Task<ActionResult<IEnumerable<TopClientDto>>> GetTopClients()
     {
-        logger.LogInformation("Запрошена аналитика наиболее активных клиентов");
+        logger.LogInformation(
+            "Запрошена аналитика наиболее активных клиентов");
 
-        return Ok(service.GetTopClients());
+        var clients = await service.GetTopClientsAsync();
+
+        return Ok(clients);
     }
 }

@@ -119,6 +119,122 @@ public class DishService(
         return true;
     }
 
+    /// <summary>
+    /// Асинхронно получает все блюда
+    /// </summary>
+    /// <returns>Коллекция блюд</returns>
+    public async Task<List<DishDto>> GetAllAsync()
+    {
+        var dishes = await repository.GetAllAsync();
+
+        return dishes.Select(ToDto).ToList();
+    }
+
+    /// <summary>
+    /// Асинхронно получает блюдо по идентификатору
+    /// </summary>
+    /// <param name="id">Идентификатор блюда</param>
+    /// <returns>Данные блюда или null</returns>
+    public async Task<DishDto?> GetByIdAsync(int id)
+    {
+        var dish = await repository.GetByIdAsync(id);
+
+        return dish is null ? null : ToDto(dish);
+    }
+
+    /// <summary>
+    /// Асинхронно создаёт новое блюдо
+    /// </summary>
+    /// <param name="dto">Данные нового блюда</param>
+    /// <returns>Данные созданного блюда</returns>
+    public async Task<DishDto> CreateAsync(CreateDishDto dto)
+    {
+        var (category, restaurant) = await ValidateAsync(
+            dto.Name,
+            dto.Weight,
+            dto.Price,
+            dto.CategoryId,
+            dto.RestaurantId);
+
+        var dish = new Dish
+        {
+            Name = dto.Name,
+            Weight = dto.Weight,
+            Price = dto.Price,
+            CategoryId = dto.CategoryId,
+            RestaurantId = dto.RestaurantId,
+            Category = category,
+            Restaurant = restaurant
+        };
+
+        var createdDish = await repository.AddAsync(dish);
+
+        return ToDto(createdDish);
+    }
+
+    /// <summary>
+    /// Асинхронно обновляет существующее блюдо
+    /// </summary>
+    /// <param name="id">Идентификатор блюда</param>
+    /// <param name="dto">Новые данные блюда</param>
+    /// <returns>true, если блюдо обновлено, иначе false</returns>
+    public async Task<bool> UpdateAsync(int id, UpdateDishDto dto)
+    {
+        var dish = await repository.GetByIdAsync(id);
+
+        if (dish is null)
+        {
+            return false;
+        }
+
+        var (category, restaurant) = await ValidateAsync(
+            dto.Name,
+            dto.Weight,
+            dto.Price,
+            dto.CategoryId,
+            dto.RestaurantId);
+
+        dish.Name = dto.Name;
+        dish.Weight = dto.Weight;
+        dish.Price = dto.Price;
+        dish.CategoryId = dto.CategoryId;
+        dish.RestaurantId = dto.RestaurantId;
+        dish.Category = category;
+        dish.Restaurant = restaurant;
+
+        await repository.UpdateAsync(dish);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Асинхронно удаляет блюдо
+    /// </summary>
+    /// <param name="id">Идентификатор блюда</param>
+    /// <returns>true, если блюдо существовало, иначе false</returns>
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var dish = await repository.GetByIdAsync(id);
+
+        if (dish is null)
+        {
+            return false;
+        }
+
+        var orders = await orderRepository.GetAllAsync();
+
+        if (orders.Any(order =>
+            order.Dishes.Any(orderedDish => orderedDish.Id == id)))
+        {
+            throw new InvalidOperationException(
+                "Нельзя удалить блюдо, которое входит в заказ");
+        }
+
+        await repository.DeleteAsync(dish);
+
+        return true;
+    }
+
     private static DishDto ToDto(Dish dish)
     {
         return new DishDto(
@@ -129,6 +245,7 @@ public class DishService(
             dish.CategoryId,
             dish.RestaurantId);
     }
+
     private void Validate(
         string name,
         int weight,
@@ -136,29 +253,62 @@ public class DishService(
         int categoryId,
         int restaurantId)
     {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Название блюда не может быть пустым");
-        }
-
-        if (weight <= 0)
-        {
-            throw new ArgumentException("Вес блюда должен быть положительным");
-        }
-
-        if (price <= 0)
-        {
-            throw new ArgumentException("Цена блюда должна быть положительной");
-        }
+        ValidateFields(name, weight, price);
 
         if (categoryRepository.GetById(categoryId) is null)
         {
-            throw new KeyNotFoundException("Категория блюда не найдена");
+            throw new KeyNotFoundException(
+                "Категория блюда не найдена");
         }
 
         if (restaurantRepository.GetById(restaurantId) is null)
         {
-            throw new KeyNotFoundException("Ресторан блюда не найден");
+            throw new KeyNotFoundException(
+                "Ресторан блюда не найден");
+        }
+    }
+
+    private async Task<(DishCategory Category, Restaurant Restaurant)> ValidateAsync(
+        string name,
+        int weight,
+        decimal price,
+        int categoryId,
+        int restaurantId)
+    {
+        ValidateFields(name, weight, price);
+
+        var category = await categoryRepository.GetByIdAsync(categoryId)
+            ?? throw new KeyNotFoundException(
+                "Категория блюда не найдена");
+
+        var restaurant = await restaurantRepository.GetByIdAsync(restaurantId)
+            ?? throw new KeyNotFoundException(
+                "Ресторан блюда не найден");
+
+        return (category, restaurant);
+    }
+
+    private static void ValidateFields(
+        string name,
+        int weight,
+        decimal price)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException(
+                "Название блюда не может быть пустым");
+        }
+
+        if (weight <= 0)
+        {
+            throw new ArgumentException(
+                "Вес блюда должен быть положительным");
+        }
+
+        if (price <= 0)
+        {
+            throw new ArgumentException(
+                "Цена блюда должна быть положительной");
         }
     }
 }

@@ -1,5 +1,5 @@
-﻿using EnterpriseDevelopment.Infrastructure.Persistence;
-using EnterpriseDevelopment.Application.Repositories;
+﻿using EnterpriseDevelopment.Application.Repositories;
+using EnterpriseDevelopment.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
@@ -7,19 +7,14 @@ namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 /// <summary>
 /// Универсальный репозиторий для работы с базой данных
 /// </summary>
-public class EfRepository<T> : IRepository<T> where T : class
+/// <typeparam name="T">Тип сущности</typeparam>
+public class EfRepository<T>(ApplicationDbContext context)
+    : IRepository<T>, IAsyncRepository<T> where T : class
 {
-    private readonly ApplicationDbContext _context;
-    private readonly DbSet<T> _entities;
+    protected ApplicationDbContext Context => context;
 
-    /// <summary>
-    /// Создаёт репозиторий для указанной сущности
-    /// </summary>
-    public EfRepository(ApplicationDbContext context)
-    {
-        _context = context;
-        _entities = context.Set<T>();
-    }
+    private readonly DbSet<T> _entities = context.Set<T>();
+
 
     /// <summary>
     /// Получает все сущности
@@ -43,7 +38,7 @@ public class EfRepository<T> : IRepository<T> where T : class
     public T Add(T entity)
     {
         _entities.Add(entity);
-        _context.SaveChanges();
+        context.SaveChanges();
 
         return entity;
     }
@@ -54,7 +49,7 @@ public class EfRepository<T> : IRepository<T> where T : class
     public void Update(T entity)
     {
         _entities.Update(entity);
-        _context.SaveChanges();
+        context.SaveChanges();
     }
 
     /// <summary>
@@ -63,6 +58,55 @@ public class EfRepository<T> : IRepository<T> where T : class
     public void Delete(T entity)
     {
         _entities.Remove(entity);
-        _context.SaveChanges();
+        context.SaveChanges();
+    }
+
+    /// <summary>
+    /// Асинхронно получает все сущности
+    /// </summary>
+    public virtual async Task<List<T>> GetAllAsync()
+    {
+        return await _entities.ToListAsync();
+    }
+
+    /// <summary>
+    /// Асинхронно получает сущность по идентификатору
+    /// </summary>
+    /// <param name="id">Идентификатор сущности</param>
+    public virtual async Task<T?> GetByIdAsync(int id)
+    {
+        return await _entities.FindAsync(id);
+    }
+
+    /// <summary>
+    /// Асинхронно добавляет новую сущность
+    /// </summary>
+    /// <param name="entity">Добавляемая сущность</param>
+    public async Task<T> AddAsync(T entity)
+    {
+        _entities.Add(entity);
+        await context.SaveChangesAsync();
+
+        return entity;
+    }
+
+    /// <summary>
+    /// Асинхронно обновляет существующую сущность
+    /// </summary>
+    /// <param name="entity">Обновляемая сущность</param>
+    public async Task UpdateAsync(T entity)
+    {
+        _entities.Update(entity);
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Асинхронно удаляет существующую сущность
+    /// </summary>
+    /// <param name="entity">Удаляемая сущность</param>
+    public async Task DeleteAsync(T entity)
+    {
+        _entities.Remove(entity);
+        await context.SaveChangesAsync();
     }
 }

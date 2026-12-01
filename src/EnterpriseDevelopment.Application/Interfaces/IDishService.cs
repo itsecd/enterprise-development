@@ -6,6 +6,7 @@ namespace EnterpriseDevelopment.Application.Interfaces;
 /// Интерфейс сервиса для работы с блюдами
 /// </summary>
 public interface IDishService
-    : ICrudService<DishDto, CreateDishDto, UpdateDishDto>
+    : ICrudService<DishDto, CreateDishDto, UpdateDishDto>,
+      IAsyncCrudService<DishDto, CreateDishDto, UpdateDishDto>
 {
 }
