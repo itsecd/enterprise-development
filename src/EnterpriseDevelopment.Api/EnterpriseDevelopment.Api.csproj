@@ -22,6 +22,7 @@
     <ProjectReference Include="..\EnterpriseDevelopment.Domain\EnterpriseDevelopment.Domain.csproj" />
     <ProjectReference Include="..\EnterpriseDevelopment.Infrastructure.EFCore\EnterpriseDevelopment.Infrastructure.EFCore.csproj" />
     <ProjectReference Include="..\EnterpriseDevelopment.Infrastructure\EnterpriseDevelopment.Infrastructure.csproj" />
+    <ProjectReference Include="..\EnterpriseDevelopment.ServiceDefaults\EnterpriseDevelopment.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

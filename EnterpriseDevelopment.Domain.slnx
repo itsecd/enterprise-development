@@ -7,5 +7,6 @@
   <Project Path="src/EnterpriseDevelopment.Domain/EnterpriseDevelopment.Domain.csproj" />
   <Project Path="src/EnterpriseDevelopment.Infrastructure.EFCore/EnterpriseDevelopment.Infrastructure.EFCore.csproj" Id="ec7c490a-5b33-4f6f-a608-ebc8c1db27eb" />
   <Project Path="src/EnterpriseDevelopment.Infrastructure/EnterpriseDevelopment.Infrastructure.csproj" Id="1366bcd9-a292-48fc-a02b-b72a0f0dca3b" />
+  <Project Path="src/EnterpriseDevelopment.ServiceDefaults/EnterpriseDevelopment.ServiceDefaults.csproj" />
   <Project Path="tests/EnterpriseDevelopment.Domain.Tests/EnterpriseDevelopment.Domain.Tests.csproj" Id="10f23614-4ea1-4cfb-9463-e612a9f20f21" />
 </Solution>

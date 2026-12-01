@@ -9,6 +9,9 @@ using EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Стандартные настройки Aspire
+builder.AddServiceDefaults();
+
 // OpenAPI
 builder.Services.AddOpenApi();
 
@@ -63,5 +66,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapControllers();
+
+// Эндпоинты проверки состояния приложения
+app.MapDefaultEndpoints();
 
 app.Run();
