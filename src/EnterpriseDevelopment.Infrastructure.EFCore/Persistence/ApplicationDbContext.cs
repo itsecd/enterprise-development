@@ -1,7 +1,7 @@
 ﻿using EnterpriseDevelopment.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace EnterpriseDevelopment.Infrastructure.Persistence;
+namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
 /// <summary>
 /// Контекст базы данных службы доставки еды

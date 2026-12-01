@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace EnterpriseDevelopment.Infrastructure.Persistence;
+namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
 /// <summary>
 /// Фабрика контекста базы данных для создания миграций

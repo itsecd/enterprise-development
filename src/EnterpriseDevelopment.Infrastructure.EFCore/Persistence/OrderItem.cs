@@ -1,6 +1,6 @@
 ﻿using EnterpriseDevelopment.Domain.Entities;
 
-namespace EnterpriseDevelopment.Infrastructure.Persistence;
+namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
 /// <summary>
 /// Позиция заказа для хранения количества блюд

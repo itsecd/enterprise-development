@@ -1,5 +1,5 @@
 ﻿using EnterpriseDevelopment.Application.Repositories;
-using EnterpriseDevelopment.Infrastructure.Persistence;
+using EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
