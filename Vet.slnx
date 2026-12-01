@@ -8,4 +8,7 @@
   <Project Path="Vet.Infrastructure.InMemory/Vet.Infrastructure.InMemory.csproj" Id="5ceb1526-4733-4dec-b52e-2fc5314b0afd" />
   <Project Path="Vet.ServiceDefaults/Vet.ServiceDefaults.csproj" />
   <Project Path="Vet.Tests/Vet.Tests.csproj" />
+  <Project Path="Vet.Infrastructure.Kafka/Vet.Infrastructure.Kafka.csproj" />
+  <Project Path="Vet.Generator.Kafka/Vet.Generator.Kafka.csproj" />
+  <Project Path="Vet.Generator/Vet.Generator.csproj" />
 </Solution>
