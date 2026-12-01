@@ -13,6 +13,7 @@ using MuseumSystem.Infrastructure.EfCore.Data;
 using MuseumSystem.Infrastructure.InMemory.Repositories;
 using MuseumSystem.Services.Services;
 using Scalar.AspNetCore;
+using MuseumSystem.Infrastructure.RabbitMq;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -69,8 +70,16 @@ else
 builder.Services.AddScoped<IExhibitionService, ExhibitionService>();
 builder.Services.AddScoped<IExcursionService, ExcursionService>();
 builder.Services.AddScoped<IVisitorService, VisitorService>();
-builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+
+// TicketService работает и как обычный сервис и как приемник пачек из шины сообщений
+builder.Services.AddScoped<TicketService>();
+builder.Services.AddScoped<ITicketService>(sp => sp.GetRequiredService<TicketService>());
+builder.Services.AddScoped<ITicketBatchReceiver>(sp => sp.GetRequiredService<TicketService>());
+
+// Прием контрактов из RabbitMQ
+builder.Services.AddSingleton<RabbitMqConnectionProvider>();
+builder.Services.AddHostedService<RabbitMqTicketConsumer>();
 
 // Настройка нативного OpenApi
 builder.Services.AddOpenApi(options =>

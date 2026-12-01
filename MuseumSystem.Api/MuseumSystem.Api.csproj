@@ -20,6 +20,7 @@
     <ProjectReference Include="..\MuseumSystem.Shared\MuseumSystem.Shared.csproj" />
     <ProjectReference Include="..\MuseumSystem.ServiceDefaults\MuseumSystem.ServiceDefaults.csproj" />
     <ProjectReference Include="..\MuseumSystem.Infrastructure.EfCore\MuseumSystem.Infrastructure.EfCore.csproj" />
+	<ProjectReference Include="..\MuseumSystem.Infrastructure.RabbitMq\MuseumSystem.Infrastructure.RabbitMq.csproj" />
   </ItemGroup>
 
 </Project>

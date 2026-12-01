@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Logging;
 using MuseumSystem.Contracts.Interfaces;
 using MuseumSystem.Contracts.Models;
@@ -7,11 +8,19 @@ using MuseumSystem.Services.Mappers;
 
 namespace MuseumSystem.Services.Services;
 
+/// <summary>
+/// Сервис управления билетами
+/// Дополнительно принимает пачки контрактов из шины сообщений
+/// </summary>
+/// <param name="repository">Репозиторий билетов</param>
+/// <param name="excursionRepository">Репозиторий экскурсий</param>
+/// <param name="visitorRepository">Репозиторий посетителей</param>
+/// <param name="logger">Логгер</param>
 public class TicketService(
     IRepository<Ticket> repository,
     IRepository<Excursion> excursionRepository,
     IRepository<Visitor> visitorRepository,
-    ILogger<TicketService> logger) : ITicketService
+    ILogger<TicketService> logger) : ITicketService, ITicketBatchReceiver
 {
     public async Task<IEnumerable<TicketResponse>> GetAllAsync()
     {
@@ -60,5 +69,47 @@ public class TicketService(
     public async Task<bool> DeleteAsync(int id)
     {
         return await repository.DeleteAsync(id);
+    }
+
+    /// <inheritdoc />
+    public async Task<BatchReceiveResult> ReceiveBatchAsync(
+        IList<TicketCreateRequest> batch,
+        CancellationToken cancellationToken)
+    {
+        var saved = 0;
+        var rejected = new List<RejectedTicket>();
+
+        foreach (var request in batch)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Контракты приходят из шины, поэтому проверяем их вручную
+            var validationResults = new List<ValidationResult>();
+            var isValid = Validator.TryValidateObject(
+                request,
+                new ValidationContext(request),
+                validationResults,
+                validateAllProperties: true);
+
+            if (!isValid)
+            {
+                var reason = string.Join("; ", validationResults.Select(r => r.ErrorMessage));
+                rejected.Add(new RejectedTicket(request, reason));
+                continue;
+            }
+
+            try
+            {
+                await CreateAsync(request);
+                saved++;
+            }
+            catch (ArgumentException ex)
+            {
+                // Экскурсия или посетитель не найдены, пачка продолжает обрабатываться
+                rejected.Add(new RejectedTicket(request, ex.Message));
+            }
+        }
+
+        return new BatchReceiveResult(saved, rejected);
     }
 }
