@@ -6,7 +6,7 @@ var hotelDb = mysql.AddDatabase("HotelDb");
 
 var nats = builder.AddNats("nats").WithJetStream();
 
-var hotelApi = builder.AddProject<Projects.Hotel_Api_Host>("hotel-api")
+builder.AddProject<Projects.Hotel_Api_Host>("hotel-api")
     .WithReference(hotelDb)
     .WithReference(nats)
     .WaitFor(hotelDb)
@@ -14,8 +14,6 @@ var hotelApi = builder.AddProject<Projects.Hotel_Api_Host>("hotel-api")
 
 builder.AddProject<Projects.Hotel_Generator_Nats_Host>("hotel-generator-nats-host")
     .WithReference(nats)
-    .WithReference(hotelApi)
-    .WaitFor(nats)
-    .WaitFor(hotelApi);
+    .WaitFor(nats);
 
 builder.Build().Run();

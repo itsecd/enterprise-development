@@ -13,6 +13,10 @@ namespace Hotel.Infrastructure.Nats;
 /// <summary>
 /// Принимает пакеты бронирований из NATS JetStream
 /// </summary>
+/// <param name="connection">Подключение к NATS</param>
+/// <param name="scopeFactory">Создаёт область DI для получения сервиса бронирований</param>
+/// <param name="configuration">Настройки NATS</param>
+/// <param name="logger">Логгер</param>
 public class BookingNatsConsumer(INatsConnection connection, IServiceScopeFactory scopeFactory, IConfiguration configuration, ILogger<BookingNatsConsumer> logger) : BackgroundService
 {
     /// <inheritdoc/>
@@ -61,7 +65,7 @@ public class BookingNatsConsumer(INatsConnection connection, IServiceScopeFactor
             }
 
             await message.AckAsync(cancellationToken: stoppingToken);
-            logger.LogInformation("Пакет бронирований обработан.");
+            logger.LogInformation("Пакет бронирований обработан");
         }
     }
 }

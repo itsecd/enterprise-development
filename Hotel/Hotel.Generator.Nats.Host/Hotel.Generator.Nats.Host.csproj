@@ -9,10 +9,11 @@
 
 	<ItemGroup>
 		<PackageReference Include="Aspire.NATS.Net" Version="13.6.5" />
+		<PackageReference Include="Bogus" Version="35.6.5" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Hotel.Generator\Hotel.Generator.csproj" />
+		<ProjectReference Include="..\Hotel.Application.Contracts\Hotel.Application.Contracts.csproj" />
 		<ProjectReference Include="..\Hotel.ServiceDefaults\Hotel.ServiceDefaults.csproj" />
 	</ItemGroup>
 

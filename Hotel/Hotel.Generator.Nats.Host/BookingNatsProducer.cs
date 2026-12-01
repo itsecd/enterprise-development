@@ -1,16 +1,18 @@
-﻿using System.Text.Json;
-using Hotel.Application.Contracts.Bookings;
-using Hotel.Generator.Services;
+﻿using Hotel.Application.Contracts.Bookings;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
 using NATS.Net;
+using System.Text.Json;
 
 namespace Hotel.Generator.Nats.Host;
 
 /// <summary>
 /// Отправляет пакеты бронирований в NATS JetStream
 /// </summary>
+/// <param name="configuration">Настройки NATS</param>
+/// <param name="connection">Подключение к NATS</param>
+/// <param name="logger">Логгер</param>
 public class BookingNatsProducer(IConfiguration configuration, INatsConnection connection, ILogger<BookingNatsProducer> logger) : IProducerService
 {
     private readonly string _streamName = configuration["Nats:StreamName"]
