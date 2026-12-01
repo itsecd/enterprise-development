@@ -21,6 +21,7 @@
     <ProjectReference Include="..\Hotel.Application\Hotel.Application.csproj" />
     <ProjectReference Include="..\Hotel.Infrastructure.EfCore\Hotel.Infrastructure.EfCore.csproj" />
     <ProjectReference Include="..\Hotel.ServiceDefaults\Hotel.ServiceDefaults.csproj" />
+	<ProjectReference Include="..\Hotel.Infrastructure.Nats\Hotel.Infrastructure.Nats.csproj" />
   </ItemGroup>
 
 </Project>

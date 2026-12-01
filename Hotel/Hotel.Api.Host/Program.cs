@@ -7,12 +7,18 @@ using Hotel.Domain;
 using Hotel.Domain.Entities;
 using Hotel.Infrastructure.EfCore;
 using Hotel.Infrastructure.EfCore.Repositories;
+using Hotel.Infrastructure.Nats;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.AddNatsClient("nats", configureOptions: options =>
+    options with { RetryOnInitialConnect = true });
+
+builder.Services.AddHostedService<BookingNatsConsumer>();
 
 //Настройка подключения к MySQL
 var connectionString = builder.Configuration.GetConnectionString("HotelDb")
