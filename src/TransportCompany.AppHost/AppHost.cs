@@ -9,7 +9,7 @@ var api = builder.AddProject<Projects.TransportCompany_Api>("api")
     .WithReference(db)
     .WaitFor(db);
 
-var generator = builder.AddProject<Projects.TransportCompany_Generator_Grpc>("generator")
+var generator = builder.AddProject<Projects.TransportCompany_Generator_Grpc>("transportcompany-generator")
     .WithHttpsEndpoint(5000)
     .WithEnvironment("Generator:BatchSize", "5")
     .WithEnvironment("Generator:PayloadLimit", "20")
