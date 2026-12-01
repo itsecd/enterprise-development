@@ -170,8 +170,11 @@ public class PostgreSqlTests(AspireFixture fixture)
 
         await sessions.AddAsync(new TrainingSession
         {
-            ClientId = 0, TrainerId = 0, StartsAt = new DateTime(2026, 12, 1),
-            HallName = "Силовой зал", IsTrial = false,
+            ClientId = 0,
+            TrainerId = 0,
+            StartsAt = new DateTime(2026, 12, 1),
+            HallName = "Силовой зал",
+            IsTrial = false,
         });
         Assert.Equal(3, (await sessions.GetForMonthAsync("Силовой зал", _seedTime)).Count);
         Assert.Single(await sessions.GetForMonthAsync("Силовой зал", new DateTime(2026, 12, 1)),
@@ -199,8 +202,11 @@ public class PostgreSqlTests(AspireFixture fixture)
             await Assert.ThrowsAsync<EntityReferenceException>(() => new PostgreSqlTrainingSessionRepository(context)
                 .AddAsync(new TrainingSession
                 {
-                    ClientId = 999999, TrainerId = 0, StartsAt = _seedTime,
-                    HallName = "Зал", IsTrial = false,
+                    ClientId = 999999,
+                    TrainerId = 0,
+                    StartsAt = _seedTime,
+                    HallName = "Зал",
+                    IsTrial = false,
                 }));
         }
     }
@@ -213,8 +219,12 @@ public class PostgreSqlTests(AspireFixture fixture)
         await Assert.ThrowsAsync<DbUpdateException>(() => new PostgreSqlTrainingSessionRepository(context)
             .AddAsync(new TrainingSession
             {
-                ClientId = 0, TrainerId = 0, StartsAt = _seedTime, EndsAt = _seedTime,
-                HallName = "Зал", IsTrial = false,
+                ClientId = 0,
+                TrainerId = 0,
+                StartsAt = _seedTime,
+                EndsAt = _seedTime,
+                HallName = "Зал",
+                IsTrial = false,
             }));
     }
 

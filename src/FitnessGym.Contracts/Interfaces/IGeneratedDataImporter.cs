@@ -7,5 +7,5 @@ namespace FitnessGym.Contracts.Interfaces;
 /// </summary>
 public interface IGeneratedDataImporter
 {
-    Task<bool> ImportAsync(GeneratedDataBatch batch, CancellationToken cancellationToken = default);
+    public Task<bool> ImportAsync(GeneratedDataBatch batch, CancellationToken cancellationToken = default);
 }
