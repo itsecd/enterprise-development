@@ -15,11 +15,12 @@ namespace Vet.Infrastructure.Kafka;
 /// </summary>
 /// <param name="configuration">Конфигурация приложения</param>
 /// <param name="scopeFactory">Фабрика областей зависимостей</param>
+/// <param name="dltProducer">Продюсер сообщений в очередь ошибочных сообщений</param>
 /// <param name="logger">Логгер потребителя</param>
 public sealed class KafkaAppointmentConsumer(
     IConfiguration configuration,
     IServiceScopeFactory scopeFactory,
-    IProducer<Null, string> dltProducer,
+    IProducer<Null, byte[]> dltProducer,
     ILogger<KafkaAppointmentConsumer> logger) : BackgroundService
 {
     private readonly string _bootstrapServers = configuration.GetConnectionString("kafka")
@@ -56,7 +57,7 @@ public sealed class KafkaAppointmentConsumer(
 
     private async Task ConsumeAsync(CancellationToken stoppingToken)
     {
-        using var consumer = new ConsumerBuilder<int, string>(new ConsumerConfig
+        using var consumer = new ConsumerBuilder<int, byte[]>(new ConsumerConfig
         {
             BootstrapServers = _bootstrapServers,
             GroupId = _groupId,
@@ -64,6 +65,7 @@ public sealed class KafkaAppointmentConsumer(
             EnableAutoCommit = false
         })
         .SetKeyDeserializer(new VetKeyDeserializer())
+        .SetValueDeserializer(Deserializers.ByteArray)
         .SetLogHandler((_, _) => { })
         .Build();
 
@@ -75,27 +77,28 @@ public sealed class KafkaAppointmentConsumer(
             while (!stoppingToken.IsCancellationRequested)
             {
                 var result = consumer.Consume(stoppingToken);
+                byte[]? payload = result.Message.Value;
                 List<AppointmentCreateUpdateDto>? batch;
                 try
                 {
-                    batch = JsonSerializer.Deserialize<List<AppointmentCreateUpdateDto>>(result.Message.Value);
+                    batch = JsonSerializer.Deserialize<List<AppointmentCreateUpdateDto>>(payload);
                 }
                 catch (JsonException exception)
                 {
-                    await SendToDltAsync(result.Message.Value, exception.Message, stoppingToken);
+                    await SendToDltAsync(payload ?? [], exception.Message, stoppingToken);
                     consumer.Commit(result);
                     continue;
                 }
                 catch (ArgumentNullException exception)
                 {
-                    await SendToDltAsync(result.Message.Value, exception.Message, stoppingToken);
+                    await SendToDltAsync(payload ?? [], exception.Message, stoppingToken);
                     consumer.Commit(result);
                     continue;
                 }
 
                 if (batch is null || batch.Count == 0)
                 {
-                    await SendToDltAsync(result.Message.Value, "Пустой пакет записей", stoppingToken);
+                    await SendToDltAsync(payload ?? [], "Пустой пакет записей", stoppingToken);
                     logger.LogWarning("Skipped empty appointment message at {TopicPartitionOffset}", result.TopicPartitionOffset);
                     consumer.Commit(result);
                     continue;
@@ -109,7 +112,7 @@ public sealed class KafkaAppointmentConsumer(
                     var validationResults = new List<ValidationResult>();
                     if (!Validator.TryValidateObject(dto, new ValidationContext(dto), validationResults, validateAllProperties: true))
                     {
-                        await SendToDltAsync(JsonSerializer.Serialize(dto), string.Join("; ", validationResults.Select(error => error.ErrorMessage)), stoppingToken);
+                        await SendToDltAsync(JsonSerializer.SerializeToUtf8Bytes(dto), string.Join("; ", validationResults.Select(error => error.ErrorMessage)), stoppingToken);
                         logger.LogWarning("Skipped invalid appointment in batch at {TopicPartitionOffset}: {Errors}",
                             result.TopicPartitionOffset, string.Join("; ", validationResults.Select(error => error.ErrorMessage)));
                         continue;
@@ -121,12 +124,12 @@ public sealed class KafkaAppointmentConsumer(
                     }
                     catch (KeyNotFoundException exception)
                     {
-                        await SendToDltAsync(JsonSerializer.Serialize(dto), exception.Message, stoppingToken);
+                        await SendToDltAsync(JsonSerializer.SerializeToUtf8Bytes(dto), exception.Message, stoppingToken);
                         logger.LogWarning(exception, "Skipped appointment with missing related entity at {TopicPartitionOffset}", result.TopicPartitionOffset);
                     }
                     catch (ArgumentException exception)
                     {
-                        await SendToDltAsync(JsonSerializer.Serialize(dto), exception.Message, stoppingToken);
+                        await SendToDltAsync(JsonSerializer.SerializeToUtf8Bytes(dto), exception.Message, stoppingToken);
                         logger.LogWarning(exception, "Skipped invalid appointment at {TopicPartitionOffset}", result.TopicPartitionOffset);
                     }
                 }
@@ -139,9 +142,9 @@ public sealed class KafkaAppointmentConsumer(
         }
     }
 
-    private async Task SendToDltAsync(string payload, string reason, CancellationToken cancellationToken)
+    private async Task SendToDltAsync(byte[] payload, string reason, CancellationToken cancellationToken)
     {
-        var message = new Message<Null, string>
+        var message = new Message<Null, byte[]>
         {
             Value = payload,
             Headers = new Headers

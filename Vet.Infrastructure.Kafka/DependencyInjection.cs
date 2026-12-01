@@ -16,13 +16,13 @@ public static class DependencyInjection
     /// <returns>Обновлённая коллекция служб</returns>
     public static IServiceCollection AddKafkaConsumer(this IServiceCollection services)
     {
-        services.AddSingleton<IProducer<Null, string>>(serviceProvider =>
+        services.AddSingleton<IProducer<Null, byte[]>>(serviceProvider =>
         {
             var configuration = serviceProvider.GetRequiredService<IConfiguration>();
             var bootstrapServers = configuration.GetConnectionString("kafka")
                 ?? configuration["Kafka:BootstrapServers"]
                 ?? "localhost:9092";
-            return new ProducerBuilder<Null, string>(new ProducerConfig
+            return new ProducerBuilder<Null, byte[]>(new ProducerConfig
             {
                 BootstrapServers = bootstrapServers,
                 Acks = Acks.All,
