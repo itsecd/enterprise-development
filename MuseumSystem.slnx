@@ -8,6 +8,7 @@
   <Project Path="MuseumSystem.AppHost/MuseumSystem.AppHost.csproj" />
   <Project Path="MuseumSystem.Contracts/MuseumSystem.Contracts.csproj" />
   <Project Path="MuseumSystem.Domain/MuseumSystem.Domain.csproj" />
+  <Project Path="MuseumSystem.Generator/MuseumSystem.Generator.csproj" />
   <Project Path="MuseumSystem.Infrastructure.EfCore/MuseumSystem.Infrastructure.EfCore.csproj" />
   <Project Path="MuseumSystem.Infrastructure.InMemory/MuseumSystem.Infrastructure.InMemory.csproj" />
   <Project Path="MuseumSystem.IntegrationTests/MuseumSystem.IntegrationTests.csproj" />

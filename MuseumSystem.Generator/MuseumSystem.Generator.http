@@ -1,0 +1,6 @@
+@MuseumSystem.Generator_HostAddress = http://localhost:5185
+
+GET {{MuseumSystem.Generator_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
