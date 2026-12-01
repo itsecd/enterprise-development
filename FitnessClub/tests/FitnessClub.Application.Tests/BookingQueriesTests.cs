@@ -9,7 +9,7 @@ public class BookingQueriesTests(BookingQueriesFixture fixture) : IClassFixture<
     /// </summary>
     private readonly DateTime _checkTime = new(2026, 9, 15, 10, 30, 0);
     /// <summary>
-    /// Вывести информацию о всех тренерах, стаж работы которых не менее 5 лет. 
+    /// Вывести информацию о всех тренерах, стаж работы которых не менее 5 лет
     /// </summary>
     [Fact]
     public async Task ExperiencedTrainers_ShouldHaveAtLeast5YearsExperience()
@@ -35,7 +35,7 @@ public class BookingQueriesTests(BookingQueriesFixture fixture) : IClassFixture<
         Assert.All(result, trainer => Assert.True(trainer.Experience >= 5));
     }
     /// <summary>
-    /// Вывести информацию о клиентах, у которых просрочен абонемент, упорядочить по ФИО. 
+    /// Вывести информацию о клиентах, у которых просрочен абонемент, упорядочить по ФИО
     /// </summary>
     [Fact]
     public async Task ClientsWithOverdueSubscriptions_ShouldBeOrderedByFullName()
@@ -58,7 +58,7 @@ public class BookingQueriesTests(BookingQueriesFixture fixture) : IClassFixture<
         Assert.All(result, client => Assert.True(client.SubscriptionEnd < checkDate));
     }
     /// <summary>
-    /// Вывести топ 5 наиболее популярных тренеров.
+    /// Вывести топ 5 наиболее популярных тренеров
     /// </summary>
     [Fact]
     public async Task MostPopularTrainers_ShouldBeOrderedByNumberOfBookings()
@@ -81,7 +81,7 @@ public class BookingQueriesTests(BookingQueriesFixture fixture) : IClassFixture<
             result.Select(trainer => trainer.TrainerFullName));
     }
     /// <summary>
-    /// Проверить, является ли зал доступным для записи в момент времени _checkTime. 
+    /// Проверить, является ли зал доступным для записи в момент времени _checkTime
     /// </summary> 
     [Fact]
     public async Task Hall_ShouldBeUnavailable_WhenBookingOverlapsCheckTime()
@@ -95,7 +95,7 @@ public class BookingQueriesTests(BookingQueriesFixture fixture) : IClassFixture<
         Assert.False(isAvailable);
     }
     /// <summary>
-    /// Вывести информацию о занятиях за текущий месяц, проходящих в выбранном зале.
+    /// Вывести информацию о занятиях за текущий месяц, проходящих в выбранном зале
     /// </summary>
     [Fact]
     public async Task SessionsInTheChosenHall_ShouldBeFilteredByCurrentMonth()
