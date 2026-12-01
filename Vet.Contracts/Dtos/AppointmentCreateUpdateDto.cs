@@ -23,4 +23,10 @@ public sealed record AppointmentCreateUpdateDto(
     [Range(1, 9999, ErrorMessage = "Номер кабинета должен быть положительным числом")]
     int RoomNumber,
 
-    bool IsRepeat);
+    bool IsRepeat)
+{
+    /// <summary>
+    /// Уникальный идентификатор события генератора
+    /// </summary>
+    public Guid EventId { get; init; } = Guid.NewGuid();
+}

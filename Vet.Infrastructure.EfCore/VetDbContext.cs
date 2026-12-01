@@ -163,6 +163,7 @@ public class VetDbContext(DbContextOptions options) : DbContext(options)
             builder.Property(a => a.AppointmentDateTime).IsRequired();
             builder.Property(a => a.RoomNumber).IsRequired();
             builder.Property(a => a.IsRepeat).IsRequired();
+            builder.HasIndex(a => a.EventId).IsUnique();
             builder.HasIndex(a => new { a.RoomNumber, a.AppointmentDateTime });
             builder.HasData(fixture.Appointments.Select(a => new
             {
@@ -172,6 +173,8 @@ public class VetDbContext(DbContextOptions options) : DbContext(options)
                 a.AppointmentDateTime,
                 a.RoomNumber,
                 a.IsRepeat
+                ,
+                a.EventId
             }));
         });
     }

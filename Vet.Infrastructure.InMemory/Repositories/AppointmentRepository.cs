@@ -14,6 +14,15 @@ public class AppointmentRepository(VetClinicTestFixture data) : IAppointmentRepo
     private readonly Lock _lock = new();
 
     /// <inheritdoc />
+    public Task<Appointment?> GetByEventIdAsync(Guid eventId)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(_data.Appointments.FirstOrDefault(a => a.EventId == eventId));
+        }
+    }
+
+    /// <inheritdoc />
     public Task<Appointment> AddAsync(Appointment entity)
     {
         lock (_lock)

@@ -11,6 +11,11 @@ public sealed class Appointment
     public required int Id { get; set; }
 
     /// <summary>
+    /// Уникальный идентификатор события генератора
+    /// </summary>
+    public Guid? EventId { get; set; }
+
+    /// <summary>
     /// Животное, записанное на приём
     /// </summary>
     public required Pet Pet { get; set; }

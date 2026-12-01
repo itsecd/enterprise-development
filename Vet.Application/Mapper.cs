@@ -14,7 +14,7 @@ public static class MappingExtensions
     /// <param name="breed">Сущность породы</param>
     /// <returns>DTO породы</returns>
     public static BreedDto ToDto(this Breed breed) =>
-        new(breed.Id, breed.Species, breed.Name);
+        new(breed.Id, (Vet.Contracts.Enums.Species)breed.Species, breed.Name);
 
     /// <summary>
     /// Преобразование сущности специализации в DTO
@@ -22,7 +22,7 @@ public static class MappingExtensions
     /// <param name="specialization">Сущность специализации</param>
     /// <returns>DTO специализации</returns>
     public static SpecializationDto ToDto(this Specialization specialization) =>
-        new(specialization.Id, specialization.Name, [.. specialization.Species.Select(s => s.Species)]);
+        new(specialization.Id, specialization.Name, [.. specialization.Species.Select(s => (Vet.Contracts.Enums.Species)s.Species)]);
 
     /// <summary>
     /// Преобразование сущности владельца в DTO
@@ -41,7 +41,7 @@ public static class MappingExtensions
         new(
             pet.Id,
             pet.Name,
-            pet.Species,
+            (Vet.Contracts.Enums.Species)pet.Species,
             pet.Breed.ToDto(),
             pet.BirthDate,
             pet.BodyWeight,
@@ -85,7 +85,7 @@ public static class MappingExtensions
         new()
         {
             Id = id,
-            Species = dto.Species,
+            Species = (Vet.Domain.Enums.Species)dto.Species,
             Name = dto.Name
         };
 
@@ -103,7 +103,7 @@ public static class MappingExtensions
             Species = [.. dto.Species.Distinct().Select(s => new SpecializationSpecies
             {
                 SpecializationId = id,
-                Species = s
+                Species = (Vet.Domain.Enums.Species)s
             })]
         };
 
@@ -135,7 +135,7 @@ public static class MappingExtensions
         {
             Id = id,
             Name = dto.Name,
-            Species = dto.Species,
+            Species = (Vet.Domain.Enums.Species)dto.Species,
             Breed = breed,
             BirthDate = dto.BirthDate,
             BodyWeight = dto.BodyWeight,
@@ -177,5 +177,7 @@ public static class MappingExtensions
             AppointmentDateTime = dto.AppointmentDateTime,
             RoomNumber = dto.RoomNumber,
             IsRepeat = dto.IsRepeat
+            ,
+            EventId = dto.EventId
         };
 }

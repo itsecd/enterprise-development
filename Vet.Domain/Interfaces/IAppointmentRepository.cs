@@ -8,6 +8,13 @@ namespace Vet.Domain.Interfaces;
 public interface IAppointmentRepository : IRepository<Appointment, int>
 {
     /// <summary>
+    /// Асинхронно получает приём по идентификатору события
+    /// </summary>
+    /// <param name="eventId">Идентификатор события</param>
+    /// <returns>Найденный приём или null</returns>
+    public Task<Appointment?> GetByEventIdAsync(Guid eventId);
+
+    /// <summary>
     /// Асинхронно получает уникальных питомцев, записанных к указанному ветеринару, упорядоченных по кличке
     /// </summary>
     /// <param name="veterinarianId">Идентификатор ветеринара</param>

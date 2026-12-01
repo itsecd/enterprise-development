@@ -33,6 +33,9 @@ namespace Vet.Infrastructure.EfCore.Migrations
                     b.Property<DateTime>("AppointmentDateTime")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("char(36)");
+
                     b.Property<bool>("IsRepeat")
                         .HasColumnType("tinyint(1)");
 
@@ -46,6 +49,9 @@ namespace Vet.Infrastructure.EfCore.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
 
                     b.HasIndex("PetId");
 

@@ -11,6 +11,9 @@ namespace Vet.Infrastructure.EfCore.Repositories;
 public class AppointmentRepository(VetDbContext context) : IAppointmentRepository
 {
     /// <inheritdoc />
+    public async Task<Appointment?> GetByEventIdAsync(Guid eventId) =>
+        await context.Appointments.FirstOrDefaultAsync(a => a.EventId == eventId);
+    /// <inheritdoc />
     /// <inheritdoc />
     public async Task<IReadOnlyList<Appointment>> GetAllAsync() =>
         await context.Appointments

@@ -12,7 +12,7 @@ using Vet.Infrastructure.EfCore;
 namespace Vet.Infrastructure.EfCore.Migrations
 {
     [DbContext(typeof(VetDbContext))]
-    [Migration("20261115162225_InitialCreate")]
+    [Migration("20261201110055_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -36,6 +36,9 @@ namespace Vet.Infrastructure.EfCore.Migrations
                     b.Property<DateTime>("AppointmentDateTime")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("char(36)");
+
                     b.Property<bool>("IsRepeat")
                         .HasColumnType("tinyint(1)");
 
@@ -49,6 +52,9 @@ namespace Vet.Infrastructure.EfCore.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
 
                     b.HasIndex("PetId");
 

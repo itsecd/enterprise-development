@@ -14,7 +14,7 @@ namespace Vet.Application.Services;
 /// <param name="veterinarianRepository">Репозиторий ветеринаров</param>
 /// <param name="logger">Логгер сервиса</param>
 public class AppointmentService(
-    IRepository<Appointment, int> appointmentRepository,
+    IAppointmentRepository appointmentRepository,
     IRepository<Pet, int> petRepository,
     IRepository<Veterinarian, int> veterinarianRepository,
     ILogger<AppointmentService> logger)
@@ -37,6 +37,13 @@ public class AppointmentService(
     /// <inheritdoc />
     public async Task<AppointmentDto> CreateAsync(AppointmentCreateUpdateDto dto)
     {
+        var existing = await appointmentRepository.GetByEventIdAsync(dto.EventId);
+        if (existing is not null)
+        {
+            logger.LogInformation("Повторное событие {EventId} уже обработано для записи {Id}", dto.EventId, existing.Id);
+            return existing.ToDto();
+        }
+
         var pet = await petRepository.GetByIdAsync(dto.PetId);
         if (pet is null)
         {
