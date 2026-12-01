@@ -11,13 +11,13 @@ public class TicketCreateRequest
     /// <summary>
     /// Идентификатор экскурсии
     /// </summary>
-    [Required]
+    [Range(1, int.MaxValue, ErrorMessage = "Идентификатор экскурсии должен быть больше нуля")]
     public int ExcursionId { get; set; }
 
     /// <summary>
     /// Идентификатор посетителя
     /// </summary>
-    [Required]
+    [Range(1, int.MaxValue, ErrorMessage = "Идентификатор посетителя должен быть больше нуля")]
     public int VisitorId { get; set; }
 
     /// <summary>
