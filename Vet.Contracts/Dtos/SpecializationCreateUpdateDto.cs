@@ -1,5 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
-using Vet.Domain.Enums;
+using System.ComponentModel.DataAnnotations;
+using Vet.Contracts.Enums;
 
 namespace Vet.Contracts.Dtos;
 

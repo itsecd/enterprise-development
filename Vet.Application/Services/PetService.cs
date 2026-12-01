@@ -51,7 +51,7 @@ public class PetService(
             throw new KeyNotFoundException($"Порода с Id {dto.BreedId} не найдена");
         }
 
-        if (breed.Species != dto.Species)
+        if (breed.Species != (Vet.Domain.Enums.Species)dto.Species)
         {
             logger.LogWarning("Несоответствие вида животного: передано {DtoSpecies}, а у породы {BreedSpecies}", dto.Species, breed.Species);
             throw new ArgumentException($"Вид животного '{dto.Species}' не соответствует виду выбранной породы '{breed.Species}'");
@@ -88,14 +88,14 @@ public class PetService(
             throw new KeyNotFoundException($"Порода с Id {dto.BreedId} не найдена");
         }
 
-        if (breed.Species != dto.Species)
+        if (breed.Species != (Vet.Domain.Enums.Species)dto.Species)
         {
             logger.LogWarning("Несоответствие вида при обновлении питомца {Id}: {DtoSpecies} != {BreedSpecies}", id, dto.Species, breed.Species);
             throw new ArgumentException($"Вид животного '{dto.Species}' не соответствует виду выбранной породы '{breed.Species}'");
         }
 
         existing.Name = dto.Name;
-        existing.Species = dto.Species;
+        existing.Species = (Vet.Domain.Enums.Species)dto.Species;
         existing.Breed = breed;
         existing.BirthDate = dto.BirthDate;
         existing.BodyWeight = dto.BodyWeight;

@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using Vet.Contracts.Dtos;
+using Vet.Contracts.Enums;
 using Vet.Contracts.Interfaces;
 using Vet.Domain.Entities;
-using Vet.Domain.Enums;
 using Vet.Domain.Interfaces;
 
 namespace Vet.Application.Services;
@@ -26,9 +26,13 @@ public class AnalyticsService(
     public async Task<IReadOnlyList<VeterinarianDto>> GetVeterinariansBySpeciesAsync(Species species)
     {
         logger.LogInformation("Запрос на получение ветеринаров по виду животного: {Species}", species);
-        var vets = await veterinarianRepository.GetBySpeciesAsync(species);
+        var vets = await veterinarianRepository.GetBySpeciesAsync((Vet.Domain.Enums.Species)species);
         return [.. vets.Select(v => v.ToDto())];
     }
+
+    /// <summary>Совместимый перегруженный метод для доменного enum.</summary>
+    public Task<IReadOnlyList<VeterinarianDto>> GetVeterinariansBySpeciesAsync(Vet.Domain.Enums.Species species) =>
+        GetVeterinariansBySpeciesAsync((Species)species);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<PetDto>> GetPetsByVeterinarianAsync(int veterinarianId)

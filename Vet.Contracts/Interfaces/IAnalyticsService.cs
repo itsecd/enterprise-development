@@ -1,5 +1,5 @@
-﻿using Vet.Contracts.Dtos;
-using Vet.Domain.Enums;
+using Vet.Contracts.Dtos;
+using Vet.Contracts.Enums;
 
 namespace Vet.Contracts.Interfaces;
 

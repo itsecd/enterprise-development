@@ -52,7 +52,7 @@ public class BreedService(
         }
 
         existing.Name = dto.Name;
-        existing.Species = dto.Species;
+        existing.Species = (Vet.Domain.Enums.Species)dto.Species;
 
         var result = await breedRepository.UpdateAsync(existing);
         if (result)

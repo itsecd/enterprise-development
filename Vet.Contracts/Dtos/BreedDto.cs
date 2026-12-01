@@ -1,4 +1,4 @@
-﻿using Vet.Domain.Enums;
+using Vet.Contracts.Enums;
 
 namespace Vet.Contracts.Dtos;
 

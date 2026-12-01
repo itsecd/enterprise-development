@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Vet.Contracts.Dtos;
+using Vet.Contracts.Enums;
 using Vet.Contracts.Interfaces;
-using Vet.Domain.Enums;
 
 namespace Vet.Api.Controllers;
 

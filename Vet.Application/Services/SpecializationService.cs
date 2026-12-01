@@ -58,7 +58,7 @@ public class SpecializationService(
             existing.Species.Add(new SpecializationSpecies
             {
                 SpecializationId = existing.Id,
-                Species = species
+                Species = (Vet.Domain.Enums.Species)species
             });
         }
 
