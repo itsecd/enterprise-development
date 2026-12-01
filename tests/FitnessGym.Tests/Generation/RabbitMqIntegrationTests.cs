@@ -108,6 +108,66 @@ public class RabbitMqIntegrationTests(AspireFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task DatabaseFailureShouldKeepMessageQueuedAndConsumerShouldContinueAfterRecovery()
+    {
+        await using var database = await PostgreSqlDatabase.CreateAsync(fixture.ConnectionString);
+        await using var context = database.CreateContext();
+        var queue = $"fitnessgym_test_{Guid.NewGuid():N}";
+        var token = TestContext.Current.CancellationToken;
+        var connectionString = fixture.RabbitMqConnectionString;
+        await using var connection = await new ConnectionFactory { Uri = new Uri(connectionString) }.CreateConnectionAsync(token);
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: token);
+        await using var publisher = new RabbitMqBatchPublisher(connectionString, queue, NullLogger<RabbitMqBatchPublisher>.Instance);
+        await context.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE "TrainingSessions" ADD CONSTRAINT "RejectGeneratedTestData" CHECK ("Id" < 100)
+            """, token);
+        var batch = new ClubDataGenerator(55).CreateBatch(1, new DateTime(2026, 11, 12));
+        try
+        {
+            await using var api = CreateApi(database, connectionString, queue);
+            using var client = api.CreateClient();
+            await WaitUntilAsync(async () => (await client.GetAsync("/health", token)).StatusCode == HttpStatusCode.OK, token);
+            await publisher.PublishAsync(batch, token);
+
+            // После ошибки БД получатель закрывает канал, а неподтверждённое сообщение возвращается в очередь.
+            await WaitUntilAsync(async () =>
+            {
+                var state = await channel.QueueDeclarePassiveAsync(queue, token);
+                return state.ConsumerCount == 0 && state.MessageCount == 1;
+            }, token);
+            Assert.Empty(await context.ProcessedGenerationBatches.ToListAsync(token));
+            Assert.Equal(12, await context.Clients.CountAsync(token));
+            Assert.Equal(12, await context.Trainers.CountAsync(token));
+            Assert.Equal(26, await context.Sessions.CountAsync(token));
+            Assert.Equal(0u, (await channel.QueueDeclarePassiveAsync(queue + ".rejected", token)).MessageCount);
+
+            // Убираем причину сбоя без повторной отправки пакета и без перезапуска API.
+            await context.Database.ExecuteSqlRawAsync("""
+                ALTER TABLE "TrainingSessions" DROP CONSTRAINT "RejectGeneratedTestData"
+                """, token);
+            await WaitUntilAsync(async () => await ImportedCountAsync(database) == 1, token);
+            Assert.Equal(batch.MessageId, (await context.ProcessedGenerationBatches.SingleAsync(token)).Id);
+            Assert.Equal(13, await context.Clients.CountAsync(token));
+            Assert.Equal(13, await context.Trainers.CountAsync(token));
+            Assert.Equal(28, await context.Sessions.CountAsync(token));
+
+            // Следующий пакет подтверждает, что цикл приёма продолжает работать после ошибки.
+            var next = new ClubDataGenerator(56).CreateBatch(1, new DateTime(2026, 11, 12));
+            await publisher.PublishAsync(next, token);
+            await WaitUntilAsync(async () => await ImportedCountAsync(database) == 2, token);
+            Assert.Equal(14, await context.Clients.CountAsync(token));
+            Assert.Equal(14, await context.Trainers.CountAsync(token));
+            Assert.Equal(30, await context.Sessions.CountAsync(token));
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health", token)).StatusCode);
+        }
+        finally
+        {
+            await channel.QueueDeleteAsync(queue, cancellationToken: token);
+            await channel.QueueDeleteAsync(queue + ".rejected", cancellationToken: token);
+        }
+    }
+
     private static WebApplicationFactory<ClientsController> CreateApi(PostgreSqlDatabase database, string broker, string queue) =>
         new WebApplicationFactory<ClientsController>().WithWebHostBuilder(builder =>
         {
