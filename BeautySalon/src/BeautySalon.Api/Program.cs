@@ -3,7 +3,6 @@ using BeautySalon.Api.ExceptionHandlers;
 using BeautySalon.Application;
 using BeautySalon.Infrastructure.InMemory;
 using BeautySalon.Infrastructure.PostgreSQL;
-using BeautySalon.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
