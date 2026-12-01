@@ -1,7 +1,8 @@
-﻿using EnterpriseDevelopment.Application.Repositories;
+﻿using EnterpriseDevelopment.Infrastructure.Persistence;
+using EnterpriseDevelopment.Application.Repositories;
 using EnterpriseDevelopment.Domain.Entities;
 
-namespace EnterpriseDevelopment.Infrastructure.Persistence;
+namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
 /// <summary>
 /// Репозиторий клиентов на основе Entity Framework Core

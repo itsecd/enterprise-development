@@ -5,6 +5,7 @@ using EnterpriseDevelopment.Api.Exceptions;
 using EnterpriseDevelopment.Application.Interfaces;
 using EnterpriseDevelopment.Application.Repositories;
 using EnterpriseDevelopment.Application.Services;
+using EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -1,8 +1,9 @@
-﻿using EnterpriseDevelopment.Application.Repositories;
+﻿using EnterpriseDevelopment.Infrastructure.Persistence;
+using EnterpriseDevelopment.Application.Repositories;
 using EnterpriseDevelopment.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace EnterpriseDevelopment.Infrastructure.Persistence;
+namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
 /// <summary>
 /// Репозиторий блюд на основе Entity Framework Core
