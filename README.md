@@ -26,7 +26,8 @@ FitnessClub
 │   ├── FitnessClub.MigrationService        # Одноразовое применение миграций
 │   └── FitnessClub.Shared                  # Общие типы
 └── tests
-    └── FitnessClub.Application.Tests       # Модульные тесты
+    ├── FitnessClub.Application.Tests       # Модульные тесты
+    └── FitnessClub.Integration.Tests       # Интеграционные тесты API с MySQL
 ```
 
 ### Модель базы данных
@@ -90,7 +91,11 @@ API поддерживает CRUD-операции для клиентов, тр
 ## Сборка и тестирование
 
 Из каталога `FitnessClub`:
+
 ```powershell
 dotnet build FitnessClub.slnx
 dotnet test tests/FitnessClub.Application.Tests/FitnessClub.Application.Tests.csproj
+dotnet test tests/FitnessClub.Integration.Tests/FitnessClub.Integration.Tests.csproj
 ```
+
+Интеграционные тесты запускают приложение через .NET Aspire: поднимаются MySQL, сервис миграций и API, после чего тесты отправляют запросы к API. Для их запуска должен быть запущен Docker Desktop. База использует временное хранилище, поэтому тесты не затрагивают данные обычного запуска приложения. Отдельно выполнять `aspire run` перед командой `dotnet test` не нужно.
