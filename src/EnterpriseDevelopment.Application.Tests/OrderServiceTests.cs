@@ -8,7 +8,7 @@ namespace EnterpriseDevelopment.Application.Tests;
 /// <summary>
 /// Тесты сервиса управления заказами
 /// </summary>
-public class OrderServiceTests
+public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
 {
     private readonly DataSeeder _data;
     private readonly OrderService _service;
@@ -16,13 +16,18 @@ public class OrderServiceTests
     /// <summary>
     /// Создаёт тестовое хранилище данных и сервис заказов
     /// </summary>
-    public OrderServiceTests()
+    /// <param name="fixture">Фикстура тестовых репозиториев</param>
+    public OrderServiceTests(TestRepositoriesFixture fixture)
     {
         _data = new DataSeeder();
-        var repositories = new TestRepositories(_data);
+
+        var repositories = fixture.CreateRepositories(_data);
+
         _service = new OrderService(
-            repositories.Orders, repositories.Clients,
-            repositories.Restaurants, repositories.Dishes);
+            repositories.Orders,
+            repositories.Clients,
+            repositories.Restaurants,
+            repositories.Dishes);
     }
 
     /// <summary>

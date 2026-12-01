@@ -1,5 +1,4 @@
 using EnterpriseDevelopment.Application.Services;
-using EnterpriseDevelopment.Domain;
 using Xunit;
 
 namespace EnterpriseDevelopment.Application.Tests;
@@ -7,23 +6,22 @@ namespace EnterpriseDevelopment.Application.Tests;
 /// <summary>
 /// Тесты аналитических методов сервиса доставки еды
 /// </summary>
-public class AnalyticsServiceTests
+public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
 {
-    private readonly DataSeeder _data;
     private readonly AnalyticsService _service;
 
     /// <summary>
-    /// Создаёт тестовое хранилище данных и сервис аналитики
+    /// Создаёт сервис аналитики с тестовыми данными
     /// </summary>
-    public AnalyticsServiceTests()
+    /// <param name="fixture">Фикстура тестовых репозиториев</param>
+    public AnalyticsServiceTests(TestRepositoriesFixture fixture)
     {
-        _data = new DataSeeder();
-        var repositories = new TestRepositories(_data);
-        _service = new AnalyticsService(
-        repositories.Restaurants,
-        repositories.Orders);
-    }
+        var repositories = fixture.CreateRepositories();
 
+        _service = new AnalyticsService(
+            repositories.Restaurants,
+            repositories.Orders);
+    }
 
     /// <summary>
     /// Проверяет получение пяти ресторанов с сортировкой по количеству заказов

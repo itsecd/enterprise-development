@@ -1,6 +1,5 @@
 using EnterpriseDevelopment.Contracts.DTOs.Clients;
 using EnterpriseDevelopment.Application.Services;
-using EnterpriseDevelopment.Domain;
 using Xunit;
 
 namespace EnterpriseDevelopment.Application.Tests;
@@ -8,17 +7,21 @@ namespace EnterpriseDevelopment.Application.Tests;
 /// <summary>
 /// Тесты сервиса управления клиентами
 /// </summary>
-public class ClientServiceTests
+public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
 {
     private readonly ClientService _service;
 
     /// <summary>
     /// Создаёт сервис клиентов с тестовыми данными
     /// </summary>
-    public ClientServiceTests()
+    /// <param name="fixture">Фикстура тестовых репозиториев</param>
+    public ClientServiceTests(TestRepositoriesFixture fixture)
     {
-        var repositories = new TestRepositories();
-        _service = new ClientService(repositories.Clients, repositories.Orders);
+        var repositories = fixture.CreateRepositories();
+
+        _service = new ClientService(
+            repositories.Clients,
+            repositories.Orders);
     }
 
     /// <summary>
@@ -55,7 +58,9 @@ public class ClientServiceTests
     public void Create_ValidClient_AddsClient()
     {
         var client = new CreateClientDto(
-            "Тестовый Клиент", "+79990000000", "Самара, ул. Тестовая, 1");
+            "Тестовый Клиент",
+            "+79990000000",
+            "Самара, ул. Тестовая, 1");
 
         var created = _service.Create(client);
 
@@ -70,7 +75,9 @@ public class ClientServiceTests
     public void Update_ExistingClient_ChangesName()
     {
         var updated = new UpdateClientDto(
-            "Новое имя", "+79990000001", "Самара, ул. Тестовая, 2");
+            "Новое имя",
+            "+79990000001",
+            "Самара, ул. Тестовая, 2");
 
         Assert.True(_service.Update(1, updated));
         Assert.Equal("Новое имя", _service.GetById(1)?.FullName);
@@ -91,7 +98,11 @@ public class ClientServiceTests
     [Fact]
     public void Delete_NewClient_RemovesClient()
     {
-        var created = _service.Create(new CreateClientDto("Для удаления", "+79990000002", "Самара"));
+        var created = _service.Create(
+            new CreateClientDto(
+                "Для удаления",
+                "+79990000002",
+                "Самара"));
 
         Assert.True(_service.Delete(created.Id));
         Assert.Null(_service.GetById(created.Id));

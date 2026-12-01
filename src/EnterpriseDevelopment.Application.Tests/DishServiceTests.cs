@@ -1,6 +1,5 @@
 using EnterpriseDevelopment.Contracts.DTOs.Dishes;
 using EnterpriseDevelopment.Application.Services;
-using EnterpriseDevelopment.Domain;
 using Xunit;
 
 namespace EnterpriseDevelopment.Application.Tests;
@@ -8,19 +7,26 @@ namespace EnterpriseDevelopment.Application.Tests;
 /// <summary>
 /// Тесты сервиса управления блюдами ресторанов
 /// </summary>
-public class DishServiceTests
+public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
 {
     private readonly DishService _service;
+    private readonly TestRepositoriesFixture _fixture;
 
     /// <summary>
     /// Создаёт сервис блюд с тестовыми данными
     /// </summary>
-    public DishServiceTests()
+    /// <param name="fixture">Фикстура тестовых репозиториев</param>
+    public DishServiceTests(TestRepositoriesFixture fixture)
     {
-        var repositories = new TestRepositories();
+        _fixture = fixture;
+
+        var repositories = fixture.CreateRepositories();
+
         _service = new DishService(
-            repositories.Dishes, repositories.Categories,
-            repositories.Restaurants, repositories.Orders);
+            repositories.Dishes,
+            repositories.Categories,
+            repositories.Restaurants,
+            repositories.Orders);
     }
 
     /// <summary>
@@ -56,7 +62,8 @@ public class DishServiceTests
     [Fact]
     public void Create_ValidDish_AddsDish()
     {
-        var created = _service.Create(new CreateDishDto("Тестовая пицца", 400, 500m, 1, 1));
+        var created = _service.Create(
+            new CreateDishDto("Тестовая пицца", 400, 500m, 1, 1));
 
         Assert.True(created.Id > 0);
         Assert.NotNull(_service.GetById(created.Id));
@@ -70,7 +77,8 @@ public class DishServiceTests
     [Fact]
     public void Update_ExistingDish_ChangesName()
     {
-        var updated = new UpdateDishDto("Обновлённое блюдо", 350, 450m, 1, 1);
+        var updated = new UpdateDishDto(
+            "Обновлённое блюдо", 350, 450m, 1, 1);
 
         Assert.True(_service.Update(1, updated));
         Assert.Equal("Обновлённое блюдо", _service.GetById(1)?.Name);
@@ -82,16 +90,20 @@ public class DishServiceTests
     [Fact]
     public void Delete_DishUsedInOrder_ThrowsInvalidOperationException()
     {
-        var repositories = new TestRepositories();
+        var repositories = _fixture.CreateRepositories();
+
         var service = new DishService(
-            repositories.Dishes, repositories.Categories,
-            repositories.Restaurants, repositories.Orders);
+            repositories.Dishes,
+            repositories.Categories,
+            repositories.Restaurants,
+            repositories.Orders);
 
         var dishId = repositories.Store.Orders
             .SelectMany(o => o.Dishes)
             .First().Id;
 
-        Assert.Throws<InvalidOperationException>(() => service.Delete(dishId));
+        Assert.Throws<InvalidOperationException>(
+            () => service.Delete(dishId));
     }
 
     /// <summary>
@@ -100,7 +112,8 @@ public class DishServiceTests
     [Fact]
     public void Delete_NewDish_RemovesDish()
     {
-        var created = _service.Create(new CreateDishDto("Блюдо для удаления", 200, 250m, 1, 1));
+        var created = _service.Create(
+            new CreateDishDto("Блюдо для удаления", 200, 250m, 1, 1));
 
         Assert.True(_service.Delete(created.Id));
         Assert.Null(_service.GetById(created.Id));
