@@ -1,8 +1,10 @@
 using System.Linq.Expressions;
+using FitnessClub.Application.Exceptions;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
 using FitnessClub.Infrastructure.EfCore.Persistence;
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace FitnessClub.Infrastructure.EfCore.Repositories;
 
@@ -50,7 +52,7 @@ public class EfCoreRepository<TEntity>(
         CancellationToken cancellationToken = default)
     {
         Entities.Add(entity);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         return entity;
     }
 
@@ -60,7 +62,7 @@ public class EfCoreRepository<TEntity>(
         CancellationToken cancellationToken = default)
     {
         Entities.Update(entity);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         return entity;
     }
 
@@ -82,4 +84,20 @@ public class EfCoreRepository<TEntity>(
         Expression<Func<TEntity, bool>> predicate, 
         CancellationToken cancellationToken = default)
         => Entities.AnyAsync(predicate, cancellationToken);
+
+    /// <summary>
+    /// Сохраняет изменения и преобразует нарушение уникального индекса MySQL в конфликт приложения
+    /// </summary>
+    private async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is MySqlException { Number: 1062 })
+        {
+            throw new ConflictException("Ресурс с такими данными уже существует.", exception);
+        }
+    }
 }
