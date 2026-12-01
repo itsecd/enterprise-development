@@ -15,7 +15,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     private readonly List<(string Route, int Id)> _createdResources = [];
 
     /// <summary>
-    /// Клиент для обращения к API.
+    /// Клиент для обращения к API
     /// </summary>
     protected HttpClient Client => fixture.Client;
 
@@ -23,7 +23,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     /// <summary>
-    /// Удаляет созданные тестом ресурсы в порядке, обратном их созданию.
+    /// Удаляет созданные тестом ресурсы в порядке, обратном их созданию
     /// </summary>
     public async ValueTask DisposeAsync()
     {
@@ -38,7 +38,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Получает все сущности указанного типа и проверяет успешный статус ответа.
+    /// Получает все сущности указанного типа и проверяет успешный статус ответа
     /// </summary>
     protected async Task<IReadOnlyList<TDto>> GetAllAsync<TDto>(
         string route,
@@ -55,7 +55,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Получает сущность по идентификатору и проверяет успешный статус ответа.
+    /// Получает сущность по идентификатору и проверяет успешный статус ответа
     /// </summary>
     protected async Task<TDto> GetByIdAsync<TDto>(
         string route,
@@ -73,7 +73,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Создаёт сущность, проверяет ответ 201 и регистрирует её для последующего удаления.
+    /// Создаёт сущность, проверяет ответ 201 и регистрирует её для последующего удаления
     /// </summary>
     protected async Task<TDto> CreateAsync<TDto>(
         string route,
@@ -95,7 +95,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Отправляет POST-запрос с JSON-содержимым.
+    /// Отправляет POST-запрос с JSON-содержимым
     /// </summary>
     protected async Task<HttpResponseMessage> PostAsync(
         string route,
@@ -110,7 +110,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Отправляет PUT-запрос с JSON-содержимым.
+    /// Отправляет PUT-запрос с JSON-содержимым
     /// </summary>
     protected async Task<HttpResponseMessage> PutAsync(
         string route,
@@ -126,7 +126,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Отправляет DELETE-запрос и исключает успешно удалённый ресурс из очистки.
+    /// Отправляет DELETE-запрос и исключает успешно удалённый ресурс из очистки
     /// </summary>
     protected async Task<HttpResponseMessage> DeleteAsync(
         string route,
@@ -142,7 +142,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Проверяет HTTP-статус и соответствующее ему поле status в Problem Details.
+    /// Проверяет HTTP-статус и соответствующее ему поле status в Problem Details
     /// </summary>
     protected static async Task AssertProblemStatusAsync(
         HttpResponseMessage response,

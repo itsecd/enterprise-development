@@ -7,7 +7,7 @@ using Xunit;
 namespace FitnessClub.Integration.Tests.Infrastructure;
 
 /// <summary>
-/// Один раз запускает Aspire, временную базу MySQL, миграции и API для всех интеграционных тестов.
+/// Один раз запускает Aspire, временную базу MySQL, миграции и API для всех интеграционных тестов
 /// </summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
@@ -16,13 +16,13 @@ public sealed class ApiFixture : IAsyncLifetime
     private HttpClient? _client;
 
     /// <summary>
-    /// Клиент API, доступный после успешной инициализации фикстуры.
+    /// Клиент API, доступный после успешной инициализации фикстуры
     /// </summary>
     public HttpClient Client =>
         _client ?? throw new InvalidOperationException("Фикстура не инициализирована.");
 
     /// <summary>
-    /// Запускает приложение с изолированным хранилищем и ожидает готовности API.
+    /// Запускает приложение с изолированным хранилищем и ожидает готовности API
     /// </summary>
     public async ValueTask InitializeAsync()
     {
@@ -42,7 +42,7 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Освобождает HTTP-клиент и останавливает все ресурсы Aspire.
+    /// Освобождает HTTP-клиент и останавливает все ресурсы Aspire
     /// </summary>
     public async ValueTask DisposeAsync()
     {
