@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.33.0" />
+    <PackageReference Include="Grpc.Core.Api" Version="2.76.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.76.0" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Validation\ValidDateAttribute.cs;Validation\DateNotBeforeAttribute.cs" />
+    <Compile Include="Validation\ValidDateAttribute.cs" />
+    <Compile Include="Validation\DateNotBeforeAttribute.cs" />
+    <Protobuf Include="Grpc\client_generator.proto" />
+  </ItemGroup>
+</Project>
