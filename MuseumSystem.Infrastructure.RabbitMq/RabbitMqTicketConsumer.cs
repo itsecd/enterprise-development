@@ -147,7 +147,7 @@ public class RabbitMqTicketConsumer(
                         rejected.Ticket.ExcursionId, rejected.Ticket.VisitorId, rejected.Reason);
                 }
 
-                await base.Channel.BasicAckAsync(deliveryTag, multiple: false, cancellationToken);
+                await TryAckAsync(deliveryTag, cancellationToken);
             }
             catch (Exception ex)
             {
@@ -156,7 +156,59 @@ public class RabbitMqTicketConsumer(
                     "Ошибка обработки сообщения (routingKey={RoutingKey}); сообщение не возвращается в очередь",
                     routingKey);
 
-                await base.Channel.BasicNackAsync(deliveryTag, multiple: false, requeue: false, cancellationToken);
+                await TryNackAsync(deliveryTag, cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// Подтверждает обработку сообщения, если канал еще открыт
+        /// </summary>
+        /// <param name="deliveryTag">Идентификатор доставки</param>
+        /// <param name="cancellationToken">Токен отмены</param>
+        private async Task TryAckAsync(ulong deliveryTag, CancellationToken cancellationToken)
+        {
+            if (Channel is not { IsOpen: true })
+            {
+                logger.LogWarning(
+                    "Канал RabbitMQ закрыт, подтверждение сообщения {DeliveryTag} не отправлено",
+                    deliveryTag);
+                return;
+            }
+
+            try
+            {
+                await Channel.BasicAckAsync(deliveryTag, multiple: false, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Канал мог закрыться между проверкой и вызовом
+                logger.LogWarning(ex, "Не удалось подтвердить сообщение {DeliveryTag}", deliveryTag);
+            }
+        }
+
+        /// <summary>
+        /// Отклоняет сообщение без возврата в очередь, если канал еще открыт
+        /// </summary>
+        /// <param name="deliveryTag">Идентификатор доставки</param>
+        /// <param name="cancellationToken">Токен отмены</param>
+        private async Task TryNackAsync(ulong deliveryTag, CancellationToken cancellationToken)
+        {
+            if (Channel is not { IsOpen: true })
+            {
+                logger.LogWarning(
+                    "Канал RabbitMQ закрыт, отказ от сообщения {DeliveryTag} не отправлен",
+                    deliveryTag);
+                return;
+            }
+
+            try
+            {
+                await Channel.BasicNackAsync(deliveryTag, multiple: false, requeue: false, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Канал мог закрыться между проверкой и вызовом
+                logger.LogWarning(ex, "Не удалось отклонить сообщение {DeliveryTag}", deliveryTag);
             }
         }
     }
