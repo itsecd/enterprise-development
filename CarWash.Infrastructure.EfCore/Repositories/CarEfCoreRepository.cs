@@ -12,16 +12,23 @@ public class CarEfCoreRepository(CarWashDbContext context)
 {
     public async Task<Car> Create(Car entity)
     {
-        entity.Id = 0;
         context.Cars.Add(entity);
         await context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<bool> Delete(int entityId)
-        => await context.Cars
+    {
+        if (await context.Orders.AnyAsync(order => order.CarId == entityId))
+        {
+            throw new InvalidOperationException(
+                $"Автомобиль с Id {entityId} нельзя удалить, пока для него есть заказы");
+        }
+
+        return await context.Cars
             .Where(car => car.Id == entityId)
             .ExecuteDeleteAsync() > 0;
+    }
 
     public async Task<Car?> Read(int entityId)
         => await context.Cars

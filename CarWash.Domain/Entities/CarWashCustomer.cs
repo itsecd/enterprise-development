@@ -34,9 +34,4 @@ public class CarWashCustomer
     /// Автомобили клиента
     /// </summary>
     public List<Car> Cars { get; set; } = [];
-
-    /// <summary>
-    /// Заказы клиента
-    /// </summary>
-    public List<Order> Orders { get; set; } = [];
 }

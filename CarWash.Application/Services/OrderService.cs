@@ -24,14 +24,8 @@ public class OrderService(
             ?? throw new KeyNotFoundException(
                 $"Процедура с Id {dto.ProcedureId} не найдена");
 
-        var newId = (await orderRepository.ReadAll())
-            .Select(order => order.Id)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
-
         var order = new Order
         {
-            Id = newId,
             CarId = car.Id,
             Car = car,
             ProcedureId = procedure.Id,
@@ -40,12 +34,7 @@ public class OrderService(
             WashBoxNumber = dto.WashBoxNumber
         };
 
-        await orderRepository.Create(order);
-
-        car.Orders.Add(order);
-        procedure.Orders.Add(order);
-
-        return MapToDto(order);
+        return MapToDto(await orderRepository.Create(order));
     }
 
     public async Task<OrderDto?> Get(int dtoId)
@@ -64,14 +53,8 @@ public class OrderService(
             .ToList();
     }
 
-    public async Task<OrderDto> Update(
-        OrderCreateUpdateDto dto,
-        int dtoId)
+    public async Task<OrderDto> Update(OrderCreateUpdateDto dto, int dtoId)
     {
-        var order = await orderRepository.Read(dtoId)
-            ?? throw new KeyNotFoundException(
-                $"Заказ с Id {dtoId} не найден");
-
         var car = await carRepository.Read(dto.CarId)
             ?? throw new KeyNotFoundException(
                 $"Автомобиль с Id {dto.CarId} не найден");
@@ -80,42 +63,22 @@ public class OrderService(
             ?? throw new KeyNotFoundException(
                 $"Процедура с Id {dto.ProcedureId} не найдена");
 
-        if (order.CarId != car.Id)
+        var order = new Order
         {
-            order.Car?.Orders.Remove(order);
-            car.Orders.Add(order);
-        }
-
-        if (order.ProcedureId != procedure.Id)
-        {
-            order.Procedure?.Orders.Remove(order);
-            procedure.Orders.Add(order);
-        }
-
-        order.CarId = car.Id;
-        order.Car = car;
-        order.ProcedureId = procedure.Id;
-        order.Procedure = procedure;
-        order.StartTime = dto.StartTime;
-        order.WashBoxNumber = dto.WashBoxNumber;
+            Id = dtoId,
+            CarId = car.Id,
+            Car = car,
+            ProcedureId = procedure.Id,
+            Procedure = procedure,
+            StartTime = dto.StartTime,
+            WashBoxNumber = dto.WashBoxNumber
+        };
 
         var updatedOrder = await orderRepository.Update(order);
-
         return MapToDto(updatedOrder);
     }
 
-    public async Task<bool> Delete(int dtoId)
-    {
-        var order = await orderRepository.Read(dtoId);
-
-        if (order is null)
-            return false;
-
-        order.Car?.Orders.Remove(order);
-        order.Procedure?.Orders.Remove(order);
-
-        return await orderRepository.Delete(dtoId);
-    }
+    public Task<bool> Delete(int dtoId) => orderRepository.Delete(dtoId);
 
     private static OrderDto MapToDto(Order order)
     {

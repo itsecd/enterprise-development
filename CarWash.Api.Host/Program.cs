@@ -45,6 +45,7 @@ builder.Services.AddScoped<
     OrderService>();
 
 // Аналитическая служба
+builder.Services.AddScoped<IAnalyticsRepository, AnalyticsEfCoreRepository>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 // Контроллеры и Swagger

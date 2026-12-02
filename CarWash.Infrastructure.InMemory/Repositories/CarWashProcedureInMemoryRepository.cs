@@ -12,6 +12,7 @@ public class CarWashProcedureInMemoryRepository(CarWashData data)
 {
     public Task<CarWashProcedure> Create(CarWashProcedure entity)
     {
+        entity.Id = data.Procedures.Count == 0 ? 1 : data.Procedures.Max(procedure => procedure.Id) + 1;
         data.Procedures.Add(entity);
         return Task.FromResult(entity);
     }
@@ -45,6 +46,12 @@ public class CarWashProcedureInMemoryRepository(CarWashData data)
 
     public async Task<bool> Delete(int entityId)
     {
+        if (data.Orders.Any(order => order.ProcedureId == entityId))
+        {
+            throw new InvalidOperationException(
+                $"Процедуру с Id {entityId} нельзя удалить, пока она используется в заказах");
+        }
+
         var procedure = await Read(entityId);
 
         return procedure is not null && data.Procedures.Remove(procedure);

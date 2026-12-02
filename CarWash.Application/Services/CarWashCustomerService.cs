@@ -12,26 +12,17 @@ public class CarWashCustomerService(
     IRepository<CarWashCustomer, int> customerRepository)
     : ICarWashCustomerService
 {
-    public async Task<CarWashCustomerDto> Create(
-        CarWashCustomerCreateUpdateDto dto)
+    public async Task<CarWashCustomerDto> Create(CarWashCustomerCreateUpdateDto dto)
     {
-        var newId = (await customerRepository.ReadAll())
-            .Select(customer => customer.Id)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
-
         var customer = new CarWashCustomer
         {
-            Id = newId,
             LastName = dto.LastName,
             FirstName = dto.FirstName,
             Patronymic = dto.Patronymic,
             Phone = dto.Phone
         };
 
-        await customerRepository.Create(customer);
-
-        return MapToDto(customer);
+        return MapToDto(await customerRepository.Create(customer));
     }
 
     public async Task<CarWashCustomerDto?> Get(int dtoId)

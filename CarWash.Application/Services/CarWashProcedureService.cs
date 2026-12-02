@@ -12,26 +12,17 @@ public class CarWashProcedureService(
     IRepository<CarWashProcedure, int> procedureRepository)
     : IApplicationService<CarWashProcedureDto, CarWashProcedureCreateUpdateDto, int>
 {
-    public async Task<CarWashProcedureDto> Create(
-        CarWashProcedureCreateUpdateDto dto)
+    public async Task<CarWashProcedureDto> Create(CarWashProcedureCreateUpdateDto dto)
     {
-        var newId = (await procedureRepository.ReadAll())
-            .Select(procedure => procedure.Id)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
-
         var procedure = new CarWashProcedure
         {
-            Id = newId,
             Name = dto.Name,
             CarCategory = dto.CarCategory,
             Price = dto.Price,
             Duration = dto.Duration
         };
 
-        await procedureRepository.Create(procedure);
-
-        return MapToDto(procedure);
+        return MapToDto(await procedureRepository.Create(procedure));
     }
 
     public async Task<CarWashProcedureDto?> Get(int dtoId)
@@ -51,25 +42,18 @@ public class CarWashProcedureService(
     }
 
     public async Task<CarWashProcedureDto> Update(
-        CarWashProcedureCreateUpdateDto dto,
-        int dtoId)
+    CarWashProcedureCreateUpdateDto dto, int dtoId)
     {
-        var oldProcedure = await procedureRepository.Read(dtoId)
-            ?? throw new KeyNotFoundException(
-                $"Процедура с Id {dtoId} не найдена");
-
         var procedure = new CarWashProcedure
         {
             Id = dtoId,
             Name = dto.Name,
             CarCategory = dto.CarCategory,
             Price = dto.Price,
-            Duration = dto.Duration,
-            Orders = oldProcedure.Orders
+            Duration = dto.Duration
         };
 
         var updatedProcedure = await procedureRepository.Update(procedure);
-
         return MapToDto(updatedProcedure);
     }
 

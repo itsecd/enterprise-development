@@ -1,5 +1,4 @@
-﻿
-using CarWash.Domain.Data;
+﻿using CarWash.Domain.Data;
 using CarWash.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,12 +34,10 @@ public class CarWashDbContext(DbContextOptions<CarWashDbContext> options)
     /// <inheritdoc/>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        var seed = new DataSeeder();
+        var seed = new CarWashData();
 
         modelBuilder.Entity<CarWashCustomer>(entity =>
         {
-            entity.Ignore(customer => customer.Orders);
-
             entity.HasMany(customer => customer.Cars)
                 .WithOne(car => car.Customer)
                 .HasForeignKey(car => car.CustomerId)

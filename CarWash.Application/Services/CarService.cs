@@ -19,14 +19,8 @@ public class CarService(
             ?? throw new KeyNotFoundException(
                 $"Клиент с Id {dto.CustomerId} не найден");
 
-        var newId = (await carRepository.ReadAll())
-            .Select(car => car.Id)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
-
         var car = new Car
         {
-            Id = newId,
             CarCategory = dto.CarCategory,
             LicensePlate = dto.LicensePlate,
             Brand = dto.Brand,
@@ -34,11 +28,7 @@ public class CarService(
             Customer = customer
         };
 
-        await carRepository.Create(car);
-
-        customer.Cars.Add(car);
-
-        return MapToDto(car);
+        return MapToDto(await carRepository.Create(car));
     }
 
     public async Task<CarDto?> Get(int dtoId)
@@ -57,46 +47,27 @@ public class CarService(
             .ToList();
     }
 
-    public async Task<CarDto> Update(
-        CarCreateUpdateDto dto,
-        int dtoId)
+    public async Task<CarDto> Update(CarCreateUpdateDto dto, int dtoId)
     {
-        var car = await carRepository.Read(dtoId)
-            ?? throw new KeyNotFoundException(
-                $"Автомобиль с Id {dtoId} не найден");
-
         var customer = await customerRepository.Read(dto.CustomerId)
             ?? throw new KeyNotFoundException(
                 $"Клиент с Id {dto.CustomerId} не найден");
 
-        if (car.CustomerId != customer.Id)
+        var car = new Car
         {
-            car.Customer?.Cars.Remove(car);
-            customer.Cars.Add(car);
-        }
-
-        car.CarCategory = dto.CarCategory;
-        car.LicensePlate = dto.LicensePlate;
-        car.Brand = dto.Brand;
-        car.CustomerId = customer.Id;
-        car.Customer = customer;
+            Id = dtoId,
+            CarCategory = dto.CarCategory,
+            LicensePlate = dto.LicensePlate,
+            Brand = dto.Brand,
+            CustomerId = customer.Id,
+            Customer = customer
+        };
 
         var updatedCar = await carRepository.Update(car);
-
         return MapToDto(updatedCar);
     }
 
-    public async Task<bool> Delete(int dtoId)
-    {
-        var car = await carRepository.Read(dtoId);
-
-        if (car is null)
-            return false;
-
-        car.Customer?.Cars.Remove(car);
-
-        return await carRepository.Delete(dtoId);
-    }
+    public Task<bool> Delete(int dtoId) => carRepository.Delete(dtoId);
 
     private static CarDto MapToDto(Car car)
     {

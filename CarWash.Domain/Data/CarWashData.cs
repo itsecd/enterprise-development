@@ -275,10 +275,6 @@ public class CarWashData
             customer.Cars = Cars
                 .Where(car => car.CustomerId == customer.Id)
                 .ToList();
-
-            customer.Orders = Orders
-                .Where(order => order.Car.CustomerId == customer.Id)
-                .ToList();
         }
 
         foreach (var car in Cars)

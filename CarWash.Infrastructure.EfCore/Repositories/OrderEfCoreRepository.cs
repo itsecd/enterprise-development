@@ -12,7 +12,6 @@ public class OrderEfCoreRepository(CarWashDbContext context)
 {
     public async Task<Order> Create(Order entity)
     {
-        entity.Id = 0;
         context.Orders.Add(entity);
         await context.SaveChangesAsync();
         return entity;

@@ -12,7 +12,10 @@ public class CarInMemoryRepository(CarWashData data)
 {
     public Task<Car> Create(Car entity)
     {
+        entity.Id = data.Cars.Count == 0 ? 1 : data.Cars.Max(car => car.Id) + 1;
         data.Cars.Add(entity);
+        entity.Customer.Cars.Add(entity);
+
         return Task.FromResult(entity);
     }
 
@@ -34,6 +37,12 @@ public class CarInMemoryRepository(CarWashData data)
             ?? throw new KeyNotFoundException(
                 $"Автомобиль с идентификатором {entity.Id} не найден");
 
+        if (existingCar.CustomerId != entity.CustomerId)
+        {
+            existingCar.Customer.Cars.Remove(existingCar);
+            entity.Customer.Cars.Add(existingCar);
+        }
+
         existingCar.CarCategory = entity.CarCategory;
         existingCar.LicensePlate = entity.LicensePlate;
         existingCar.Brand = entity.Brand;
@@ -45,8 +54,18 @@ public class CarInMemoryRepository(CarWashData data)
 
     public async Task<bool> Delete(int entityId)
     {
+        if (data.Orders.Any(order => order.CarId == entityId))
+        {
+            throw new InvalidOperationException(
+                $"Автомобиль с Id {entityId} нельзя удалить, пока для него есть заказы");
+        }
+
         var car = await Read(entityId);
 
-        return car is not null && data.Cars.Remove(car);
+        if (car is null || !data.Cars.Remove(car))
+            return false;
+
+        car.Customer.Cars.Remove(car);
+        return true;
     }
 }

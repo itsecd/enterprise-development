@@ -12,16 +12,23 @@ public class CarWashCustomerEfCoreRepository(CarWashDbContext context)
 {
     public async Task<CarWashCustomer> Create(CarWashCustomer entity)
     {
-        entity.Id = 0;
         context.CarWashCustomers.Add(entity);
         await context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<bool> Delete(int entityId)
-        => await context.CarWashCustomers
+    {
+        if (await context.Cars.AnyAsync(car => car.CustomerId == entityId))
+        {
+            throw new InvalidOperationException(
+                $"Клиента с Id {entityId} нельзя удалить, пока за ним закреплены автомобили");
+        }
+
+        return await context.CarWashCustomers
             .Where(customer => customer.Id == entityId)
             .ExecuteDeleteAsync() > 0;
+    }
 
     public async Task<CarWashCustomer?> Read(int entityId)
         => await context.CarWashCustomers

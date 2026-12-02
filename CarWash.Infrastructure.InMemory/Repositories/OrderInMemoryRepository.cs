@@ -12,7 +12,11 @@ public class OrderInMemoryRepository(CarWashData data)
 {
     public Task<Order> Create(Order entity)
     {
+        entity.Id = data.Orders.Count == 0 ? 1 : data.Orders.Max(order => order.Id) + 1;
         data.Orders.Add(entity);
+        entity.Car.Orders.Add(entity);
+        entity.Procedure.Orders.Add(entity);
+
         return Task.FromResult(entity);
     }
 
@@ -35,6 +39,18 @@ public class OrderInMemoryRepository(CarWashData data)
             ?? throw new KeyNotFoundException(
                 $"Заказ с идентификатором {entity.Id} не найден");
 
+        if (existingOrder.CarId != entity.CarId)
+        {
+            existingOrder.Car.Orders.Remove(existingOrder);
+            entity.Car.Orders.Add(existingOrder);
+        }
+
+        if (existingOrder.ProcedureId != entity.ProcedureId)
+        {
+            existingOrder.Procedure.Orders.Remove(existingOrder);
+            entity.Procedure.Orders.Add(existingOrder);
+        }
+
         existingOrder.CarId = entity.CarId;
         existingOrder.Car = entity.Car;
         existingOrder.ProcedureId = entity.ProcedureId;
@@ -49,6 +65,12 @@ public class OrderInMemoryRepository(CarWashData data)
     {
         var order = await Read(entityId);
 
-        return order is not null && data.Orders.Remove(order);
+        if (order is null || !data.Orders.Remove(order))
+            return false;
+
+        order.Car.Orders.Remove(order);
+        order.Procedure.Orders.Remove(order);
+
+        return true;
     }
 }

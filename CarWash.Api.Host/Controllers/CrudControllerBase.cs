@@ -1,6 +1,5 @@
 ﻿using CarWash.Application.Contracts;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 
 namespace CarWash.Api.Host.Controllers;
 
@@ -23,7 +22,7 @@ public abstract class CrudControllerBase<TDto, TCreateUpdateDto, TKey>(
     [HttpPost]
     [ProducesResponseType(201)]
     [ProducesResponseType(400)]
-    [ProducesResponseType(404)]
+    [ProducesResponseType(422)]
     [ProducesResponseType(500)]
     public async Task<ActionResult<TDto>> Create(TCreateUpdateDto newDto)
     {
@@ -48,7 +47,7 @@ public abstract class CrudControllerBase<TDto, TCreateUpdateDto, TKey>(
                 "Не удалось создать запись: {Message}",
                 ex.Message);
 
-            return NotFound(ex.Message);
+            return UnprocessableEntity(ex.Message);
         }
         catch (Exception ex)
         {
@@ -92,7 +91,7 @@ public abstract class CrudControllerBase<TDto, TCreateUpdateDto, TKey>(
                 "Запись с идентификатором {id} не найдена при выполнении метода {method} контроллера {controller}",
                 id, nameof(Edit), GetType().Name);
 
-            return NotFound($"Запись с идентификатором {id} не найдена"); ;
+            return NotFound($"Запись с идентификатором {id} не найдена");
         }
         catch (Exception ex)
         {
@@ -109,9 +108,7 @@ public abstract class CrudControllerBase<TDto, TCreateUpdateDto, TKey>(
     /// Удаление данных
     /// </summary>
     [HttpDelete("{id}")]
-    [ProducesResponseType(200)]
-    [ProducesResponseType(404)]
-    [ProducesResponseType(409)]
+    [ProducesResponseType(204)]
     [ProducesResponseType(500)]
     public async Task<IActionResult> Delete(TKey id)
     {
@@ -123,24 +120,11 @@ public abstract class CrudControllerBase<TDto, TCreateUpdateDto, TKey>(
         {
             var isDeleted = await appService.Delete(id);
 
-            if (!isDeleted)
-                return NotFound($"Запись с идентификатором {id} не найдена");
-
             logger.LogInformation(
-                "Метод {method} контроллера {controller} успешно выполнен",
-                nameof(Delete), GetType().Name);
+                "Метод {method} контроллера {controller} вернул {result}",
+                nameof(Delete), GetType().Name, isDeleted);
 
-            return Ok();
-        }
-        catch (SqlException ex) when (ex.Number == 547)
-        {
-            logger.LogWarning(
-                ex,
-                "Невозможно удалить запись с идентификатором {id}: она используется другими записями",
-                id);
-
-            return Conflict(
-                $"Невозможно удалить запись с идентификатором {id}, поскольку на неё ссылаются другие записи");
+            return NoContent();
         }
         catch (Exception ex)
         {
