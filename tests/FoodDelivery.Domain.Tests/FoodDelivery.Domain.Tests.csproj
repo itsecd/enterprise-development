@@ -15,5 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FoodDelivery.Domain\FoodDelivery.Domain.csproj" />
+    <ProjectReference Include="..\..\src\FoodDelivery.Application\FoodDelivery.Application.csproj" />
+    <ProjectReference Include="..\..\src\FoodDelivery.Infrastructure\FoodDelivery.Infrastructure.csproj" />
   </ItemGroup>
 </Project>
