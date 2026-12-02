@@ -1,6 +1,13 @@
-@MuseumSystem.Generator_HostAddress = http://localhost:5185
+@GeneratorHost = http://localhost:5185
 
-GET {{MuseumSystem.Generator_HostAddress}}/weatherforecast/
+### Сгенерировать и отправить пачку билетов (5 из 20 по умолчанию)
+GET {{GeneratorHost}}/api/generator?batchSize=5&payloadLimit=20&waitTime=2
 Accept: application/json
 
-###
+### Одна большая пачка за раз
+GET {{GeneratorHost}}/api/generator?batchSize=20&payloadLimit=20&waitTime=0
+Accept: application/json
+
+### Проверка валидации параметров (ожидается 400)
+GET {{GeneratorHost}}/api/generator?batchSize=0&payloadLimit=10&waitTime=0
+Accept: application/json
