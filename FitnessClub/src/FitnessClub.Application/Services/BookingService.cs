@@ -63,7 +63,9 @@ public class BookingService(
     /// <summary>
     /// Обновить бронирование с проверкой доступности
     /// </summary>
-    public async Task<BookingDto> UpdateAsync(int id, BookingEditDto editDto, CancellationToken cancellationToken = default)
+    public async Task<BookingDto> UpdateAsync(
+        int id, BookingEditDto editDto, 
+        CancellationToken cancellationToken = default)
     {
         var existingBooking = await bookingRepository.GetByIdAsync(id, cancellationToken);
         if (existingBooking is null)
@@ -73,7 +75,10 @@ public class BookingService(
         }
         var (client, trainer, hall) = await GetBookingReferencesAsync(editDto, cancellationToken);
         var candidateBooking = editDto.ToEntity(client, trainer, hall);
-        await scheduleValidator.EnsureAvailableAsync(candidateBooking, excludingBookingId: id, cancellationToken: cancellationToken);
+        await scheduleValidator.EnsureAvailableAsync(
+            candidateBooking, 
+            excludingBookingId: id, 
+            cancellationToken: cancellationToken);
         existingBooking.UpdateEntity(editDto, client, trainer, hall);
         await bookingRepository.UpdateAsync(existingBooking, cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
@@ -88,8 +93,10 @@ public class BookingService(
     {
         var deleted = await bookingRepository.DeleteAsync(id, cancellationToken);
         if (deleted)
+        {
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Удалено бронирование {BookingId}", id);
+        }
         else
             logger.LogWarning("Бронирование {BookingId} не найдено для удаления", id);
         return deleted;
