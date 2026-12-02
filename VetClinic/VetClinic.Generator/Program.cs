@@ -3,12 +3,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using VetClinic.Generator;
+using VetClinic.ServiceDefaults;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
     Args = args,
     ContentRootPath = AppContext.BaseDirectory
 });
+
+builder.AddServiceDefaults();
 
 var bootstrapServers = builder.Configuration.GetConnectionString("kafka")
     ?? throw new InvalidOperationException("Не задан адрес подключения к Kafka");

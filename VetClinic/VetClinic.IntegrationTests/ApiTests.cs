@@ -391,7 +391,7 @@ public class ApiTests(ClinicApplicationFixture fixture)
     }
 
     /// <summary>
-    /// После перезапуска генератор продолжает расписание с нового слота
+    /// Генератор продолжает расписание после перезапуска при наличии некорректной записи в топике
     /// </summary>
     [Fact]
     public async Task GenerateAppointments_AfterRestart_ContinuesSchedule()
@@ -408,13 +408,26 @@ public class ApiTests(ClinicApplicationFixture fixture)
         Assert.Equal(3, vet.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
 
         await _fixture.SetGeneratorRunningAsync(start: false, cancellationToken);
+        var kafkaAddress = await _fixture.GetKafkaAddressAsync(cancellationToken);
+        var partition = new TopicPartition(AppointmentContract.Topic, new Partition(0));
+        using var producer = new ProducerBuilder<string, string>(new ProducerConfig
+        {
+            BootstrapServers = kafkaAddress,
+            AllowAutoCreateTopics = false,
+            MessageTimeoutMs = 30000
+        }).Build();
+        await producer.ProduceAsync(partition, new Message<string, string>
+        {
+            Key = Guid.NewGuid().ToString(),
+            Value = "{"
+        }, cancellationToken);
+
         using var reader = new ConsumerBuilder<string, string>(new ConsumerConfig
         {
-            BootstrapServers = await _fixture.GetKafkaAddressAsync(cancellationToken),
+            BootstrapServers = kafkaAddress,
             GroupId = "vetclinic-schedule-test",
             EnableAutoCommit = false
         }).Build();
-        var partition = new TopicPartition(AppointmentContract.Topic, new Partition(0));
         var beforeRestart = reader.QueryWatermarkOffsets(partition, TimeSpan.FromSeconds(5)).High;
         reader.Assign(new TopicPartitionOffset(partition, Offset.Beginning));
         await _fixture.SetGeneratorRunningAsync(start: true, cancellationToken);
@@ -424,7 +437,17 @@ public class ApiTests(ClinicApplicationFixture fixture)
         while (true)
         {
             var message = reader.Consume(cancellationToken);
-            var contract = JsonSerializer.Deserialize<AppointmentContract>(message.Message.Value, JsonSerializerOptions.Web);
+            AppointmentContract? contract;
+            try
+            {
+                contract = JsonSerializer.Deserialize<AppointmentContract>(
+                    message.Message.Value ?? string.Empty, JsonSerializerOptions.Web);
+            }
+            catch (JsonException) when (message.Offset < beforeRestart)
+            {
+                continue;
+            }
+
             if (contract is null || !IsGeneratorRoom(contract.RoomNumber))
             {
                 continue;

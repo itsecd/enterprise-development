@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VetClinic.Contracts\VetClinic.Contracts.csproj" />
+    <ProjectReference Include="..\VetClinic.ServiceDefaults\VetClinic.ServiceDefaults.csproj" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
