@@ -22,13 +22,14 @@ public class HallAvailabilityEndpointTests(ApiFixture fixture)
     public async Task Get_ShouldRespectBookingBoundaries(string dateTime, bool expectedAvailable)
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         // Act
         using var response = await fixture.Client.GetAsync(
             $"/api/analytics/halls/{TestData.CrossFitHallId}/availability?dateTime={dateTime}",
-            TestContext.Current.CancellationToken);
+            cancellationToken);
         var isAvailable = await response.Content.ReadFromJsonAsync<bool>(
             TestJson.Options,
-            TestContext.Current.CancellationToken);
+            cancellationToken);
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(expectedAvailable, isAvailable);

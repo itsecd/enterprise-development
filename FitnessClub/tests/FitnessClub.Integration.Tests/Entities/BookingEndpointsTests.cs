@@ -171,6 +171,39 @@ public class BookingEndpointsTests(ApiFixture fixture) : ApiTestBase(fixture)
         await AssertProblemStatusAsync(response, HttpStatusCode.BadRequest, cancellationToken);
     }
 
+    /// <summary>
+    /// Пересекающееся бронирование в занятом зале возвращает 409
+    /// </summary>
+    [Fact]
+    public async Task Create_WhenHallIsStillOccupied_ShouldReturnConflict()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clients = await GetAllAsync<ClientDto>("clients", cancellationToken);
+        var trainers = await GetAllAsync<TrainerDto>("trainers", cancellationToken);
+        var halls = await GetAllAsync<HallDto>("halls", cancellationToken);
+        var original = new BookingEditDto
+        {
+            ClientId = clients[0].Id,
+            TrainerId = trainers[0].Id,
+            HallId = halls[0].Id,
+            DateTime = _bookingStart.AddMinutes(45),
+            IsTrial = false,
+            Duration = TimeSpan.FromMinutes(30)
+        };
+        var overlapping = original with
+        {
+            ClientId = clients[1].Id,
+            TrainerId = trainers[1].Id,
+            DateTime = original.DateTime.AddMinutes(15)
+        };
+        await CreateAsync<BookingDto>("bookings", original, cancellationToken);
+        // Act
+        using var response = await PostAsync("bookings", overlapping, cancellationToken);
+        // Assert
+        await AssertProblemStatusAsync(response, HttpStatusCode.Conflict, cancellationToken);
+    }
+
     private async Task<BookingEditDto> CreateBookingPayloadAsync(CancellationToken cancellationToken)
     {
         var clients = await GetAllAsync<ClientDto>("clients", cancellationToken);

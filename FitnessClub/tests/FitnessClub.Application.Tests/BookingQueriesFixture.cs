@@ -11,9 +11,14 @@ namespace FitnessClub.Application.Tests;
 public sealed class BookingQueriesFixture : IAsyncLifetime
 {
     private IAnalyticsService? _analyticsService;
+    private IBookingScheduleQueries? _bookingScheduleQueries;
     private ServiceProvider? _serviceProvider;
     private AsyncServiceScope? _scope;
     public SeedData SeedData { get; } = new();
+    public IBookingScheduleQueries BookingScheduleQueries =>
+        _bookingScheduleQueries
+        ?? throw new InvalidOperationException("Фикстура не инициализирована.");
+
     public IAnalyticsService AnalyticsService => 
         _analyticsService 
         ?? throw new InvalidOperationException("Фикстура не инициализирована.");
@@ -30,6 +35,7 @@ public sealed class BookingQueriesFixture : IAsyncLifetime
         var seeder = scopedServices.GetRequiredService<DataSeeder>();
         await seeder.DataSeedingAsync(SeedData);
         _analyticsService = scopedServices.GetRequiredService<IAnalyticsService>();
+        _bookingScheduleQueries = scopedServices.GetRequiredService<IBookingScheduleQueries>();
     }
 
     public async ValueTask DisposeAsync()

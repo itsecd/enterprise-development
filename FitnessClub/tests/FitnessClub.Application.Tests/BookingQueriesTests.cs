@@ -1,3 +1,6 @@
+using FitnessClub.Contracts.Dtos.Edit;
+using FitnessClub.Shared.Enums;
+
 namespace FitnessClub.Application.Tests;
 /// <summary>
 /// Класс тестов для запросов бронирования
@@ -8,6 +11,32 @@ public class BookingQueriesTests(BookingQueriesFixture fixture) : IClassFixture<
     /// Зафиксированный момент времени
     /// </summary>
     private readonly DateTime _checkTime = new(2026, 9, 15, 10, 30, 0);
+    /// <summary>
+    /// Сначала приоритет на зал, потом на тренера, ну и для обновления брони исключаем ее и ждем чуда
+    /// </summary>
+    [Fact]
+    public async Task FindConflict_ShouldPrioritizeHallAndRespectExcludedBooking()
+    {
+        // Arrange
+        var booking = fixture.SeedData.Bookings[0];
+        var candidate = new BookingEditDto
+        {
+            HallId = booking.Hall.Id,
+            TrainerId = booking.Trainer.Id,
+            ClientId = booking.Client.Id,
+            DateTime = booking.DateTime,
+            Duration = booking.Duration,
+            IsTrial = booking.IsTrial
+        };
+        var queries = fixture.BookingScheduleQueries;
+        var cancellationToken = TestContext.Current.CancellationToken;
+        // Act
+        var result = await queries.FindConflictAsync(candidate, null, cancellationToken);
+        // Assert
+        Assert.Equal(BookingConflict.Hall, result);
+        Assert.Null(await queries.FindConflictAsync(candidate, booking.Id, cancellationToken));
+    }
+
     /// <summary>
     /// Вывести информацию о всех тренерах, стаж работы которых не менее 5 лет
     /// </summary>
