@@ -22,7 +22,7 @@ public class RestaurantsController(
     {
         logger.LogInformation("Запрошен список ресторанов");
 
-        var restaurants = await service.GetAllAsync();
+        var restaurants = await service.GetAllAsync(HttpContext.RequestAborted);
 
         return Ok(restaurants);
     }
@@ -37,7 +37,7 @@ public class RestaurantsController(
     {
         logger.LogInformation("Запрошен ресторан с ID {RestaurantId}", id);
 
-        var restaurant = await service.GetByIdAsync(id);
+        var restaurant = await service.GetByIdAsync(id, HttpContext.RequestAborted);
 
         if (restaurant is null)
         {
@@ -58,7 +58,7 @@ public class RestaurantsController(
     [HttpPost]
     public async Task<ActionResult<RestaurantDto>> Create(CreateRestaurantDto dto)
     {
-        var restaurant = await service.CreateAsync(dto);
+        var restaurant = await service.CreateAsync(dto, HttpContext.RequestAborted);
 
         logger.LogInformation(
             "Создан ресторан с ID {RestaurantId}", restaurant.Id);
@@ -78,7 +78,7 @@ public class RestaurantsController(
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateRestaurantDto dto)
     {
-        if (!await service.UpdateAsync(id, dto))
+        if (!await service.UpdateAsync(id, dto, HttpContext.RequestAborted))
         {
             logger.LogWarning(
                 "Ресторан с ID {RestaurantId} не найден", id);
@@ -100,9 +100,9 @@ public class RestaurantsController(
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        if (!await service.DeleteAsync(id))
+        if (!await service.DeleteAsync(id, HttpContext.RequestAborted))
         {
-            var restaurant = await service.GetByIdAsync(id);
+            var restaurant = await service.GetByIdAsync(id, HttpContext.RequestAborted);
 
             if (restaurant is null)
             {

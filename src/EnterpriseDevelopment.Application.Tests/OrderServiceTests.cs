@@ -34,34 +34,34 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка заказов
     /// </summary>
     [Fact]
-    public void GetAll_ReturnsOrders()
+    public async Task GetAll_ReturnsOrders()
     {
-        Assert.NotEmpty(_service.GetAll());
+        Assert.NotEmpty(await _service.GetAllAsync());
     }
 
     /// <summary>
     /// Проверяет получение существующего заказа
     /// </summary>
     [Fact]
-    public void GetById_ExistingOrder_ReturnsOrder()
+    public async Task GetById_ExistingOrder_ReturnsOrder()
     {
-        Assert.NotNull(_service.GetById(1));
+        Assert.NotNull(await _service.GetByIdAsync(1));
     }
 
     /// <summary>
     /// Проверяет получение null для несуществующего заказа
     /// </summary>
     [Fact]
-    public void GetById_UnknownOrder_ReturnsNull()
+    public async Task GetById_UnknownOrder_ReturnsNull()
     {
-        Assert.Null(_service.GetById(999));
+        Assert.Null(await _service.GetByIdAsync(999));
     }
 
     /// <summary>
     /// Проверяет создание заказа с корректными данными
     /// </summary>
     [Fact]
-    public void Create_ValidOrder_AddsOrder()
+    public async Task Create_ValidOrder_AddsOrder()
     {
         var createdAt = new DateTimeOffset(
             2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
@@ -71,11 +71,11 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
         var dishId = _data.Dishes
             .First(d => d.RestaurantId == 1).Id;
 
-        var created = _service.Create(new CreateOrderDto(
+        var created = await _service.CreateAsync(new CreateOrderDto(
             1, 1, new List<int> { dishId }, createdAt, deliveredAt));
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(_service.GetById(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id));
         Assert.Single(created.DishIds);
         Assert.Equal(TimeSpan.FromMinutes(35), created.DeliveryTime);
     }
@@ -84,7 +84,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет изменение времени доставки существующего заказа
     /// </summary>
     [Fact]
-    public void Update_ExistingOrder_ChangesDeliveryTime()
+    public async Task Update_ExistingOrder_ChangesDeliveryTime()
     {
         var createdAt = new DateTimeOffset(
             2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
@@ -94,32 +94,32 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
         var dishId = _data.Dishes
             .First(d => d.RestaurantId == 1).Id;
 
-        var result = _service.Update(1, new UpdateOrderDto(
+        var result = await _service.UpdateAsync(1, new UpdateOrderDto(
             1, 1, new List<int> { dishId }, createdAt, deliveredAt));
 
         Assert.True(result);
         Assert.Equal(
             TimeSpan.FromMinutes(45),
-            _service.GetById(1)?.DeliveryTime);
+            (await _service.GetByIdAsync(1))?.DeliveryTime);
     }
 
     /// <summary>
     /// Проверяет удаление существующего заказа
     /// </summary>
     [Fact]
-    public void Delete_ExistingOrder_RemovesOrder()
+    public async Task Delete_ExistingOrder_RemovesOrder()
     {
-        Assert.True(_service.Delete(1));
-        Assert.Null(_service.GetById(1));
+        Assert.True(await _service.DeleteAsync(1));
+        Assert.Null(await _service.GetByIdAsync(1));
     }
 
     /// <summary>
     /// Проверяет результат удаления несуществующего заказа
     /// </summary>
     [Fact]
-    public void Delete_UnknownOrder_ReturnsFalse()
+    public async Task Delete_UnknownOrder_ReturnsFalse()
     {
-        Assert.False(_service.Delete(999));
+        Assert.False(await _service.DeleteAsync(999));
     }
 
     /// <summary>
@@ -127,7 +127,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// с несуществующим клиентом
     /// </summary>
     [Fact]
-    public void Create_UnknownClient_ThrowsKeyNotFoundException()
+    public async Task Create_UnknownClient_ThrowsKeyNotFoundException()
     {
         var createdAt = new DateTimeOffset(
             2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
@@ -135,8 +135,8 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
         var dishId = _data.Dishes
             .First(d => d.RestaurantId == 1).Id;
 
-        Assert.Throws<KeyNotFoundException>(() =>
-            _service.Create(new CreateOrderDto(
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _service.CreateAsync(new CreateOrderDto(
                 999, 1, new List<int> { dishId },
                 createdAt, createdAt.AddMinutes(30))));
     }

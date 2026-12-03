@@ -27,9 +27,9 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение пяти ресторанов с сортировкой по количеству заказов
     /// </summary>
     [Fact]
-    public void GetTopRestaurants_ReturnsFiveRestaurantsInDescendingOrder()
+    public async Task GetTopRestaurants_ReturnsFiveRestaurantsInDescendingOrder()
     {
-        var result = _service.GetTopRestaurants().ToList();
+        var result = await _service.GetTopRestaurantsAsync();
 
         Assert.Equal(5, result.Count);
 
@@ -45,9 +45,9 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение всех заказов с минимальным временем доставки
     /// </summary>
     [Fact]
-    public void GetFastestOrders_ReturnsAllOrdersWithMinimumDeliveryTime()
+    public async Task GetFastestOrders_ReturnsAllOrdersWithMinimumDeliveryTime()
     {
-        var result = _service.GetFastestOrders().ToList();
+        var result = await _service.GetFastestOrdersAsync();
 
         Assert.Equal(2, result.Count);
 
@@ -62,9 +62,9 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение уникальных клиентов ресторана
     /// </summary>
     [Fact]
-    public void GetRestaurantClients_ReturnsUniqueClients()
+    public async Task GetRestaurantClients_ReturnsUniqueClients()
     {
-        var result = _service.GetRestaurantClients(1).ToList();
+        var result = await _service.GetRestaurantClientsAsync(1);
 
         Assert.Equal(3, result.Count);
 
@@ -77,7 +77,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет статистику категорий блюд за выбранный период
     /// </summary>
     [Fact]
-    public void GetCategoryStatistics_ReturnsCategoriesForSelectedPeriod()
+    public async Task GetCategoryStatistics_ReturnsCategoriesForSelectedPeriod()
     {
         var startDate = new DateTimeOffset(
             2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -85,8 +85,8 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
         var endDate = new DateTimeOffset(
             2026, 12, 31, 23, 59, 59, TimeSpan.Zero);
 
-        var result = _service.GetCategoryStatistics(
-            startDate, endDate).ToList();
+        var result = await _service.GetCategoryStatisticsAsync(
+            startDate, endDate);
 
         Assert.Equal(5, result.Count);
 
@@ -98,9 +98,9 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет определение клиента с максимальной суммой заказов
     /// </summary>
     [Fact]
-    public void GetTopClients_ReturnsClientWithHighestSpending()
+    public async Task GetTopClients_ReturnsClientWithHighestSpending()
     {
-        var result = _service.GetTopClients().ToList();
+        var result = await _service.GetTopClientsAsync();
 
         var client = Assert.Single(result);
 
@@ -112,17 +112,17 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет ошибку при запросе клиентов несуществующего ресторана
     /// </summary>
     [Fact]
-    public void GetRestaurantClients_UnknownRestaurant_ThrowsKeyNotFoundException()
+    public async Task GetRestaurantClients_UnknownRestaurant_ThrowsKeyNotFoundException()
     {
-        Assert.Throws<KeyNotFoundException>(() =>
-            _service.GetRestaurantClients(999).ToList());
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _service.GetRestaurantClientsAsync(999));
     }
 
     /// <summary>
     /// Проверяет отсутствие статистики за период без заказов
     /// </summary>
     [Fact]
-    public void GetCategoryStatistics_FuturePeriod_ReturnsEmptyCollection()
+    public async Task GetCategoryStatistics_FuturePeriod_ReturnsEmptyCollection()
     {
         var startDate = new DateTimeOffset(
             2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -130,8 +130,8 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
         var endDate = new DateTimeOffset(
             2099, 12, 31, 23, 59, 59, TimeSpan.Zero);
 
-        var result = _service.GetCategoryStatistics(
-            startDate, endDate).ToList();
+        var result = await _service.GetCategoryStatisticsAsync(
+            startDate, endDate);
 
         Assert.Empty(result);
     }

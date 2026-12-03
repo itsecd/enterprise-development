@@ -29,9 +29,9 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка ресторанов
     /// </summary>
     [Fact]
-    public void GetAll_ReturnsRestaurants()
+    public async Task GetAll_ReturnsRestaurants()
     {
-        var result = _service.GetAll();
+        var result = await _service.GetAllAsync();
 
         Assert.NotEmpty(result);
     }
@@ -40,9 +40,9 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение существующего ресторана
     /// </summary>
     [Fact]
-    public void GetById_ExistingRestaurant_ReturnsRestaurant()
+    public async Task GetById_ExistingRestaurant_ReturnsRestaurant()
     {
-        var restaurant = _service.GetById(1);
+        var restaurant = await _service.GetByIdAsync(1);
 
         Assert.NotNull(restaurant);
         Assert.Equal(1, restaurant.Id);
@@ -52,9 +52,9 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение null для несуществующего ресторана
     /// </summary>
     [Fact]
-    public void GetById_UnknownRestaurant_ReturnsNull()
+    public async Task GetById_UnknownRestaurant_ReturnsNull()
     {
-        var restaurant = _service.GetById(999);
+        var restaurant = await _service.GetByIdAsync(999);
 
         Assert.Null(restaurant);
     }
@@ -63,9 +63,9 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет результат удаления несуществующего ресторана
     /// </summary>
     [Fact]
-    public void Delete_UnknownRestaurant_ReturnsFalse()
+    public async Task Delete_UnknownRestaurant_ReturnsFalse()
     {
-        var result = _service.Delete(999);
+        var result = await _service.DeleteAsync(999);
 
         Assert.False(result);
     }
@@ -74,19 +74,19 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет запрет удаления ресторана с существующими заказами
     /// </summary>
     [Fact]
-    public void Delete_RestaurantWithOrders_ReturnsFalse()
+    public async Task Delete_RestaurantWithOrders_ReturnsFalse()
     {
-        var result = _service.Delete(1);
+        var result = await _service.DeleteAsync(1);
 
         Assert.False(result);
-        Assert.NotNull(_service.GetById(1));
+        Assert.NotNull(await _service.GetByIdAsync(1));
     }
 
     /// <summary>
     /// Проверяет создание нового ресторана
     /// </summary>
     [Fact]
-    public void Create_ValidRestaurant_AddsRestaurant()
+    public async Task Create_ValidRestaurant_AddsRestaurant()
     {
         var restaurant = new CreateRestaurantDto(
             "Новый ресторан",
@@ -95,10 +95,10 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
             new TimeOnly(9, 0),
             new TimeOnly(22, 0));
 
-        var created = _service.Create(restaurant);
+        var created = await _service.CreateAsync(restaurant);
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(_service.GetById(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id));
         Assert.Equal("Новый ресторан", created.Name);
     }
 
@@ -106,9 +106,9 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет изменение названия существующего ресторана
     /// </summary>
     [Fact]
-    public void Update_ExistingRestaurant_ChangesName()
+    public async Task Update_ExistingRestaurant_ChangesName()
     {
-        var restaurant = _service.GetById(1);
+        var restaurant = await _service.GetByIdAsync(1);
 
         Assert.NotNull(restaurant);
 
@@ -119,19 +119,19 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
             restaurant.OpeningTime,
             restaurant.ClosingTime);
 
-        var result = _service.Update(1, updated);
+        var result = await _service.UpdateAsync(1, updated);
 
         Assert.True(result);
         Assert.Equal(
             "Обновлённый ресторан",
-            _service.GetById(1)?.Name);
+            (await _service.GetByIdAsync(1))?.Name);
     }
 
     /// <summary>
     /// Проверяет удаление ресторана без связанных заказов и блюд
     /// </summary>
     [Fact]
-    public void Delete_NewRestaurant_RemovesRestaurant()
+    public async Task Delete_NewRestaurant_RemovesRestaurant()
     {
         var restaurant = new CreateRestaurantDto(
             "Ресторан для удаления",
@@ -140,11 +140,11 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
             new TimeOnly(9, 0),
             new TimeOnly(22, 0));
 
-        var created = _service.Create(restaurant);
+        var created = await _service.CreateAsync(restaurant);
 
-        var result = _service.Delete(created.Id);
+        var result = await _service.DeleteAsync(created.Id);
 
         Assert.True(result);
-        Assert.Null(_service.GetById(created.Id));
+        Assert.Null(await _service.GetByIdAsync(created.Id));
     }
 }

@@ -28,78 +28,78 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка категорий
     /// </summary>
     [Fact]
-    public void GetAll_ReturnsCategories()
+    public async Task GetAll_ReturnsCategories()
     {
-        Assert.NotEmpty(_service.GetAll());
+        Assert.NotEmpty(await _service.GetAllAsync());
     }
 
     /// <summary>
     /// Проверяет получение существующей категории по идентификатору
     /// </summary>
     [Fact]
-    public void GetById_ExistingCategory_ReturnsCategory()
+    public async Task GetById_ExistingCategory_ReturnsCategory()
     {
-        Assert.NotNull(_service.GetById(1));
+        Assert.NotNull(await _service.GetByIdAsync(1));
     }
 
     /// <summary>
     /// Проверяет получение null для несуществующей категории
     /// </summary>
     [Fact]
-    public void GetById_UnknownCategory_ReturnsNull()
+    public async Task GetById_UnknownCategory_ReturnsNull()
     {
-        Assert.Null(_service.GetById(999));
+        Assert.Null(await _service.GetByIdAsync(999));
     }
 
     /// <summary>
     /// Проверяет создание новой категории
     /// </summary>
     [Fact]
-    public void Create_ValidCategory_AddsCategory()
+    public async Task Create_ValidCategory_AddsCategory()
     {
-        var created = _service.Create(
+        var created = await _service.CreateAsync(
             new CreateCategoryDto("Тестовая категория"));
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(_service.GetById(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id));
     }
 
     /// <summary>
     /// Проверяет изменение названия существующей категории
     /// </summary>
     [Fact]
-    public void Update_ExistingCategory_ChangesName()
+    public async Task Update_ExistingCategory_ChangesName()
     {
         Assert.True(
-            _service.Update(
+            await _service.UpdateAsync(
                 1,
                 new UpdateCategoryDto("Обновлённая категория")));
 
         Assert.Equal(
             "Обновлённая категория",
-            _service.GetById(1)?.Name);
+            (await _service.GetByIdAsync(1))?.Name);
     }
 
     /// <summary>
     /// Проверяет запрет удаления категории с блюдами
     /// </summary>
     [Fact]
-    public void Delete_CategoryWithDishes_ThrowsInvalidOperationException()
+    public async Task Delete_CategoryWithDishes_ThrowsInvalidOperationException()
     {
-        Assert.Throws<InvalidOperationException>(
-            () => _service.Delete(1));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.DeleteAsync(1));
     }
 
     /// <summary>
     /// Проверяет успешное удаление новой категории без блюд
     /// </summary>
     [Fact]
-    public void Delete_NewCategory_RemovesCategory()
+    public async Task Delete_NewCategory_RemovesCategory()
     {
-        var created = _service.Create(
+        var created = await _service.CreateAsync(
             new CreateCategoryDto("Категория для удаления"));
 
-        Assert.True(_service.Delete(created.Id));
-        Assert.Null(_service.GetById(created.Id));
+        Assert.True(await _service.DeleteAsync(created.Id));
+        Assert.Null(await _service.GetByIdAsync(created.Id));
     }
 }

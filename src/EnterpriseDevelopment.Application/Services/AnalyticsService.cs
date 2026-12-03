@@ -13,60 +13,25 @@ public class AnalyticsService(
     IOrderRepository orderRepository) : IAnalyticsService
 {
     /// <summary>
-    /// Получает пять ресторанов с наибольшим количеством заказов
-    /// </summary>
-    /// <returns>Коллекция ресторанов с количеством заказов</returns>
-    public IEnumerable<TopRestaurantDto> GetTopRestaurants()
-    {
-        return CalculateTopRestaurants(orderRepository.GetAll());
-    }
-
-    /// <summary>
     /// Асинхронно получает пять ресторанов с наибольшим количеством заказов
     /// </summary>
     /// <returns>Коллекция ресторанов с количеством заказов</returns>
-    public async Task<List<TopRestaurantDto>> GetTopRestaurantsAsync()
+    public async Task<List<TopRestaurantDto>> GetTopRestaurantsAsync(CancellationToken cancellationToken = default)
     {
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         return CalculateTopRestaurants(orders);
-    }
-
-    /// <summary>
-    /// Получает все заказы с минимальным временем доставки
-    /// </summary>
-    /// <returns>Коллекция самых быстрых заказов</returns>
-    public IEnumerable<FastestOrderDto> GetFastestOrders()
-    {
-        return CalculateFastestOrders(orderRepository.GetAll());
     }
 
     /// <summary>
     /// Асинхронно получает все заказы с минимальным временем доставки
     /// </summary>
     /// <returns>Коллекция самых быстрых заказов</returns>
-    public async Task<List<FastestOrderDto>> GetFastestOrdersAsync()
+    public async Task<List<FastestOrderDto>> GetFastestOrdersAsync(CancellationToken cancellationToken = default)
     {
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         return CalculateFastestOrders(orders);
-    }
-
-    /// <summary>
-    /// Получает уникальных клиентов указанного ресторана
-    /// </summary>
-    /// <param name="restaurantId">Идентификатор ресторана</param>
-    /// <returns>Коллекция клиентов ресторана</returns>
-    public IEnumerable<RestaurantClientDto> GetRestaurantClients(int restaurantId)
-    {
-        if (restaurantRepository.GetById(restaurantId) is null)
-        {
-            throw new KeyNotFoundException("Ресторан не найден");
-        }
-
-        return CalculateRestaurantClients(
-            orderRepository.GetAll(),
-            restaurantId);
     }
 
     /// <summary>
@@ -75,36 +40,19 @@ public class AnalyticsService(
     /// <param name="restaurantId">Идентификатор ресторана</param>
     /// <returns>Коллекция клиентов ресторана</returns>
     public async Task<List<RestaurantClientDto>> GetRestaurantClientsAsync(
-        int restaurantId)
+        int restaurantId,
+        CancellationToken cancellationToken = default)
     {
-        var restaurant = await restaurantRepository.GetByIdAsync(restaurantId);
+        var restaurant = await restaurantRepository.GetByIdAsync(restaurantId, cancellationToken);
 
         if (restaurant is null)
         {
             throw new KeyNotFoundException("Ресторан не найден");
         }
 
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         return CalculateRestaurantClients(orders, restaurantId);
-    }
-
-    /// <summary>
-    /// Получает статистику заказанных блюд по категориям за период
-    /// </summary>
-    /// <param name="startDate">Начальная дата периода</param>
-    /// <param name="endDate">Конечная дата периода</param>
-    /// <returns>Статистика категорий блюд</returns>
-    public IEnumerable<CategoryStatisticsDto> GetCategoryStatistics(
-        DateTimeOffset startDate,
-        DateTimeOffset endDate)
-    {
-        ValidatePeriod(startDate, endDate);
-
-        return CalculateCategoryStatistics(
-            orderRepository.GetAll(),
-            startDate,
-            endDate);
     }
 
     /// <summary>
@@ -115,11 +63,12 @@ public class AnalyticsService(
     /// <returns>Статистика категорий блюд</returns>
     public async Task<List<CategoryStatisticsDto>> GetCategoryStatisticsAsync(
         DateTimeOffset startDate,
-        DateTimeOffset endDate)
+        DateTimeOffset endDate,
+        CancellationToken cancellationToken = default)
     {
         ValidatePeriod(startDate, endDate);
 
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         return CalculateCategoryStatistics(
             orders,
@@ -128,21 +77,12 @@ public class AnalyticsService(
     }
 
     /// <summary>
-    /// Получает клиентов с наибольшей суммой заказов
-    /// </summary>
-    /// <returns>Коллекция клиентов с максимальной суммой заказов</returns>
-    public IEnumerable<TopClientDto> GetTopClients()
-    {
-        return CalculateTopClients(orderRepository.GetAll());
-    }
-
-    /// <summary>
     /// Асинхронно получает клиентов с наибольшей суммой заказов
     /// </summary>
     /// <returns>Коллекция клиентов с максимальной суммой заказов</returns>
-    public async Task<List<TopClientDto>> GetTopClientsAsync()
+    public async Task<List<TopClientDto>> GetTopClientsAsync(CancellationToken cancellationToken = default)
     {
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         return CalculateTopClients(orders);
     }

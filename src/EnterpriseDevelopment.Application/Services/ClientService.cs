@@ -13,93 +13,12 @@ public class ClientService(
     IOrderRepository orderRepository) : IClientService
 {
     /// <summary>
-    /// Получает всех клиентов
-    /// </summary>
-    /// <returns>Коллекция клиентов</returns>
-    public IEnumerable<ClientDto> GetAll()
-    {
-        return repository.GetAll().Select(ToDto);
-    }
-
-    /// <summary>
-    /// Получает клиента по идентификатору
-    /// </summary>
-    /// <returns>Данные клиента или null</returns>
-    public ClientDto? GetById(int id)
-    {
-        var client = repository.GetById(id);
-        return client is null ? null : ToDto(client);
-    }
-
-    /// <summary>
-    /// Создаёт нового клиента
-    /// </summary>
-    /// <returns>Данные созданного клиента</returns>
-    public ClientDto Create(CreateClientDto dto)
-    {
-        Validate(dto.FullName, dto.PhoneNumber, dto.DeliveryAddress);
-
-        var client = new Client
-        {
-            FullName = dto.FullName,
-            PhoneNumber = dto.PhoneNumber,
-            DeliveryAddress = dto.DeliveryAddress
-        };
-
-        return ToDto(repository.Add(client));
-    }
-
-    /// <summary>
-    /// Обновляет данные клиента
-    /// </summary>
-    /// <returns>true, если клиент обновлён, иначе false</returns>
-    public bool Update(int id, UpdateClientDto dto)
-    {
-        var client = repository.GetById(id);
-        if (client is null)
-        {
-            return false;
-        }
-
-        Validate(dto.FullName, dto.PhoneNumber, dto.DeliveryAddress);
-
-        client.FullName = dto.FullName;
-        client.PhoneNumber = dto.PhoneNumber;
-        client.DeliveryAddress = dto.DeliveryAddress;
-
-        repository.Update(client);
-
-        return true;
-    }
-
-    /// <summary>
-    /// Удаляет клиента без связанных заказов
-    /// </summary>
-    /// <returns>true, если клиент удалён, иначе false</returns>
-    public bool Delete(int id)
-    {
-        var client = repository.GetById(id);
-        if (client is null)
-        {
-            return false;
-        }
-
-        if (orderRepository.GetAll().Any(order => order.ClientId == id))
-        {
-            return false;
-        }
-
-        repository.Delete(client);
-        return true;
-    }
-
-    /// <summary>
     /// Асинхронно получает всех клиентов
     /// </summary>
     /// <returns>Коллекция клиентов</returns>
-    public async Task<List<ClientDto>> GetAllAsync()
+    public async Task<List<ClientDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var clients = await repository.GetAllAsync();
+        var clients = await repository.GetAllAsync(cancellationToken);
 
         return clients.Select(ToDto).ToList();
     }
@@ -109,9 +28,9 @@ public class ClientService(
     /// </summary>
     /// <param name="id">Идентификатор клиента</param>
     /// <returns>Данные клиента или null</returns>
-    public async Task<ClientDto?> GetByIdAsync(int id)
+    public async Task<ClientDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var client = await repository.GetByIdAsync(id);
+        var client = await repository.GetByIdAsync(id, cancellationToken);
 
         return client is null ? null : ToDto(client);
     }
@@ -121,7 +40,7 @@ public class ClientService(
     /// </summary>
     /// <param name="dto">Данные нового клиента</param>
     /// <returns>Данные созданного клиента</returns>
-    public async Task<ClientDto> CreateAsync(CreateClientDto dto)
+    public async Task<ClientDto> CreateAsync(CreateClientDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto.FullName, dto.PhoneNumber, dto.DeliveryAddress);
 
@@ -132,7 +51,7 @@ public class ClientService(
             DeliveryAddress = dto.DeliveryAddress
         };
 
-        var createdClient = await repository.AddAsync(client);
+        var createdClient = await repository.AddAsync(client, cancellationToken);
 
         return ToDto(createdClient);
     }
@@ -143,9 +62,9 @@ public class ClientService(
     /// <param name="id">Идентификатор клиента</param>
     /// <param name="dto">Новые данные клиента</param>
     /// <returns>true, если клиент обновлён, иначе false</returns>
-    public async Task<bool> UpdateAsync(int id, UpdateClientDto dto)
+    public async Task<bool> UpdateAsync(int id, UpdateClientDto dto, CancellationToken cancellationToken = default)
     {
-        var client = await repository.GetByIdAsync(id);
+        var client = await repository.GetByIdAsync(id, cancellationToken);
 
         if (client is null)
         {
@@ -158,7 +77,7 @@ public class ClientService(
         client.PhoneNumber = dto.PhoneNumber;
         client.DeliveryAddress = dto.DeliveryAddress;
 
-        await repository.UpdateAsync(client);
+        await repository.UpdateAsync(client, cancellationToken);
 
         return true;
     }
@@ -168,23 +87,23 @@ public class ClientService(
     /// </summary>
     /// <param name="id">Идентификатор клиента</param>
     /// <returns>true, если клиент удалён, иначе false</returns>
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var client = await repository.GetByIdAsync(id);
+        var client = await repository.GetByIdAsync(id, cancellationToken);
 
         if (client is null)
         {
             return false;
         }
 
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         if (orders.Any(order => order.ClientId == id))
         {
             return false;
         }
 
-        await repository.DeleteAsync(client);
+        await repository.DeleteAsync(client, cancellationToken);
 
         return true;
     }

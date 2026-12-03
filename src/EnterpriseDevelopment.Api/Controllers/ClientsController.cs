@@ -22,7 +22,7 @@ public class ClientsController(
     {
         logger.LogInformation("Запрошен список клиентов");
 
-        var clients = await service.GetAllAsync();
+        var clients = await service.GetAllAsync(HttpContext.RequestAborted);
 
         return Ok(clients);
     }
@@ -37,7 +37,7 @@ public class ClientsController(
     {
         logger.LogInformation("Запрошен клиент с ID {ClientId}", id);
 
-        var client = await service.GetByIdAsync(id);
+        var client = await service.GetByIdAsync(id, HttpContext.RequestAborted);
 
         if (client is null)
         {
@@ -56,7 +56,7 @@ public class ClientsController(
     [HttpPost]
     public async Task<ActionResult<ClientDto>> Create(CreateClientDto dto)
     {
-        var client = await service.CreateAsync(dto);
+        var client = await service.CreateAsync(dto, HttpContext.RequestAborted);
 
         logger.LogInformation(
             "Создан клиент с ID {ClientId}", client.Id);
@@ -76,7 +76,7 @@ public class ClientsController(
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateClientDto dto)
     {
-        if (!await service.UpdateAsync(id, dto))
+        if (!await service.UpdateAsync(id, dto, HttpContext.RequestAborted))
         {
             logger.LogWarning(
                 "Клиент с ID {ClientId} не найден", id);
@@ -98,9 +98,9 @@ public class ClientsController(
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        if (!await service.DeleteAsync(id))
+        if (!await service.DeleteAsync(id, HttpContext.RequestAborted))
         {
-            var client = await service.GetByIdAsync(id);
+            var client = await service.GetByIdAsync(id, HttpContext.RequestAborted);
 
             if (client is null)
             {

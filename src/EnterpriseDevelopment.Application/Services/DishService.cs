@@ -15,117 +15,12 @@ public class DishService(
     IOrderRepository orderRepository) : IDishService
 {
     /// <summary>
-    /// Получает все блюда
-    /// </summary>
-    /// <returns>Коллекция блюд</returns>
-    public IEnumerable<DishDto> GetAll()
-    {
-        return repository.GetAll().Select(ToDto);
-    }
-
-    /// <summary>
-    /// Получает блюдо по идентификатору
-    /// </summary>
-    /// <returns>Данные блюда или null</returns>
-    public DishDto? GetById(int id)
-    {
-        var dish = repository.GetById(id);
-
-        return dish is null ? null : ToDto(dish);
-    }
-
-    /// <summary>
-    /// Создаёт новое блюдо
-    /// </summary>
-    /// <returns>Данные созданного блюда</returns>
-    public DishDto Create(CreateDishDto dto)
-    {
-        Validate(
-            dto.Name,
-            dto.Weight,
-            dto.Price,
-            dto.CategoryId,
-            dto.RestaurantId);
-
-        var dish = new Dish
-        {
-            Name = dto.Name,
-            Weight = dto.Weight,
-            Price = dto.Price,
-            CategoryId = dto.CategoryId,
-            RestaurantId = dto.RestaurantId,
-            Category = categoryRepository.GetById(dto.CategoryId)!,
-            Restaurant = restaurantRepository.GetById(dto.RestaurantId)!
-        };
-
-        return ToDto(repository.Add(dish));
-    }
-
-    /// <summary>
-    /// Обновляет существующее блюдо
-    /// </summary>
-    /// <returns>true, если блюдо обновлено, иначе false</returns>
-    public bool Update(int id, UpdateDishDto dto)
-    {
-        var dish = repository.GetById(id);
-
-        if (dish is null)
-        {
-            return false;
-        }
-
-        Validate(
-            dto.Name,
-            dto.Weight,
-            dto.Price,
-            dto.CategoryId,
-            dto.RestaurantId);
-
-        dish.Name = dto.Name;
-        dish.Weight = dto.Weight;
-        dish.Price = dto.Price;
-        dish.CategoryId = dto.CategoryId;
-        dish.RestaurantId = dto.RestaurantId;
-        dish.Category = categoryRepository.GetById(dto.CategoryId)!;
-        dish.Restaurant = restaurantRepository.GetById(dto.RestaurantId)!;
-
-        repository.Update(dish);
-
-        return true;
-    }
-
-    /// <summary>
-    /// Удаляет блюдо
-    /// </summary>
-    /// <returns>true, если блюдо существовало, иначе false</returns>
-    public bool Delete(int id)
-    {
-        var dish = repository.GetById(id);
-
-        if (dish is null)
-        {
-            return false;
-        }
-
-        if (orderRepository.GetAll().Any(order =>
-            order.Dishes.Any(orderedDish => orderedDish.Id == id)))
-        {
-            throw new InvalidOperationException(
-                "Нельзя удалить блюдо, которое входит в заказ");
-        }
-
-        repository.Delete(dish);
-
-        return true;
-    }
-
-    /// <summary>
     /// Асинхронно получает все блюда
     /// </summary>
     /// <returns>Коллекция блюд</returns>
-    public async Task<List<DishDto>> GetAllAsync()
+    public async Task<List<DishDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var dishes = await repository.GetAllAsync();
+        var dishes = await repository.GetAllAsync(cancellationToken);
 
         return dishes.Select(ToDto).ToList();
     }
@@ -135,9 +30,9 @@ public class DishService(
     /// </summary>
     /// <param name="id">Идентификатор блюда</param>
     /// <returns>Данные блюда или null</returns>
-    public async Task<DishDto?> GetByIdAsync(int id)
+    public async Task<DishDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var dish = await repository.GetByIdAsync(id);
+        var dish = await repository.GetByIdAsync(id, cancellationToken);
 
         return dish is null ? null : ToDto(dish);
     }
@@ -147,14 +42,15 @@ public class DishService(
     /// </summary>
     /// <param name="dto">Данные нового блюда</param>
     /// <returns>Данные созданного блюда</returns>
-    public async Task<DishDto> CreateAsync(CreateDishDto dto)
+    public async Task<DishDto> CreateAsync(CreateDishDto dto, CancellationToken cancellationToken = default)
     {
         var (category, restaurant) = await ValidateAsync(
             dto.Name,
             dto.Weight,
             dto.Price,
             dto.CategoryId,
-            dto.RestaurantId);
+            dto.RestaurantId,
+            cancellationToken);
 
         var dish = new Dish
         {
@@ -167,7 +63,7 @@ public class DishService(
             Restaurant = restaurant
         };
 
-        var createdDish = await repository.AddAsync(dish);
+        var createdDish = await repository.AddAsync(dish, cancellationToken);
 
         return ToDto(createdDish);
     }
@@ -178,9 +74,9 @@ public class DishService(
     /// <param name="id">Идентификатор блюда</param>
     /// <param name="dto">Новые данные блюда</param>
     /// <returns>true, если блюдо обновлено, иначе false</returns>
-    public async Task<bool> UpdateAsync(int id, UpdateDishDto dto)
+    public async Task<bool> UpdateAsync(int id, UpdateDishDto dto, CancellationToken cancellationToken = default)
     {
-        var dish = await repository.GetByIdAsync(id);
+        var dish = await repository.GetByIdAsync(id, cancellationToken);
 
         if (dish is null)
         {
@@ -192,7 +88,8 @@ public class DishService(
             dto.Weight,
             dto.Price,
             dto.CategoryId,
-            dto.RestaurantId);
+            dto.RestaurantId,
+            cancellationToken);
 
         dish.Name = dto.Name;
         dish.Weight = dto.Weight;
@@ -202,7 +99,7 @@ public class DishService(
         dish.Category = category;
         dish.Restaurant = restaurant;
 
-        await repository.UpdateAsync(dish);
+        await repository.UpdateAsync(dish, cancellationToken);
 
         return true;
     }
@@ -212,16 +109,16 @@ public class DishService(
     /// </summary>
     /// <param name="id">Идентификатор блюда</param>
     /// <returns>true, если блюдо существовало, иначе false</returns>
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var dish = await repository.GetByIdAsync(id);
+        var dish = await repository.GetByIdAsync(id, cancellationToken);
 
         if (dish is null)
         {
             return false;
         }
 
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         if (orders.Any(order =>
             order.Dishes.Any(orderedDish => orderedDish.Id == id)))
@@ -230,7 +127,7 @@ public class DishService(
                 "Нельзя удалить блюдо, которое входит в заказ");
         }
 
-        await repository.DeleteAsync(dish);
+        await repository.DeleteAsync(dish, cancellationToken);
 
         return true;
     }
@@ -246,42 +143,21 @@ public class DishService(
             dish.RestaurantId);
     }
 
-    private void Validate(
-        string name,
-        int weight,
-        decimal price,
-        int categoryId,
-        int restaurantId)
-    {
-        ValidateFields(name, weight, price);
-
-        if (categoryRepository.GetById(categoryId) is null)
-        {
-            throw new KeyNotFoundException(
-                "Категория блюда не найдена");
-        }
-
-        if (restaurantRepository.GetById(restaurantId) is null)
-        {
-            throw new KeyNotFoundException(
-                "Ресторан блюда не найден");
-        }
-    }
-
     private async Task<(DishCategory Category, Restaurant Restaurant)> ValidateAsync(
         string name,
         int weight,
         decimal price,
         int categoryId,
-        int restaurantId)
+        int restaurantId,
+        CancellationToken cancellationToken)
     {
         ValidateFields(name, weight, price);
 
-        var category = await categoryRepository.GetByIdAsync(categoryId)
+        var category = await categoryRepository.GetByIdAsync(categoryId, cancellationToken)
             ?? throw new KeyNotFoundException(
                 "Категория блюда не найдена");
 
-        var restaurant = await restaurantRepository.GetByIdAsync(restaurantId)
+        var restaurant = await restaurantRepository.GetByIdAsync(restaurantId, cancellationToken)
             ?? throw new KeyNotFoundException(
                 "Ресторан блюда не найден");
 

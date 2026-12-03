@@ -33,40 +33,40 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка блюд
     /// </summary>
     [Fact]
-    public void GetAll_ReturnsDishes()
+    public async Task GetAll_ReturnsDishes()
     {
-        Assert.NotEmpty(_service.GetAll());
+        Assert.NotEmpty(await _service.GetAllAsync());
     }
 
     /// <summary>
     /// Проверяет получение существующего блюда по идентификатору
     /// </summary>
     [Fact]
-    public void GetById_ExistingDish_ReturnsDish()
+    public async Task GetById_ExistingDish_ReturnsDish()
     {
-        Assert.NotNull(_service.GetById(1));
+        Assert.NotNull(await _service.GetByIdAsync(1));
     }
 
     /// <summary>
     /// Проверяет получение null для несуществующего блюда
     /// </summary>
     [Fact]
-    public void GetById_UnknownDish_ReturnsNull()
+    public async Task GetById_UnknownDish_ReturnsNull()
     {
-        Assert.Null(_service.GetById(999));
+        Assert.Null(await _service.GetByIdAsync(999));
     }
 
     /// <summary>
     /// Проверяет создание блюда и установку связей с рестораном и категорией
     /// </summary>
     [Fact]
-    public void Create_ValidDish_AddsDish()
+    public async Task Create_ValidDish_AddsDish()
     {
-        var created = _service.Create(
+        var created = await _service.CreateAsync(
             new CreateDishDto("Тестовая пицца", 400, 500m, 1, 1));
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(_service.GetById(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id));
         Assert.Equal(1, created.CategoryId);
         Assert.Equal(1, created.RestaurantId);
     }
@@ -75,20 +75,20 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет изменение названия существующего блюда
     /// </summary>
     [Fact]
-    public void Update_ExistingDish_ChangesName()
+    public async Task Update_ExistingDish_ChangesName()
     {
         var updated = new UpdateDishDto(
             "Обновлённое блюдо", 350, 450m, 1, 1);
 
-        Assert.True(_service.Update(1, updated));
-        Assert.Equal("Обновлённое блюдо", _service.GetById(1)?.Name);
+        Assert.True(await _service.UpdateAsync(1, updated));
+        Assert.Equal("Обновлённое блюдо", (await _service.GetByIdAsync(1))?.Name);
     }
 
     /// <summary>
     /// Проверяет запрет удаления блюда, входящего в заказ
     /// </summary>
     [Fact]
-    public void Delete_DishUsedInOrder_ThrowsInvalidOperationException()
+    public async Task Delete_DishUsedInOrder_ThrowsInvalidOperationException()
     {
         var repositories = _fixture.CreateRepositories();
 
@@ -102,20 +102,20 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
             .SelectMany(o => o.Dishes)
             .First().Id;
 
-        Assert.Throws<InvalidOperationException>(
-            () => service.Delete(dishId));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.DeleteAsync(dishId));
     }
 
     /// <summary>
     /// Проверяет удаление блюда, не используемого в заказах
     /// </summary>
     [Fact]
-    public void Delete_NewDish_RemovesDish()
+    public async Task Delete_NewDish_RemovesDish()
     {
-        var created = _service.Create(
+        var created = await _service.CreateAsync(
             new CreateDishDto("Блюдо для удаления", 200, 250m, 1, 1));
 
-        Assert.True(_service.Delete(created.Id));
-        Assert.Null(_service.GetById(created.Id));
+        Assert.True(await _service.DeleteAsync(created.Id));
+        Assert.Null(await _service.GetByIdAsync(created.Id));
     }
 }

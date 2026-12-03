@@ -13,93 +13,12 @@ public class CategoryService(
     IDishRepository dishRepository) : ICategoryService
 {
     /// <summary>
-    /// Получает все категории блюд
-    /// </summary>
-    /// <returns>Коллекция категорий блюд</returns>
-    public IEnumerable<CategoryDto> GetAll()
-    {
-        return repository.GetAll().Select(ToDto);
-    }
-
-    /// <summary>
-    /// Получает категорию по идентификатору
-    /// </summary>
-    /// <returns>Данные категории или null</returns>
-    public CategoryDto? GetById(int id)
-    {
-        var category = repository.GetById(id);
-
-        return category is null ? null : ToDto(category);
-    }
-
-    /// <summary>
-    /// Создаёт новую категорию блюд
-    /// </summary>
-    /// <returns>Данные созданной категории</returns>
-    public CategoryDto Create(CreateCategoryDto dto)
-    {
-        Validate(dto.Name);
-
-        var category = new DishCategory
-        {
-            Name = dto.Name
-        };
-
-        return ToDto(repository.Add(category));
-    }
-
-    /// <summary>
-    /// Обновляет существующую категорию
-    /// </summary>
-    /// <returns>true, если категория обновлена, иначе false</returns>
-    public bool Update(int id, UpdateCategoryDto dto)
-    {
-        var category = repository.GetById(id);
-
-        if (category is null)
-        {
-            return false;
-        }
-
-        Validate(dto.Name);
-
-        category.Name = dto.Name;
-        repository.Update(category);
-
-        return true;
-    }
-
-    /// <summary>
-    /// Удаляет категорию блюд
-    /// </summary>
-    /// <returns>true, если категория существовала, иначе false</returns>
-    public bool Delete(int id)
-    {
-        var category = repository.GetById(id);
-
-        if (category is null)
-        {
-            return false;
-        }
-
-        if (dishRepository.GetAll().Any(dish => dish.CategoryId == id))
-        {
-            throw new InvalidOperationException(
-                "Нельзя удалить категорию, к которой привязаны блюда");
-        }
-
-        repository.Delete(category);
-
-        return true;
-    }
-
-    /// <summary>
     /// Асинхронно получает все категории блюд
     /// </summary>
     /// <returns>Коллекция категорий блюд</returns>
-    public async Task<List<CategoryDto>> GetAllAsync()
+    public async Task<List<CategoryDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var categories = await repository.GetAllAsync();
+        var categories = await repository.GetAllAsync(cancellationToken);
 
         return categories.Select(ToDto).ToList();
     }
@@ -109,9 +28,9 @@ public class CategoryService(
     /// </summary>
     /// <param name="id">Идентификатор категории</param>
     /// <returns>Данные категории или null</returns>
-    public async Task<CategoryDto?> GetByIdAsync(int id)
+    public async Task<CategoryDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var category = await repository.GetByIdAsync(id);
+        var category = await repository.GetByIdAsync(id, cancellationToken);
 
         return category is null ? null : ToDto(category);
     }
@@ -121,7 +40,7 @@ public class CategoryService(
     /// </summary>
     /// <param name="dto">Данные новой категории</param>
     /// <returns>Данные созданной категории</returns>
-    public async Task<CategoryDto> CreateAsync(CreateCategoryDto dto)
+    public async Task<CategoryDto> CreateAsync(CreateCategoryDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto.Name);
 
@@ -130,7 +49,7 @@ public class CategoryService(
             Name = dto.Name
         };
 
-        var createdCategory = await repository.AddAsync(category);
+        var createdCategory = await repository.AddAsync(category, cancellationToken);
 
         return ToDto(createdCategory);
     }
@@ -141,9 +60,9 @@ public class CategoryService(
     /// <param name="id">Идентификатор категории</param>
     /// <param name="dto">Новые данные категории</param>
     /// <returns>true, если категория обновлена, иначе false</returns>
-    public async Task<bool> UpdateAsync(int id, UpdateCategoryDto dto)
+    public async Task<bool> UpdateAsync(int id, UpdateCategoryDto dto, CancellationToken cancellationToken = default)
     {
-        var category = await repository.GetByIdAsync(id);
+        var category = await repository.GetByIdAsync(id, cancellationToken);
 
         if (category is null)
         {
@@ -154,7 +73,7 @@ public class CategoryService(
 
         category.Name = dto.Name;
 
-        await repository.UpdateAsync(category);
+        await repository.UpdateAsync(category, cancellationToken);
 
         return true;
     }
@@ -164,16 +83,16 @@ public class CategoryService(
     /// </summary>
     /// <param name="id">Идентификатор категории</param>
     /// <returns>true, если категория существовала, иначе false</returns>
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var category = await repository.GetByIdAsync(id);
+        var category = await repository.GetByIdAsync(id, cancellationToken);
 
         if (category is null)
         {
             return false;
         }
 
-        var dishes = await dishRepository.GetAllAsync();
+        var dishes = await dishRepository.GetAllAsync(cancellationToken);
 
         if (dishes.Any(dish => dish.CategoryId == id))
         {
@@ -181,7 +100,7 @@ public class CategoryService(
                 "Нельзя удалить категорию, к которой привязаны блюда");
         }
 
-        await repository.DeleteAsync(category);
+        await repository.DeleteAsync(category, cancellationToken);
 
         return true;
     }

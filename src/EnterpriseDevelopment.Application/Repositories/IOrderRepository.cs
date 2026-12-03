@@ -5,6 +5,6 @@ namespace EnterpriseDevelopment.Application.Repositories;
 /// <summary>
 /// Интерфейс репозитория заказов
 /// </summary>
-public interface IOrderRepository : IRepository<Order>
+public interface IOrderRepository : IAsyncRepository<Order>
 {
 }

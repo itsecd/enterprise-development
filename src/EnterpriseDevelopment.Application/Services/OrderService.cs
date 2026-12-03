@@ -15,110 +15,12 @@ public class OrderService(
     IDishRepository dishRepository) : IOrderService
 {
     /// <summary>
-    /// Получает все заказы
-    /// </summary>
-    /// <returns>Коллекция заказов</returns>
-    public IEnumerable<OrderDto> GetAll()
-    {
-        return repository.GetAll().Select(ToDto);
-    }
-
-    /// <summary>
-    /// Получает заказ по идентификатору
-    /// </summary>
-    /// <returns>Данные заказа или null</returns>
-    public OrderDto? GetById(int id)
-    {
-        var order = repository.GetById(id);
-
-        return order is null ? null : ToDto(order);
-    }
-
-    /// <summary>
-    /// Создаёт новый заказ
-    /// </summary>
-    /// <returns>Данные созданного заказа</returns>
-    public OrderDto Create(CreateOrderDto dto)
-    {
-        var (client, restaurant, dishes) = Validate(
-            dto.ClientId,
-            dto.RestaurantId,
-            dto.DishIds,
-            dto.CreatedAt,
-            dto.DeliveredAt);
-
-        var order = new Order
-        {
-            ClientId = dto.ClientId,
-            RestaurantId = dto.RestaurantId,
-            Client = client,
-            Restaurant = restaurant,
-            Dishes = dishes,
-            CreatedAt = dto.CreatedAt,
-            DeliveredAt = dto.DeliveredAt
-        };
-
-        return ToDto(repository.Add(order));
-    }
-
-    /// <summary>
-    /// Обновляет существующий заказ
-    /// </summary>
-    /// <returns>true, если заказ обновлён, иначе false</returns>
-    public bool Update(int id, UpdateOrderDto dto)
-    {
-        var order = repository.GetById(id);
-
-        if (order is null)
-        {
-            return false;
-        }
-
-        var (client, restaurant, dishes) = Validate(
-            dto.ClientId,
-            dto.RestaurantId,
-            dto.DishIds,
-            dto.CreatedAt,
-            dto.DeliveredAt);
-
-        order.ClientId = dto.ClientId;
-        order.RestaurantId = dto.RestaurantId;
-        order.Client = client;
-        order.Restaurant = restaurant;
-        order.Dishes = dishes;
-        order.CreatedAt = dto.CreatedAt;
-        order.DeliveredAt = dto.DeliveredAt;
-
-        repository.Update(order);
-
-        return true;
-    }
-
-    /// <summary>
-    /// Удаляет заказ
-    /// </summary>
-    /// <returns>true, если заказ существовал, иначе false</returns>
-    public bool Delete(int id)
-    {
-        var order = repository.GetById(id);
-
-        if (order is null)
-        {
-            return false;
-        }
-
-        repository.Delete(order);
-
-        return true;
-    }
-
-    /// <summary>
     /// Асинхронно получает все заказы
     /// </summary>
     /// <returns>Коллекция заказов</returns>
-    public async Task<List<OrderDto>> GetAllAsync()
+    public async Task<List<OrderDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var orders = await repository.GetAllAsync();
+        var orders = await repository.GetAllAsync(cancellationToken);
 
         return orders.Select(ToDto).ToList();
     }
@@ -128,9 +30,9 @@ public class OrderService(
     /// </summary>
     /// <param name="id">Идентификатор заказа</param>
     /// <returns>Данные заказа или null</returns>
-    public async Task<OrderDto?> GetByIdAsync(int id)
+    public async Task<OrderDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var order = await repository.GetByIdAsync(id);
+        var order = await repository.GetByIdAsync(id, cancellationToken);
 
         return order is null ? null : ToDto(order);
     }
@@ -140,14 +42,15 @@ public class OrderService(
     /// </summary>
     /// <param name="dto">Данные нового заказа</param>
     /// <returns>Данные созданного заказа</returns>
-    public async Task<OrderDto> CreateAsync(CreateOrderDto dto)
+    public async Task<OrderDto> CreateAsync(CreateOrderDto dto, CancellationToken cancellationToken = default)
     {
         var (client, restaurant, dishes) = await ValidateAsync(
             dto.ClientId,
             dto.RestaurantId,
             dto.DishIds,
             dto.CreatedAt,
-            dto.DeliveredAt);
+            dto.DeliveredAt,
+            cancellationToken);
 
         var order = new Order
         {
@@ -160,7 +63,7 @@ public class OrderService(
             DeliveredAt = dto.DeliveredAt
         };
 
-        var createdOrder = await repository.AddAsync(order);
+        var createdOrder = await repository.AddAsync(order, cancellationToken);
 
         return ToDto(createdOrder);
     }
@@ -171,9 +74,9 @@ public class OrderService(
     /// <param name="id">Идентификатор заказа</param>
     /// <param name="dto">Новые данные заказа</param>
     /// <returns>true, если заказ обновлён, иначе false</returns>
-    public async Task<bool> UpdateAsync(int id, UpdateOrderDto dto)
+    public async Task<bool> UpdateAsync(int id, UpdateOrderDto dto, CancellationToken cancellationToken = default)
     {
-        var order = await repository.GetByIdAsync(id);
+        var order = await repository.GetByIdAsync(id, cancellationToken);
 
         if (order is null)
         {
@@ -185,7 +88,8 @@ public class OrderService(
             dto.RestaurantId,
             dto.DishIds,
             dto.CreatedAt,
-            dto.DeliveredAt);
+            dto.DeliveredAt,
+            cancellationToken);
 
         order.ClientId = dto.ClientId;
         order.RestaurantId = dto.RestaurantId;
@@ -195,7 +99,7 @@ public class OrderService(
         order.CreatedAt = dto.CreatedAt;
         order.DeliveredAt = dto.DeliveredAt;
 
-        await repository.UpdateAsync(order);
+        await repository.UpdateAsync(order, cancellationToken);
 
         return true;
     }
@@ -205,16 +109,16 @@ public class OrderService(
     /// </summary>
     /// <param name="id">Идентификатор заказа</param>
     /// <returns>true, если заказ существовал, иначе false</returns>
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var order = await repository.GetByIdAsync(id);
+        var order = await repository.GetByIdAsync(id, cancellationToken);
 
         if (order is null)
         {
             return false;
         }
 
-        await repository.DeleteAsync(order);
+        await repository.DeleteAsync(order, cancellationToken);
 
         return true;
     }
@@ -232,63 +136,19 @@ public class OrderService(
             order.DeliveryTime);
     }
 
-    private (Client Client, Restaurant Restaurant, List<Dish> Dishes) Validate(
-        int clientId,
-        int restaurantId,
-        List<int> dishIds,
-        DateTimeOffset createdAt,
-        DateTimeOffset? deliveredAt)
-    {
-        var client = clientRepository.GetById(clientId)
-            ?? throw new KeyNotFoundException("Клиент не найден");
-
-        var restaurant = restaurantRepository.GetById(restaurantId)
-            ?? throw new KeyNotFoundException("Ресторан не найден");
-
-        if (dishIds is null || dishIds.Count == 0)
-        {
-            throw new ArgumentException(
-                "Заказ должен содержать хотя бы одно блюдо");
-        }
-
-        var dishes = new List<Dish>();
-
-        foreach (var dishId in dishIds)
-        {
-            var dish = dishRepository.GetById(dishId)
-                ?? throw new KeyNotFoundException(
-                    $"Блюдо с идентификатором {dishId} не найдено");
-
-            if (dish.RestaurantId != restaurantId)
-            {
-                throw new InvalidOperationException(
-                    "Все блюда заказа должны принадлежать выбранному ресторану");
-            }
-
-            dishes.Add(dish);
-        }
-
-        if (deliveredAt < createdAt)
-        {
-            throw new ArgumentException(
-                "Дата доставки не может быть раньше даты создания заказа");
-        }
-
-        return (client, restaurant, dishes);
-    }
-
     private async Task<(Client Client, Restaurant Restaurant, List<Dish> Dishes)>
         ValidateAsync(
             int clientId,
             int restaurantId,
             List<int> dishIds,
             DateTimeOffset createdAt,
-            DateTimeOffset? deliveredAt)
+            DateTimeOffset? deliveredAt,
+            CancellationToken cancellationToken)
     {
-        var client = await clientRepository.GetByIdAsync(clientId)
+        var client = await clientRepository.GetByIdAsync(clientId, cancellationToken)
             ?? throw new KeyNotFoundException("Клиент не найден");
 
-        var restaurant = await restaurantRepository.GetByIdAsync(restaurantId)
+        var restaurant = await restaurantRepository.GetByIdAsync(restaurantId, cancellationToken)
             ?? throw new KeyNotFoundException("Ресторан не найден");
 
         if (dishIds is null || dishIds.Count == 0)
@@ -301,7 +161,7 @@ public class OrderService(
 
         foreach (var dishId in dishIds)
         {
-            var dish = await dishRepository.GetByIdAsync(dishId)
+            var dish = await dishRepository.GetByIdAsync(dishId, cancellationToken)
                 ?? throw new KeyNotFoundException(
                     $"Блюдо с идентификатором {dishId} не найдено");
 

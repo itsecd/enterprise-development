@@ -14,100 +14,12 @@ public class RestaurantService(
     IOrderRepository orderRepository) : IRestaurantService
 {
     /// <summary>
-    /// Получает все рестораны
-    /// </summary>
-    /// <returns>Коллекция ресторанов</returns>
-    public IEnumerable<RestaurantDto> GetAll()
-    {
-        return repository.GetAll().Select(ToDto);
-    }
-
-    /// <summary>
-    /// Получает ресторан по идентификатору
-    /// </summary>
-    /// <returns>Данные ресторана или null</returns>
-    public RestaurantDto? GetById(int id)
-    {
-        var restaurant = repository.GetById(id);
-        return restaurant is null ? null : ToDto(restaurant);
-    }
-
-    /// <summary>
-    /// Создаёт новый ресторан
-    /// </summary>
-    /// <returns>Данные созданного ресторана</returns>
-    public RestaurantDto Create(CreateRestaurantDto dto)
-    {
-        Validate(dto.Name, dto.Address, dto.Rating, dto.OpeningTime, dto.ClosingTime);
-
-        var restaurant = new Restaurant
-        {
-            Name = dto.Name,
-            Address = dto.Address,
-            Rating = dto.Rating,
-            OpeningTime = dto.OpeningTime,
-            ClosingTime = dto.ClosingTime
-        };
-
-        return ToDto(repository.Add(restaurant));
-    }
-
-    /// <summary>
-    /// Обновляет существующий ресторан
-    /// </summary>
-    /// <returns>true, если ресторан обновлён, иначе false</returns>
-    public bool Update(int id, UpdateRestaurantDto dto)
-    {
-        var restaurant = repository.GetById(id);
-
-        if (restaurant is null)
-        {
-            return false;
-        }
-
-        Validate(dto.Name, dto.Address, dto.Rating, dto.OpeningTime, dto.ClosingTime);
-
-        restaurant.Name = dto.Name;
-        restaurant.Address = dto.Address;
-        restaurant.Rating = dto.Rating;
-        restaurant.OpeningTime = dto.OpeningTime;
-        restaurant.ClosingTime = dto.ClosingTime;
-
-        repository.Update(restaurant);
-
-        return true;
-    }
-
-    /// <summary>
-    /// Удаляет ресторан без связанных блюд и заказов
-    /// </summary>
-    /// <returns>true, если ресторан удалён, иначе false</returns>
-    public bool Delete(int id)
-    {
-        var restaurant = repository.GetById(id);
-
-        if (restaurant is null)
-        {
-            return false;
-        }
-
-        if (dishRepository.GetAll().Any(dish => dish.RestaurantId == id) ||
-            orderRepository.GetAll().Any(order => order.RestaurantId == id))
-        {
-            return false;
-        }
-
-        repository.Delete(restaurant);
-        return true;
-    }
-
-    /// <summary>
     /// Асинхронно получает все рестораны
     /// </summary>
     /// <returns>Коллекция ресторанов</returns>
-    public async Task<List<RestaurantDto>> GetAllAsync()
+    public async Task<List<RestaurantDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var restaurants = await repository.GetAllAsync();
+        var restaurants = await repository.GetAllAsync(cancellationToken);
 
         return restaurants.Select(ToDto).ToList();
     }
@@ -117,9 +29,9 @@ public class RestaurantService(
     /// </summary>
     /// <param name="id">Идентификатор ресторана</param>
     /// <returns>Данные ресторана или null</returns>
-    public async Task<RestaurantDto?> GetByIdAsync(int id)
+    public async Task<RestaurantDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var restaurant = await repository.GetByIdAsync(id);
+        var restaurant = await repository.GetByIdAsync(id, cancellationToken);
 
         return restaurant is null ? null : ToDto(restaurant);
     }
@@ -129,7 +41,7 @@ public class RestaurantService(
     /// </summary>
     /// <param name="dto">Данные нового ресторана</param>
     /// <returns>Данные созданного ресторана</returns>
-    public async Task<RestaurantDto> CreateAsync(CreateRestaurantDto dto)
+    public async Task<RestaurantDto> CreateAsync(CreateRestaurantDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto.Name, dto.Address, dto.Rating, dto.OpeningTime, dto.ClosingTime);
 
@@ -142,7 +54,7 @@ public class RestaurantService(
             ClosingTime = dto.ClosingTime
         };
 
-        var createdRestaurant = await repository.AddAsync(restaurant);
+        var createdRestaurant = await repository.AddAsync(restaurant, cancellationToken);
 
         return ToDto(createdRestaurant);
     }
@@ -153,9 +65,9 @@ public class RestaurantService(
     /// <param name="id">Идентификатор ресторана</param>
     /// <param name="dto">Новые данные ресторана</param>
     /// <returns>true, если ресторан обновлён, иначе false</returns>
-    public async Task<bool> UpdateAsync(int id, UpdateRestaurantDto dto)
+    public async Task<bool> UpdateAsync(int id, UpdateRestaurantDto dto, CancellationToken cancellationToken = default)
     {
-        var restaurant = await repository.GetByIdAsync(id);
+        var restaurant = await repository.GetByIdAsync(id, cancellationToken);
 
         if (restaurant is null)
         {
@@ -170,7 +82,7 @@ public class RestaurantService(
         restaurant.OpeningTime = dto.OpeningTime;
         restaurant.ClosingTime = dto.ClosingTime;
 
-        await repository.UpdateAsync(restaurant);
+        await repository.UpdateAsync(restaurant, cancellationToken);
 
         return true;
     }
@@ -180,30 +92,30 @@ public class RestaurantService(
     /// </summary>
     /// <param name="id">Идентификатор ресторана</param>
     /// <returns>true, если ресторан удалён, иначе false</returns>
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var restaurant = await repository.GetByIdAsync(id);
+        var restaurant = await repository.GetByIdAsync(id, cancellationToken);
 
         if (restaurant is null)
         {
             return false;
         }
 
-        var dishes = await dishRepository.GetAllAsync();
+        var dishes = await dishRepository.GetAllAsync(cancellationToken);
 
         if (dishes.Any(dish => dish.RestaurantId == id))
         {
             return false;
         }
 
-        var orders = await orderRepository.GetAllAsync();
+        var orders = await orderRepository.GetAllAsync(cancellationToken);
 
         if (orders.Any(order => order.RestaurantId == id))
         {
             return false;
         }
 
-        await repository.DeleteAsync(restaurant);
+        await repository.DeleteAsync(restaurant, cancellationToken);
 
         return true;
     }

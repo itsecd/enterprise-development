@@ -22,7 +22,7 @@ public class OrdersController(
     {
         logger.LogInformation("Запрошен список заказов");
 
-        var orders = await service.GetAllAsync();
+        var orders = await service.GetAllAsync(HttpContext.RequestAborted);
 
         return Ok(orders);
     }
@@ -37,7 +37,7 @@ public class OrdersController(
     {
         logger.LogInformation("Запрошен заказ с ID {OrderId}", id);
 
-        var order = await service.GetByIdAsync(id);
+        var order = await service.GetByIdAsync(id, HttpContext.RequestAborted);
 
         if (order is null)
         {
@@ -58,7 +58,7 @@ public class OrdersController(
     [HttpPost]
     public async Task<ActionResult<OrderDto>> Create(CreateOrderDto dto)
     {
-        var order = await service.CreateAsync(dto);
+        var order = await service.CreateAsync(dto, HttpContext.RequestAborted);
 
         logger.LogInformation(
             "Создан заказ с ID {OrderId}", order.Id);
@@ -78,7 +78,7 @@ public class OrdersController(
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateOrderDto dto)
     {
-        if (!await service.UpdateAsync(id, dto))
+        if (!await service.UpdateAsync(id, dto, HttpContext.RequestAborted))
         {
             logger.LogWarning(
                 "Заказ с ID {OrderId} не найден", id);
@@ -100,7 +100,7 @@ public class OrdersController(
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        if (!await service.DeleteAsync(id))
+        if (!await service.DeleteAsync(id, HttpContext.RequestAborted))
         {
             logger.LogWarning(
                 "Заказ с ID {OrderId} не найден", id);

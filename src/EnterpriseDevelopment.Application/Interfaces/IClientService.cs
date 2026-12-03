@@ -6,7 +6,6 @@ namespace EnterpriseDevelopment.Application.Interfaces;
 /// Интерфейс сервиса для работы с клиентами
 /// </summary>
 public interface IClientService
-    : ICrudService<ClientDto, CreateClientDto, UpdateClientDto>,
-      IAsyncCrudService<ClientDto, CreateClientDto, UpdateClientDto>
+    : IAsyncCrudService<ClientDto, CreateClientDto, UpdateClientDto>
 {
 }

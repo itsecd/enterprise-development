@@ -5,6 +5,6 @@ namespace EnterpriseDevelopment.Application.Repositories;
 /// <summary>
 /// Интерфейс репозитория категорий блюд
 /// </summary>
-public interface ICategoryRepository : IRepository<DishCategory>
+public interface ICategoryRepository : IAsyncRepository<DishCategory>
 {
 }

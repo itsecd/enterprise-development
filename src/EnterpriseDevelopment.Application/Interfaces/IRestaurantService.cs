@@ -6,7 +6,6 @@ namespace EnterpriseDevelopment.Application.Interfaces;
 /// Интерфейс сервиса для работы с ресторанами
 /// </summary>
 public interface IRestaurantService
-    : ICrudService<RestaurantDto, CreateRestaurantDto, UpdateRestaurantDto>,
-      IAsyncCrudService<RestaurantDto, CreateRestaurantDto, UpdateRestaurantDto>
+    : IAsyncCrudService<RestaurantDto, CreateRestaurantDto, UpdateRestaurantDto>
 {
 }

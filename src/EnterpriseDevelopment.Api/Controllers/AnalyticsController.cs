@@ -22,7 +22,7 @@ public class AnalyticsController(
     {
         logger.LogInformation("Запрошена аналитика популярных ресторанов");
 
-        var restaurants = await service.GetTopRestaurantsAsync();
+        var restaurants = await service.GetTopRestaurantsAsync(HttpContext.RequestAborted);
 
         return Ok(restaurants);
     }
@@ -36,7 +36,7 @@ public class AnalyticsController(
     {
         logger.LogInformation("Запрошена аналитика времени доставки");
 
-        var orders = await service.GetFastestOrdersAsync();
+        var orders = await service.GetFastestOrdersAsync(HttpContext.RequestAborted);
 
         return Ok(orders);
     }
@@ -54,7 +54,7 @@ public class AnalyticsController(
             "Запрошены клиенты ресторана {RestaurantId}",
             restaurantId);
 
-        var clients = await service.GetRestaurantClientsAsync(restaurantId);
+        var clients = await service.GetRestaurantClientsAsync(restaurantId, HttpContext.RequestAborted);
 
         return Ok(clients);
     }
@@ -77,7 +77,8 @@ public class AnalyticsController(
 
         var statistics = await service.GetCategoryStatisticsAsync(
             startDate,
-            endDate);
+            endDate,
+            HttpContext.RequestAborted);
 
         return Ok(statistics);
     }
@@ -92,7 +93,7 @@ public class AnalyticsController(
         logger.LogInformation(
             "Запрошена аналитика наиболее активных клиентов");
 
-        var clients = await service.GetTopClientsAsync();
+        var clients = await service.GetTopClientsAsync(HttpContext.RequestAborted);
 
         return Ok(clients);
     }

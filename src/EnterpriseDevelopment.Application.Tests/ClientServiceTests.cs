@@ -28,83 +28,83 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка клиентов
     /// </summary>
     [Fact]
-    public void GetAll_ReturnsClients()
+    public async Task GetAll_ReturnsClients()
     {
-        Assert.NotEmpty(_service.GetAll());
+        Assert.NotEmpty(await _service.GetAllAsync());
     }
 
     /// <summary>
     /// Проверяет получение существующего клиента
     /// </summary>
     [Fact]
-    public void GetById_ExistingClient_ReturnsClient()
+    public async Task GetById_ExistingClient_ReturnsClient()
     {
-        Assert.NotNull(_service.GetById(1));
+        Assert.NotNull(await _service.GetByIdAsync(1));
     }
 
     /// <summary>
     /// Проверяет получение null для несуществующего клиента
     /// </summary>
     [Fact]
-    public void GetById_UnknownClient_ReturnsNull()
+    public async Task GetById_UnknownClient_ReturnsNull()
     {
-        Assert.Null(_service.GetById(999));
+        Assert.Null(await _service.GetByIdAsync(999));
     }
 
     /// <summary>
     /// Проверяет создание нового клиента
     /// </summary>
     [Fact]
-    public void Create_ValidClient_AddsClient()
+    public async Task Create_ValidClient_AddsClient()
     {
         var client = new CreateClientDto(
             "Тестовый Клиент",
             "+79990000000",
             "Самара, ул. Тестовая, 1");
 
-        var created = _service.Create(client);
+        var created = await _service.CreateAsync(client);
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(_service.GetById(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id));
     }
 
     /// <summary>
     /// Проверяет изменение имени существующего клиента
     /// </summary>
     [Fact]
-    public void Update_ExistingClient_ChangesName()
+    public async Task Update_ExistingClient_ChangesName()
     {
         var updated = new UpdateClientDto(
             "Новое имя",
             "+79990000001",
             "Самара, ул. Тестовая, 2");
 
-        Assert.True(_service.Update(1, updated));
-        Assert.Equal("Новое имя", _service.GetById(1)?.FullName);
+        Assert.True(await _service.UpdateAsync(1, updated));
+        Assert.Equal("Новое имя", (await _service.GetByIdAsync(1))?.FullName);
     }
 
     /// <summary>
     /// Проверяет запрет удаления клиента с заказами
     /// </summary>
     [Fact]
-    public void Delete_ClientWithOrders_ReturnsFalse()
+    public async Task Delete_ClientWithOrders_ReturnsFalse()
     {
-        Assert.False(_service.Delete(1));
+        Assert.False(await _service.DeleteAsync(1));
     }
 
     /// <summary>
     /// Проверяет удаление клиента без заказов
     /// </summary>
     [Fact]
-    public void Delete_NewClient_RemovesClient()
+    public async Task Delete_NewClient_RemovesClient()
     {
-        var created = _service.Create(
+        var created = await _service.CreateAsync(
             new CreateClientDto(
                 "Для удаления",
                 "+79990000002",
                 "Самара"));
 
-        Assert.True(_service.Delete(created.Id));
-        Assert.Null(_service.GetById(created.Id));
+        Assert.True(await _service.DeleteAsync(created.Id));
+        Assert.Null(await _service.GetByIdAsync(created.Id));
     }
 }

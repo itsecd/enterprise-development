@@ -6,7 +6,6 @@ namespace EnterpriseDevelopment.Application.Interfaces;
 /// Интерфейс сервиса для работы с категориями блюд
 /// </summary>
 public interface ICategoryService
-    : ICrudService<CategoryDto, CreateCategoryDto, UpdateCategoryDto>,
-      IAsyncCrudService<CategoryDto, CreateCategoryDto, UpdateCategoryDto>
+    : IAsyncCrudService<CategoryDto, CreateCategoryDto, UpdateCategoryDto>
 {
 }

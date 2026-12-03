@@ -22,7 +22,7 @@ public class CategoriesController(
     {
         logger.LogInformation("Запрошен список категорий блюд");
 
-        var categories = await service.GetAllAsync();
+        var categories = await service.GetAllAsync(HttpContext.RequestAborted);
 
         return Ok(categories);
     }
@@ -37,7 +37,7 @@ public class CategoriesController(
     {
         logger.LogInformation("Запрошена категория с ID {CategoryId}", id);
 
-        var category = await service.GetByIdAsync(id);
+        var category = await service.GetByIdAsync(id, HttpContext.RequestAborted);
 
         if (category is null)
         {
@@ -56,7 +56,7 @@ public class CategoriesController(
     [HttpPost]
     public async Task<ActionResult<CategoryDto>> Create(CreateCategoryDto dto)
     {
-        var category = await service.CreateAsync(dto);
+        var category = await service.CreateAsync(dto, HttpContext.RequestAborted);
 
         logger.LogInformation(
             "Создана категория с ID {CategoryId}", category.Id);
@@ -76,7 +76,7 @@ public class CategoriesController(
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateCategoryDto dto)
     {
-        if (!await service.UpdateAsync(id, dto))
+        if (!await service.UpdateAsync(id, dto, HttpContext.RequestAborted))
         {
             logger.LogWarning(
                 "Категория с ID {CategoryId} не найдена", id);
@@ -98,7 +98,7 @@ public class CategoriesController(
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        if (!await service.DeleteAsync(id))
+        if (!await service.DeleteAsync(id, HttpContext.RequestAborted))
         {
             logger.LogWarning(
                 "Категория с ID {CategoryId} не найдена", id);

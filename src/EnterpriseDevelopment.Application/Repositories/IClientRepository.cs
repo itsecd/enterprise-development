@@ -5,6 +5,6 @@ namespace EnterpriseDevelopment.Application.Repositories;
 /// <summary>
 /// Интерфейс репозитория клиентов
 /// </summary>
-public interface IClientRepository : IRepository<Client>
+public interface IClientRepository : IAsyncRepository<Client>
 {
 }
