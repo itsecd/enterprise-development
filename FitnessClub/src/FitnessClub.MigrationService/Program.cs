@@ -1,9 +1,8 @@
 using FitnessClub.Infrastructure.EfCore.Persistence;
 using FitnessClub.Infrastructure.EfCore.Seeding;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
-using FitnessClub.MigrationService;
-
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -14,7 +13,7 @@ builder.AddMySqlDbContext<FitnessClubDbContext>(
     configureDbContextOptions: options =>
         options.UseFitnessClubSeeding());
 
-builder.Services.AddHostedService<MigrationService>();
-
 var host = builder.Build();
-await host.RunAsync();
+await using var scope = host.Services.CreateAsyncScope();
+var dbContext = scope.ServiceProvider.GetRequiredService<FitnessClubDbContext>();
+await dbContext.Database.MigrateAsync();
