@@ -46,7 +46,7 @@ public class BookingService(
     {
         var (client, trainer, hall) = await GetBookingReferencesAsync(editDto, cancellationToken);
         var booking = editDto.ToEntity(client, trainer, hall);
-        await scheduleValidator.EnsureAvailableAsync(booking, cancellationToken: cancellationToken);
+        await scheduleValidator.EnsureAvailableAsync(editDto, cancellationToken: cancellationToken);
 
         var savedBooking = await bookingRepository.AddAsync(booking, cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
@@ -74,9 +74,8 @@ public class BookingService(
             throw new NotFoundException($"Бронирование с ID {id} не найдено.");
         }
         var (client, trainer, hall) = await GetBookingReferencesAsync(editDto, cancellationToken);
-        var candidateBooking = editDto.ToEntity(client, trainer, hall);
         await scheduleValidator.EnsureAvailableAsync(
-            candidateBooking, 
+            editDto,
             excludingBookingId: id, 
             cancellationToken: cancellationToken);
         existingBooking.UpdateEntity(editDto, client, trainer, hall);
