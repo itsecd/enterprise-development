@@ -1,136 +1,233 @@
-# Разработка корпоративных приложений
-[Таблица с успеваемостью](https://docs.google.com/spreadsheets/d/1nHewCKHKgS9BqbfIv1GTuropMRdFEIDgqLwYDaufA-U/edit?pli=1&gid=0#gid=0)
+# Курс «Разработка корпоративных приложений». Тема: «Серверное приложение» — REST API предметной области и его тестирование
 
-## Задание
-### Цель
-Реализация проекта сервисно-ориентированного приложения.
+| Параметр | Значение |
+|---|---|
+| Автор | Ухтверов Матвей |
+| Группа | 6412 |
+| Вариант | 58 |
+| Предметная область | Химчистка |
 
-### Задачи
-* Реализация объектно-ориентированной модели данных,
-* Изучение реализации серверных приложений на базе WebAPI/OpenAPI,
-* Изучение работы с брокерами сообщений,
-* Изучение паттернов проектирования,
-* Изучение работы со средствами оркестрации на примере .NET Aspire,
-* Повторение основ работы с системами контроля версий,
-* Unit-тестирование.
+## Реализация
 
-### Лабораторные работы
-<details>
-<summary>1.	«Классы» - Реализация объектной модели данных и unit-тестов</summary>
-<br> 
-В рамках первой лабораторной работы необходимо подготовить структуру классов, описывающих предметную область, определяемую в задании. В каждом из заданий присутствует часть, связанная с обработкой данных, представленная в разделе «Unit-тесты». Данную часть необходимо реализовать в виде unit-тестов: подготовить тестовые данные, выполнить запрос с использованием LINQ, проверить результаты.  
+Объектная модель лабораторной работы № 1 развёрнута в серверное приложение на ASP.NET Core. Решение построено по принципам «чистой» архитектуры: зависимости направлены только внутрь, к Domain.
 
-Хранение данных на этом этапе допускается осуществлять в памяти в виде коллекций.  
-Необходимо включить **как минимум 10** экземпляров каждого класса в датасид. 
-  
-</details>
-<details>
-<summary>2.	«Сервер» - Реализация серверного приложения с использованием REST API</summary>
-<br> 
-Во второй лабораторной работе необходимо реализовать серверное приложение, которое должно:
-- Осуществлять базовые CRUD-операции с реализованными в первой лабораторной сущностями
-- Предоставлять результаты аналитических запросов (раздел «Unit-тесты» задания)
+| Проект | Назначение |
+|---|---|
+| `DryCleaning.Domain` | Сущности, перечисления и интерфейсы репозиториев; не зависит от других проектов |
+| `DryCleaning.Contracts` | DTO и интерфейсы сервисов: контракт API, общий для сервера и его клиентов |
+| `DryCleaning.Application` | Сервисы предметной области: CRUD, пять аналитических запросов, бизнес-правила |
+| `DryCleaning.Infrastructure.InMemory` | Реализации репозиториев на коллекциях в памяти с потокобезопасным доступом |
+| `DryCleaning.Infrastructure.EfCore` | Репозитории на Entity Framework Core: контекст, конфигурации сущностей и миграции MySQL |
+| `DryCleaning.Api` | Контроллеры, регистрации зависимостей и обработчик ошибок; точка входа |
+| `DryCleaning.AppHost` | Оркестратор Aspire: контейнер MySQL, база данных `cleaning-db` и запуск API с ожиданием готовности |
+| `DryCleaning.ServiceDefaults` | Общие настройки хоста: телеметрия, health checks, логирование |
+| `DryCleaning.Tests` | Модульные и интеграционные тесты (xunit.v3) |
 
-Хранение данных на этом этапе допускается осуществлять в памяти в виде коллекций.
-<br> 
-</details>
-<details>
-<summary>3.	«ORM» - Реализация объектно-реляционной модели. Подключение к базе данных и настройка оркестрации</summary>
-<br> 
-В третьей лабораторной работе хранение должно быть переделано c инмемори коллекций на базу данных.  
-Должны быть созданы миграции для создания таблиц в бд и их первоначального заполнения.
-<br> 
-Также необходимо настроить оркестратор Aspire на запуск сервера и базы данных.
-<br> 
-</details>
-<details>
-<summary>4.	«Инфраструктура» - Реализация сервиса генерации данных и его интеграция с сервером</summary>
-<br>  
-В четвертой лабораторной работе необходимо имплементировать сервис, который генерировал бы контракты. Контракты далее передаются в сервер и сохраняются в бд.
-Сервис должен представлять из себя отдельное приложение без референсов к серверным проектам за исключением библиотеки с контрактами.
-Отправка контрактов при помощи gRPC должна выполняться в потоковом виде.
-При использовании брокеров сообщений, необходимо предусмотреть ретраи при подключении к брокеру.
+Основное хранилище данных - MySQL: оркестратор Aspire поднимает контейнер MySQL, создаёт базу данных `cleaning-db` и передаёт серверу строку подключения переменной окружения `ConnectionStrings__cleaning-db`. Схема таблиц и начальные данные создаются миграциями Entity Framework Core - `InitialCreate` и `SeedInitialData`, - которые сервер применяет при старте; повторные запуски пропускают уже применённые миграции, поэтому данные переживают перезапуски сервера. Репозитории на Entity Framework Core регистрируются scoped вместе с контекстом `CleaningDbContext` и получают зависимости через конструктор. Дата приёма заказа хранится в колонке `date` и читается через конвертер значений DateOnly-DateTime: провайдер `MySql.EntityFrameworkCore` возвращает из такой колонки `DateTime`, поэтому миграция `ConvertReceiptDate` фиксирует изменение модели, не меняя схему.
 
-Также необходимо добавить в конфигурацию Aspire запуск генератора и (если того требует вариант) брокера сообщений.
-<br> 
-</details>
-<details>
-<summary>5.	«Клиент» - Интеграция клиентского приложения с оркестратором</summary>
-<br> 
-В пятой лабораторной необходимо добавить в конфигурацию Aspire запуск клиентского приложения для написанного ранее сервера. Клиент создается в рамках курса "Веб разработка" либо реализуется в рамках лабораторных с использованием Blazor Web Assembly.
-<br> 
-</details>
+При запуске без строки подключения - локальный запуск без Aspire и интеграционные тесты - сервер работает на репозиториях в памяти, засеиваемых генератором `DryCleaningDataSeeder`: 10 категорий, 12 клиентов, 28 изделий и 28 заказов. Даты приёма заказов вычисляются относительно даты, зафиксированной при создании набора, поэтому результаты тестов не зависят от дня запуска. Интерфейсы репозиториев остаются точкой расширения: в следующей лабораторной работе под них подключается брокер сообщений NATS, предметная логика не меняется.
 
-## Задание. Общая часть
-**Обязательно**:
-* Реализация серверной части на [.NET 10](https://learn.microsoft.com/ru-ru/dotnet/core/whats-new/dotnet-10/overview).
-* Реализация серверной части на [ASP.NET](https://dotnet.microsoft.com/ru-ru/apps/aspnet).
-* Реализация unit-тестов с использованием [xUnit v3](https://xunit.net/?tabs=cs).
-* Использование хранения данных в базе данных согласно варианту задания.
-* Оркестрация проектов при помощи [.NET Aspire 13.5](https://learn.microsoft.com/ru-ru/dotnet/aspire/get-started/aspire-overview)
-* Реализация сервиса генерации данных при помощи [Bogus](https://github.com/bchavez/Bogus) и его взаимодейсвие с сервером согласно варианту задания.
-* Автоматизация тестирования на уровне репозитория через [GitHub Actions](https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions).
-* Создание минимальной документации к проекту: страница на GitHub с информацией о задании, скриншоты приложения и прочая информация.
+## API
 
-**Факультативно**:
-* Реализация авторизации/аутентификации.
-* Реализация интеграционных тестов при помощи .NET Aspire.
-* Реализация клиента на Blazor WASM.
+CRUD-операции каждой сущности и пять аналитических запросов:
 
-Внимательно прочитайте [дискуссии](https://github.com/itsecd/enterprise-development/discussions/1) о том, как работает автоматическое распределение на ревью.
-Сразу корректно называйте свои pr, чтобы они попали на ревью нужному преподавателю.
+| Метод и маршрут | Назначение |
+|---|---|
+| `GET /api/categories`, `POST /api/categories`, `GET /api/categories/{id}`, `PUT /api/categories/{id}`, `DELETE /api/categories/{id}` | CRUD категорий изделий |
+| `GET /api/clients`, `POST /api/clients`, `GET /api/clients/{id}`, `PUT /api/clients/{id}`, `DELETE /api/clients/{id}` | CRUD клиентов |
+| `GET /api/items`, `POST /api/items`, `GET /api/items/{id}`, `PUT /api/items/{id}`, `DELETE /api/items/{id}` | CRUD принятых изделий |
+| `GET /api/orders`, `POST /api/orders`, `GET /api/orders/{id}`, `PUT /api/orders/{id}`, `DELETE /api/orders/{id}` | CRUD заказов |
+| `GET /api/orders/in-processing` | Заказы, находящиеся в обработке, по дате приёма |
+| `GET /api/clients/top-by-items?from&to&count` | Топ клиентов по числу сданных изделий за период |
+| `GET /api/clients/longest-processing` | Клиенты с максимальным сроком обработки заказов |
+| `GET /api/clients/top-spender` | Клиент с наибольшей суммой трат |
+| `GET /api/categories/most-popular?count`, `GET /api/categories/least-popular?count` | Топ наиболее и наименее популярных категорий за последний год |
 
-По итогу работы в семестре должна получиться следующая информационная система:
-<details>
-<summary>C4 диаграмма</summary>
+Идентификатор созданной сущности присваивается сервером и возвращается в заголовке `Location`; в MySQL идентификаторы продолжают автоинкремент после засеянных строк. Ошибки возвращаются в формате ProblemDetails: некорректные данные - 400, отсутствующая сущность - 404, удаление сущности, на которую ссылаются другие, - 409, непредвиденная ошибка - 500 без внутренних подробностей. Преобразование исключений выполняет `ApiExceptionHandler` (`IExceptionHandler`); валидация входных DTO - атрибутами `System.ComponentModel.DataAnnotations` и `IValidatableObject`, поэтому некорректный запрос отклоняется до обращения к предметной логике.
 
-<img width="965" height="936" alt="image1" src="https://github.com/user-attachments/assets/da485c97-3108-4678-9461-5ef4aecc9f98" />
+## Документация API
 
-</details>
+OpenAPI-документ генерируется автоматически и доступен по пути `/openapi/v1.json`. Интерактивный интерфейс Scalar открывается на `http://localhost:5080/scalar`: там перечислены все эндпоинты, схемы DTO с описанием полей и кодами ответов, а запросы можно отправлять прямо из браузера.
 
-## Варианты заданий
-Номер варианта задания присваивается в начале семестра. Изменить его нельзя. Каждый вариант имеет уникальную комбинацию из предметной области, базы данных и технологии для общения сервиса генерации данных и сервера апи.
+## Запуск
 
-[Список вариантов](https://docs.google.com/document/d/1Gn70MbwrJ7gJxTkafr5xWAzxEY9B9y2cP1e2-jzsF-8/edit?usp=sharing)  
-[Список предметных областей](https://docs.google.com/document/d/1ZzvqCghe9LS444LyKmLdt3xH-T_Fp9grGw5rEEMMqRs/edit?usp=sharing)  
-[Вопросы к экзамену](https://docs.google.com/document/d/1rIo0Vp0o1mSQoYEzKcKa4u1xm2BNieZQYcITJkH9TSY/edit?usp=sharing)
+С базой данных MySQL - оркестратор Aspire поднимает контейнер MySQL, запускает сервер и открывает дашборд с телеметрией:
 
-## Схема сдачи
+```bash
+dotnet run --project src/DryCleaning.AppHost
+```
 
-На каждую из лабораторных работ необходимо сделать отдельный [Pull Request (PR)](https://docs.github.com/en/pull-requests).
+Сервер получает строку подключения переменной окружения `ConnectionStrings__cleaning-db`, при старте применяет отложенные миграции и тем самым создаёт схему и начальные данные; запуск ожидает готовности контейнера MySQL. Адрес сервера и дашборд Aspire выводятся в консоль оркестратора.
 
-Общая схема:
-1. Сделать форк данного репозитория
-2. Выполнить задание
-3. Сделать PR в данный репозиторий
-4. Исправить замечания после code review
-5. Получить approve 
-6. Прийти на занятие и защитить работу
+Без базы данных (локальная проверка; тот же режим используют интеграционные тесты):
 
-## Критерии оценивания
+```bash
+dotnet run --project src/DryCleaning.Api
+```
 
-Конкурентный принцип.
-Так как задания в первой лабораторной будут повторяться между студентами, то выделяются следующие показатели для оценки:
-1. Скорость разработки
-2. Качество разработки
-3. Полнота выполнения задания
+Сервер стартует на `http://localhost:5080` (профиль `http` в `launchSettings.json`) и работает на репозиториях в памяти с данными генератора. Статусы заказов передаются строками, например `"InProcessing"`.
 
-Быстрее делаете PR - у вас преимущество.
-Быстрее получаете Approve - у вас преимущество.
-Выполните нечто немного выходящее за рамки проекта - у вас преимущество.
+## Модульные тесты
 
-### Шкала оценивания
+Тестовые данные готовит генератор `DryCleaningDataSeeder`: даты приёма заказов вычисляются относительно даты, зафиксированной при создании набора, поэтому результаты не зависят от дня запуска. Сервисные тесты работают через фикстуру `ServiceSet` поверх тех же репозиториев, что и сервер, с часами, синхронизированными с данными. Каждый запрос покрыт отдельным тестовым классом:
 
-- **3 балла** за качество кода, из них:
-  - 2 балла - базовая оценка
-  - 1 балл (но не более) можно получить за выполнение любого из следующих пунктов:
-    - Реализация факультативного функционала
-    - Выполнение работы раньше других: первые 5 человек из каждой группы, которые сделали PR и получили approve, получают дополнительный балл
-- **3 балла** за защиту: при сдаче лабораторной работы вам задается 3 вопроса, за каждый правильный ответ - 1 балл
+| Запрос | Тестовый класс |
+|---|---|
+| Заказы, находящиеся в обработке, упорядоченные по дате приёма | `OrdersInProcessingTests` |
+| Топ-5 клиентов, сдавших больше всего изделий за заданный период | `TopClientsByItemsInPeriodTests` |
+| Клиенты, чьи заказы обрабатывались дольше всего, упорядоченные по ФИО | `ClientsWithLongestProcessingTests` |
+| Топ-5 наиболее и наименее популярных категорий изделий за последний год | `CategoryPopularityTests` |
+| Клиент, потративший наибольшую сумму за весь период работы химчистки | `TopSpenderClientTests` |
 
-У вас 2 попытки пройти ревью (первичное ревью, ревью по результатам исправления). Если замечания по итогу не исправлены, то снимается один балл за код лабораторной работы.
+CRUD-правила сервисов покрывают `CategoryServiceTests`, `ClientServiceTests`, `ItemServiceTests`, `OrderServiceTests` (присвоение идентификатора, валидация, ссылки на несуществующие сущности, запрет удаления используемых записей).
 
-## Вопросы и обратная связь по курсу
+Репозитории на Entity Framework Core покрыты тестами на SQLite: фикстура `EfSqliteSet` поднимает базу данных SQLite в памяти, создаёт схему `EnsureCreated` и засеивает её тем же набором данных, что и миграция `SeedInitialData` в MySQL, — идентификаторы 1..N. `EfCategoryRepositoryTests`, `EfClientRepositoryTests`, `EfItemRepositoryTests` и `EfOrderRepositoryTests` проверяют присвоение идентификаторов после сида, копирование свойств при обновлении, подгрузку связей клиента, изделия и категории, запрет удаления используемых строк внешними ключами Restrict на уровне базы данных и все пять аналитических методов `EfOrderRepository` на эталонных данных. Тесты не требуют установленного MySQL и выполняются в CI вместе с остальными.
 
-Чтобы задать вопрос по лабораторной, воспользуйтесь [соотвествующим разделом дискуссий](https://github.com/itsecd/enterprise-development/discussions/categories/questions) или заведите [ишью](https://github.com/itsecd/enterprise-development/issues/new).  
-Если у вас появились идеи/пожелания/прочие полезные мысли по преподаваемой дисциплине, их можно оставить [здесь](https://github.com/itsecd/enterprise-development/discussions/categories/ideas).
+Интеграционные тесты `ApiTests` поднимают приложение через `WebApplicationFactory` и проверяют его по настоящему HTTP-контракту, без запущенного сервера: строка подключения не задаётся, поэтому приложение работает на репозиториях в памяти и не требует внешних сервисов. Проверяются полный жизненный цикл CRUD (201 → 200 → 204 → 404), отклонение отсутствующих и некорректных полей без изменения хранилища, конфликт 409 при удалении связанных сущностей, безопасное сообщение ProblemDetails при 500, эталонные результаты всех пяти аналитических запросов и соответствие OpenAPI-документа контракту (серверные поля отсутствуют в схемах запросов, каждая операция объявляет ответ 500).
+
+Принятые допущения:
+
+- длительность обработки заказа определяется его сроком выполнения (`CompletionTermDays`), так как фактическая дата завершения в предметной области не хранится;
+- категории без заказов за последний год считаются наименее популярными (0 заказов);
+- отменённые заказы не оплачиваются и не учитываются в сумме трат клиентов.
+
+## Структура решения
+
+```text
+enterprise-development/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── DryCleaning.slnx
+├── README.md
+├── src/
+│   ├── DryCleaning.Api/
+│   │   ├── Controllers/
+│   │   │   ├── CategoriesController.cs
+│   │   │   ├── ClientsController.cs
+│   │   │   ├── ItemsController.cs
+│   │   │   └── OrdersController.cs
+│   │   ├── Extensions/
+│   │   │   └── ServiceCollectionExtensions.cs
+│   │   ├── Infrastructure/
+│   │   │   └── ApiExceptionHandler.cs
+│   │   ├── Properties/
+│   │   │   └── launchSettings.json
+│   │   ├── DryCleaning.Api.csproj
+│   │   └── Program.cs
+│   ├── DryCleaning.Application/
+│   │   ├── Exceptions/
+│   │   │   └── EntityInUseException.cs
+│   │   ├── Services/
+│   │   │   ├── CategoryService.cs
+│   │   │   ├── ClientService.cs
+│   │   │   ├── ItemService.cs
+│   │   │   └── OrderService.cs
+│   │   └── DryCleaning.Application.csproj
+│   ├── DryCleaning.Contracts/
+│   │   ├── Dto/
+│   │   │   ├── CategoryDto.cs
+│   │   │   ├── CategoryPopularityDto.cs
+│   │   │   ├── ClientDto.cs
+│   │   │   ├── ClientItemsCountDto.cs
+│   │   │   ├── ClientSpendingDto.cs
+│   │   │   ├── ItemDto.cs
+│   │   │   ├── OrderDto.cs
+│   │   │   ├── UpsertCategoryDto.cs
+│   │   │   ├── UpsertClientDto.cs
+│   │   │   ├── UpsertItemDto.cs
+│   │   │   └── UpsertOrderDto.cs
+│   │   ├── Interfaces/
+│   │   │   ├── ICategoryService.cs
+│   │   │   ├── IClientService.cs
+│   │   │   ├── IItemService.cs
+│   │   │   └── IOrderService.cs
+│   │   └── DryCleaning.Contracts.csproj
+│   ├── DryCleaning.Domain/
+│   │   ├── Entities/
+│   │   │   ├── Category.cs
+│   │   │   ├── Client.cs
+│   │   │   ├── Item.cs
+│   │   │   └── Order.cs
+│   │   ├── Enums/
+│   │   │   ├── CleaningType.cs
+│   │   │   └── OrderStatus.cs
+│   │   ├── Interfaces/
+│   │   │   ├── ICategoryRepository.cs
+│   │   │   ├── IClientRepository.cs
+│   │   │   ├── IItemRepository.cs
+│   │   │   ├── IOrderRepository.cs
+│   │   │   └── IRepository.cs
+│   │   ├── Models/
+│   │   │   └── ClientItemsCount.cs
+│   │   ├── Seeds/
+│   │   │   ├── DryCleaningData.cs
+│   │   │   └── DryCleaningDataSeeder.cs
+│   │   └── DryCleaning.Domain.csproj
+│   ├── DryCleaning.Infrastructure.InMemory/
+│   │   ├── InMemoryCategoryRepository.cs
+│   │   ├── InMemoryClientRepository.cs
+│   │   ├── InMemoryItemRepository.cs
+│   │   ├── InMemoryOrderRepository.cs
+│   │   ├── InMemoryRepository.cs
+│   │   └── DryCleaning.Infrastructure.InMemory.csproj
+│   ├── DryCleaning.Infrastructure.EfCore/
+│   │   ├── Migrations/
+│   │   │   ├── 20261202150540_InitialCreate.cs
+│   │   │   ├── 20261202150540_InitialCreate.Designer.cs
+│   │   │   ├── 20261202150622_SeedInitialData.cs
+│   │   │   ├── 20261202150622_SeedInitialData.Designer.cs
+│   │   │   ├── 20261203110258_ConvertReceiptDate.cs
+│   │   │   ├── 20261203110258_ConvertReceiptDate.Designer.cs
+│   │   │   └── CleaningDbContextModelSnapshot.cs
+│   │   ├── CategoryConfiguration.cs
+│   │   ├── ClientConfiguration.cs
+│   │   ├── CleaningDbContext.cs
+│   │   ├── DesignTimeDbContextFactory.cs
+│   │   ├── EfCategoryRepository.cs
+│   │   ├── EfClientRepository.cs
+│   │   ├── EfItemRepository.cs
+│   │   ├── EfOrderRepository.cs
+│   │   ├── EfRepository.cs
+│   │   ├── ItemConfiguration.cs
+│   │   ├── OrderConfiguration.cs
+│   │   ├── ServiceCollectionExtensions.cs
+│   │   └── DryCleaning.Infrastructure.EfCore.csproj
+│   ├── DryCleaning.ServiceDefaults/
+│   │   ├── Extensions.cs
+│   │   └── DryCleaning.ServiceDefaults.csproj
+│   └── DryCleaning.AppHost/
+│       ├── Properties/
+│       │   └── launchSettings.json
+│       ├── AppHost.cs
+│       ├── aspire.config.json
+│       └── DryCleaning.AppHost.csproj
+└── tests/
+    └── DryCleaning.Tests/
+        ├── ApiTests.cs
+        ├── CategoryPopularityTests.cs
+        ├── CategoryServiceTests.cs
+        ├── ClientServiceTests.cs
+        ├── ClientsWithLongestProcessingTests.cs
+        ├── DryCleaning.Tests.csproj
+        ├── EfCategoryRepositoryTests.cs
+        ├── EfClientRepositoryTests.cs
+        ├── EfItemRepositoryTests.cs
+        ├── EfOrderRepositoryTests.cs
+        ├── EfSqliteSet.cs
+        ├── ItemServiceTests.cs
+        ├── OrderServiceTests.cs
+        ├── OrdersInProcessingTests.cs
+        ├── ServiceSet.cs
+        ├── TopClientsByItemsInPeriodTests.cs
+        ├── TopSpenderClientTests.cs
+        └── xunit.runner.json
+```
+
+## Сборка и запуск тестов
+
+Локально тесты запускаются одной командой:
+
+```bash
+dotnet test
+```

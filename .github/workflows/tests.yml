@@ -1,0 +1,35 @@
+name: Tests
+
+on:
+  push:
+    branches: [ master, main, lab1, lab2, lab3 ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Setup Aspire CLI
+        run: |
+          dotnet tool install --global aspire.cli --version 13.5.4
+          mkdir -p "$HOME/.aspire/cli"
+          touch "$HOME/.aspire/cli/cli.firstUseSentinel"
+          "$HOME/.dotnet/tools/aspire" setup --install-path "$HOME/.aspire"
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Test
+        run: dotnet test --no-build --verbosity normal
