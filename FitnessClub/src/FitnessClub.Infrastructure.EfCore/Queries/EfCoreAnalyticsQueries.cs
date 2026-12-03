@@ -2,6 +2,7 @@ using FitnessClub.Contracts.Dtos.Analytics;
 using FitnessClub.Contracts.Dtos.Read;
 using FitnessClub.Contracts.Interfaces;
 using FitnessClub.Infrastructure.EfCore.Persistence;
+using FitnessClub.Infrastructure.EfCore.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitnessClub.Infrastructure.EfCore.Queries;
@@ -143,7 +144,7 @@ public class EfCoreAnalyticsQueries(FitnessClubDbContext dbContext) : IAnalytics
             .Where(booking =>
                 booking.Hall.Id == hallId &&
                 booking.DateTime <= dateTime &&
-                dateTime < booking.DateTime + booking.Duration)
+                dateTime < BookingDbFunctions.AddTime(booking.DateTime, booking.Duration))
             .AnyAsync(cancellationToken) == false;
     }
 }

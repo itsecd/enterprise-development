@@ -19,6 +19,7 @@ public static class DependencyInjection
     public static IServiceCollection AddEfCoreStorage(this IServiceCollection services)
     {
         services.AddScoped(typeof(IRepository<>), typeof(EfCoreRepository<>));
+        services.AddScoped<IBookingScheduleQueries, EfCoreBookingScheduleQueries>();
         services.AddScoped<IAnalyticsQueries, EfCoreAnalyticsQueries>();
         return services;
     }
