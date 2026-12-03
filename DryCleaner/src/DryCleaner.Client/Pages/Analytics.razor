@@ -1,0 +1,381 @@
+﻿@page "/analytics"
+@attribute [Authorize]
+@using DryCleaner.Contracts.Dtos.Analytics
+@using DryCleaner.Contracts.Dtos.Orders
+@using System.Net
+@using System.Net.Http.Json
+@using System.Globalization
+@inject HttpClient Http
+@inject AuthService Auth
+
+<PageTitle>Аналитика</PageTitle>
+
+<h1>Аналитика химчистки</h1>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+<div class="card p-3 mb-4">
+
+    <h4>Параметры аналитики</h4>
+
+    <div class="row g-3 align-items-end">
+
+        <div class="col-md-4">
+            <label class="form-label">Начало периода</label>
+
+            <input type="date"
+                   class="form-control"
+                   @bind="from"
+                   disabled="@isBusy" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Конец периода</label>
+
+            <input type="date"
+                   class="form-control"
+                   @bind="to"
+                   disabled="@isBusy" />
+        </div>
+
+        <div class="col-md-4">
+            <button class="btn btn-primary"
+                    @onclick="LoadAsync"
+                    disabled="@isBusy">
+                Обновить аналитику
+            </button>
+        </div>
+
+    </div>
+
+    <small class="text-muted mt-2">
+        Период применяется к статистике клиентов и категорий.
+    </small>
+
+</div>
+
+@if (isBusy)
+{
+    <p>Выполняются аналитические запросы...</p>
+}
+else if (hasResults)
+{
+    <div class="card p-3 mb-4">
+
+        <h4>1. Заказы в обработке</h4>
+
+        <p>Количество заказов: @ordersInProgress.Count</p>
+
+        @if (ordersInProgress.Count == 0)
+        {
+            <p>Заказы в обработке отсутствуют.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Клиент</th>
+                            <th>Изделие</th>
+                            <th>Дата приёма</th>
+                            <th>Срок (дни)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var order in ordersInProgress)
+                        {
+                            <tr>
+                                <td>@order.Id</td>
+                                <td>@order.Client.FullName</td>
+                                <td>@order.Item.Name</td>
+                                <td>
+                                    @order.AcceptanceDate.ToString("dd.MM.yyyy")
+                                </td>
+                                <td>@order.CompletionDays</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+
+    </div>
+
+    <div class="card p-3 mb-4">
+
+        <h4>2. Топ-5 клиентов по количеству заказов</h4>
+
+        @if (topClients.Count == 0)
+        {
+            <p>За выбранный период данных нет.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped">
+
+                    <thead>
+                        <tr>
+                            <th>ID клиента</th>
+                            <th>ФИО</th>
+                            <th>Количество заказов</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var client in topClients)
+                        {
+                            <tr>
+                                <td>@client.ClientId</td>
+                                <td>@client.ClientFullName</td>
+                                <td>@client.OrdersCount</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+
+    </div>
+
+    <div class="card p-3 mb-4">
+
+        <h4>3. Клиенты с самыми долгими заказами</h4>
+
+        @if (longestOrders.Count == 0)
+        {
+            <p>Данные отсутствуют.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped">
+
+                    <thead>
+                        <tr>
+                            <th>ID клиента</th>
+                            <th>ФИО</th>
+                            <th>Максимальный срок (дни)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var client in longestOrders)
+                        {
+                            <tr>
+                                <td>@client.ClientId</td>
+                                <td>@client.ClientFullName</td>
+                                <td>@client.MaxCompletionDays</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+
+    </div>
+
+    <div class="card p-3 mb-4">
+
+        <h4>4. Популярность категорий изделий</h4>
+
+        @if (categoryStats is not null)
+        {
+            <div class="row">
+
+                @foreach (var group in new[]
+                {
+                    (Title: "Самые популярные",
+                        Rows: categoryStats.MostPopular),
+
+                    (Title: "Самые непопулярные",
+                        Rows: categoryStats.LeastPopular)
+                })
+                {
+                    <div class="col-lg-6">
+
+                        <h5>@group.Title</h5>
+
+                        @if (group.Rows.Count == 0)
+                        {
+                            <p>Данные отсутствуют.</p>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Категория</th>
+                                            <th>Заказы</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        @foreach (var category in group.Rows)
+                                        {
+                                            <tr>
+                                                <td>@category.CategoryId</td>
+                                                <td>@category.CategoryName</td>
+                                                <td>@category.OrdersCount</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+
+                                </table>
+                            </div>
+                        }
+
+                    </div>
+                }
+
+            </div>
+        }
+        else
+        {
+            <p>Данные отсутствуют.</p>
+        }
+
+    </div>
+
+    <div class="card p-3 mb-4">
+
+        <h4>5. Клиент с максимальной суммой трат</h4>
+
+        @if (maxSpender is null)
+        {
+            <p>Данные отсутствуют.</p>
+        }
+        else
+        {
+            <p>ID клиента: @maxSpender.ClientId</p>
+
+            <h5>@maxSpender.ClientFullName</h5>
+
+            <p>Общая сумма трат:</p>
+
+            <h3 class="text-success">
+                @maxSpender.TotalSpent.ToString("F2")
+            </h3>
+        }
+
+    </div>
+}
+
+@code {
+    private DateTime from = new(DateTime.Today.Year, 1, 1);
+    private DateTime to = DateTime.Today;
+
+    private List<OrderDto> ordersInProgress = [];
+    private List<TopClientDto> topClients = [];
+    private List<LongestOrderClientDto> longestOrders = [];
+
+    private CategoryStatDto? categoryStats;
+    private MaxSpenderDto? maxSpender;
+
+    private string error = "";
+    private bool isBusy;
+    private bool hasResults;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        error = "";
+        hasResults = false;
+
+        if (from.Date > to.Date)
+        {
+            error = "Дата начала периода не может быть позже даты окончания.";
+            return;
+        }
+
+        isBusy = true;
+
+        try
+        {
+            var endDate = to.Date.AddTicks(
+                TimeSpan.TicksPerDay - 1);
+
+            var fromValue = from.Date.ToString(
+                "yyyy-MM-ddTHH:mm:ss.fffffff",
+                CultureInfo.InvariantCulture);
+
+            var toValue = endDate.ToString(
+                "yyyy-MM-ddTHH:mm:ss.fffffff",
+                CultureInfo.InvariantCulture);
+
+            var period =
+                $"from={Uri.EscapeDataString(fromValue)}" +
+                $"&to={Uri.EscapeDataString(toValue)}";
+
+            ordersInProgress =
+                await GetAsync<List<OrderDto>>(
+                    "orders-in-progress") ?? [];
+
+            topClients =
+                await GetAsync<List<TopClientDto>>(
+                    $"top5-clients?{period}") ?? [];
+
+            longestOrders =
+                await GetAsync<List<LongestOrderClientDto>>(
+                    "longest-orders") ?? [];
+
+            categoryStats =
+                await GetAsync<CategoryStatDto>(
+                    $"top5-categories?{period}");
+
+            maxSpender =
+                await GetAsync<MaxSpenderDto>(
+                    "max-spender");
+
+            hasResults = true;
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            Auth.Logout();
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось загрузить аналитику: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task<T?> GetAsync<T>(string resource)
+        where T : class
+    {
+        using var response = await Http.GetAsync(
+            $"api/analytics/{resource}");
+
+        if (response.StatusCode == HttpStatusCode.NoContent)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<T>();
+    }
+}

@@ -1,0 +1,357 @@
+﻿@page "/orders"
+@attribute [Authorize]
+@using DryCleaner.Contracts.Dtos.Orders
+@using DryCleaner.Contracts.Dtos.Clients
+@using DryCleaner.Contracts.Dtos.Items
+@using System.Net
+@using Microsoft.JSInterop
+@inject CrudApiService Crud
+@inject IJSRuntime JS
+@inject AuthService Auth
+
+<PageTitle>Заказы</PageTitle>
+
+<h1>Заказы химчистки</h1>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+<div class="card p-3 mb-4">
+
+    <h4>
+        @(editingId.HasValue
+            ? "Редактирование заказа"
+            : "Добавление заказа")
+    </h4>
+
+    <EditForm Model="@model" OnValidSubmit="SaveAsync">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Клиент</label>
+
+            <InputSelect class="form-select"
+                         @bind-Value="model.ClientId"
+                         disabled="@isBusy">
+
+                <option value="0">Выберите клиента</option>
+
+                @foreach (var client in clients)
+                {
+                    <option value="@client.Id">
+                        @client.FullName
+                    </option>
+                }
+
+            </InputSelect>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Изделие</label>
+
+            <InputSelect class="form-select"
+                         @bind-Value="model.ItemId"
+                         disabled="@isBusy">
+
+                <option value="0">Выберите изделие</option>
+
+                @foreach (var item in items)
+                {
+                    <option value="@item.Id">
+                        @item.Name
+                    </option>
+                }
+
+            </InputSelect>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                Срок выполнения в днях
+            </label>
+
+            <InputNumber class="form-control"
+                         @bind-Value="model.CompletionDays"
+                         disabled="@isBusy" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Статус заказа</label>
+
+            <InputSelect class="form-select"
+                         @bind-Value="model.Status"
+                         disabled="@isBusy">
+
+                @foreach (var status in statuses)
+                {
+                    <option value="@status.Key">
+                        @status.Value
+                    </option>
+                }
+
+            </InputSelect>
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary"
+                disabled="@isBusy">
+
+            @(editingId.HasValue
+                ? "Сохранить изменения"
+                : "Добавить заказ")
+
+        </button>
+
+        @if (editingId.HasValue)
+        {
+            <button type="button"
+                    class="btn btn-secondary"
+                    @onclick="ResetForm"
+                    disabled="@isBusy">
+                Отмена
+            </button>
+        }
+
+    </EditForm>
+
+</div>
+
+<h4>Список заказов</h4>
+
+@if (isBusy)
+{
+    <p>Выполняется запрос...</p>
+}
+
+@if (orders.Count == 0 && !isBusy)
+{
+    <p>Заказы не найдены.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Клиент</th>
+                    <th>Изделие</th>
+                    <th>Дата приёма</th>
+                    <th>Срок (дни)</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var order in orders)
+                {
+                    <tr>
+                        <td>@order.Id</td>
+                        <td>@order.Client.FullName</td>
+                        <td>@order.Item.Name</td>
+                        <td>
+                            @order.AcceptanceDate.ToString("dd.MM.yyyy")
+                        </td>
+                        <td>@order.CompletionDays</td>
+
+                        <td>
+                            <span class="badge @GetStatusClass(order.Status)">
+                                @GetStatusName(order.Status)
+                            </span>
+                        </td>
+
+                        <td>
+                            <button class="btn btn-sm btn-warning"
+                                    @onclick="() => StartEdit(order)"
+                                    disabled="@isBusy">
+                                Изменить
+                            </button>
+
+                            <button class="btn btn-sm btn-danger"
+                                    @onclick="() => DeleteAsync(order.Id)"
+                                    disabled="@isBusy">
+                                Удалить
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+        </table>
+    </div>
+}
+
+@code {
+    private List<OrderDto> orders = [];
+    private List<ClientDto> clients = [];
+    private List<ItemDto> items = [];
+
+    private readonly Dictionary<string, string> statuses = new()
+    {
+        ["Accepted"] = "Принят",
+        ["InProgress"] = "В обработке",
+        ["Ready"] = "Готов к выдаче",
+        ["Completed"] = "Завершён",
+        ["Cancelled"] = "Отменён"
+    };
+
+    private OrderCreateDto model = new()
+    {
+        ClientId = 0,
+        ItemId = 0,
+        CompletionDays = 1,
+        Status = "Accepted"
+    };
+
+    private int? editingId;
+    private string error = "";
+    private bool isBusy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            clients = (await Crud.GetAllAsync<ClientDto>("clients"))
+                .OrderBy(client => client.FullName)
+                .ToList();
+
+            items = (await Crud.GetAllAsync<ItemDto>("items"))
+                .OrderBy(item => item.Name)
+                .ToList();
+
+            await LoadAsync();
+        });
+    }
+
+    private async Task LoadAsync()
+    {
+        orders = (await Crud.GetAllAsync<OrderDto>("orders"))
+            .OrderBy(order => order.Id)
+            .ToList();
+    }
+
+    private async Task SaveAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            if (editingId.HasValue)
+            {
+                await Crud.UpdateAsync(
+                    "orders", editingId.Value, model);
+            }
+            else
+            {
+                await Crud.CreateAsync("orders", model);
+            }
+
+            ResetForm();
+            await LoadAsync();
+        });
+    }
+
+    private void StartEdit(OrderDto order)
+    {
+        editingId = order.Id;
+
+        model = new OrderCreateDto
+        {
+            ClientId = order.Client.Id,
+            ItemId = order.Item.Id,
+            CompletionDays = order.CompletionDays,
+            Status = order.Status
+        };
+
+        error = "";
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        await ExecuteAsync(async () =>
+        {
+            var confirmed = await JS.InvokeAsync<bool>(
+                "confirm", "Удалить заказ?");
+
+            if (!confirmed)
+                return;
+
+            await Crud.DeleteAsync("orders", id);
+
+            if (editingId == id)
+                ResetForm();
+
+            await LoadAsync();
+        });
+    }
+
+    private void ResetForm()
+    {
+        editingId = null;
+
+        model = new OrderCreateDto
+        {
+            ClientId = 0,
+            ItemId = 0,
+            CompletionDays = 1,
+            Status = "Accepted"
+        };
+
+        error = "";
+    }
+
+    private string GetStatusName(string status)
+    {
+        return statuses.TryGetValue(status, out var name)
+            ? name
+            : status;
+    }
+
+    private string GetStatusClass(string status)
+    {
+        return status switch
+        {
+            "Accepted" => "bg-secondary",
+            "InProgress" => "bg-primary",
+            "Ready" => "bg-warning text-dark",
+            "Completed" => "bg-success",
+            "Cancelled" => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private async Task ExecuteAsync(Func<Task> action)
+    {
+        error = "";
+        isBusy = true;
+
+        try
+        {
+            await action();
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            error = "Операция невозможна из-за связанных записей.";
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            Auth.Logout();
+        }
+        catch (Exception ex)
+        {
+            error = $"Не удалось выполнить операцию: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

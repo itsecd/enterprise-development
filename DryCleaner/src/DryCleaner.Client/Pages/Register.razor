@@ -1,0 +1,114 @@
+﻿@page "/register"
+@using System.Net
+@inject AuthService Auth
+
+<PageTitle>Регистрация</PageTitle>
+
+<h2>Регистрация пользователя</h2>
+
+<div class="card p-4" style="max-width: 450px;">
+
+    <form @onsubmit="RegisterAsync" @onsubmit:preventDefault>
+
+        <div class="mb-3">
+            <label class="form-label">Логин</label>
+            <input class="form-control"
+                   @bind="username"
+                   minlength="3"
+                   maxlength="100"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Пароль</label>
+            <input class="form-control"
+                   type="password"
+                   @bind="password"
+                   minlength="8"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Повторите пароль</label>
+            <input class="form-control"
+                   type="password"
+                   @bind="confirmPassword"
+                   required />
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary w-100"
+                disabled="@(isLoading || isRegistered)">
+            Зарегистрироваться
+        </button>
+
+    </form>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger mt-3">
+            @error
+        </div>
+    }
+
+    @if (isRegistered)
+    {
+        <div class="alert alert-success mt-3">
+            Регистрация успешно завершена!
+        </div>
+    }
+
+    <p class="mt-3 mb-0">
+        Уже есть аккаунт?
+        <a href="login">Войти</a>
+    </p>
+
+</div>
+
+@code {
+    private string username = "";
+    private string password = "";
+    private string confirmPassword = "";
+    private string error = "";
+    private bool isLoading;
+    private bool isRegistered;
+
+    private async Task RegisterAsync()
+    {
+        error = "";
+
+        if (password != confirmPassword)
+        {
+            error = "Пароли не совпадают";
+            return;
+        }
+
+        isLoading = true;
+
+        try
+        {
+            await Auth.RegisterAsync(new RegisterRequest
+            {
+                Username = username,
+                Password = password
+            });
+
+            isRegistered = true;
+            password = "";
+            confirmPassword = "";
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            error = "Пользователь с таким логином уже существует";
+        }
+        catch (Exception)
+        {
+            error = "Не удалось зарегистрировать пользователя";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

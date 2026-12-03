@@ -134,3 +134,489 @@
 
 Чтобы задать вопрос по лабораторной, воспользуйтесь [соотвествующим разделом дискуссий](https://github.com/itsecd/enterprise-development/discussions/categories/questions) или заведите [ишью](https://github.com/itsecd/enterprise-development/issues/new).  
 Если у вас появились идеи/пожелания/прочие полезные мысли по преподаваемой дисциплине, их можно оставить [здесь](https://github.com/itsecd/enterprise-development/discussions/categories/ideas).
+
+
+# Лабораторная работа №5 — Интеграция клиентского приложения с оркестратором «Химчистка»
+
+Учебный проект по дисциплине «Разработка корпоративных приложений» на платформе **.NET 10**.
+
+В пятой лабораторной работе реализовано клиентское приложение на Blazor WebAssembly и выполнена его интеграция с оркестратором .NET Aspire. Клиент взаимодействует с ранее разработанным REST API и предоставляет пользовательский интерфейс для регистрации, авторизации, управления данными химчистки и просмотра аналитики.
+
+## Предметная область
+
+В базе данных химчистки хранятся сведения о принятых изделиях, клиентах и заказах.
+
+- **Изделие** — наименование, категория, материал.
+- **Категория изделия** — справочник: название, рекомендуемый вид чистки, стоимость.
+- **Клиент** — ФИО, телефон.
+- **Заказ** — клиент, изделие, дата приёма, срок выполнения, статус.
+- **Пользователь** — имя пользователя и хеш пароля.
+
+Данные хранятся в базе данных **MySQL**. Для работы с БД используется **Entity Framework Core** с провайдером **Pomelo**.
+
+## Технологии
+
+- .NET 10, ASP.NET Core Web API.
+- Blazor WebAssembly, Razor.
+- HTML, CSS, Bootstrap.
+- HttpClient, REST API, JSON, CORS.
+- Entity Framework Core 9, Pomelo.EntityFrameworkCore.MySql.
+- Aspire.Pomelo.EntityFrameworkCore.MySql.
+- MySQL, MySqlConnector.
+- .NET Aspire 13.6.5, Docker.
+- gRPC, Protocol Buffers (Protobuf), HTTP/2.
+- Bogus — генерация тестовых данных.
+- JWT, ASP.NET Core Identity PasswordHasher.
+- Microsoft.AspNetCore.OpenApi, Scalar UI.
+- xUnit v3, Aspire.Hosting.Testing.
+- OpenTelemetry, LINQ, GitHub Actions.
+
+## Архитектура
+
+Проект разделён на слои и дополнен отдельными приложениями генерации данных и пользовательского интерфейса:
+
+- **Domain** — доменные сущности, интерфейсы репозиториев, начальные данные (`DataSeed`).
+- **Contracts** — DTO для чтения и записи, интерфейсы сервисов (`IApplicationService`, `IAnalyticsService`, `IOrderService`), общий Protobuf-контракт `orders.proto`.
+- **Application** — бизнес-логика (`ClientService`, `OrderService`, `ItemService`, `CategoryService`, `AnalyticsService`), преобразование сущностей и DTO (`Mapper`).
+- **Infrastructure.EFCore** — реализация репозиториев через EF Core, `DryCleanerDbContext`, миграции.
+- **Infrastructure.InMemory** — реализация репозиториев с хранением данных в памяти.
+- **Api** — REST-контроллеры, глобальный `ExceptionHandlingMiddleware`, настройка DI, gRPC-клиент и фоновый сервис `OrderGenerationBackgroundService`.
+- **Generator** — библиотека генерации заказов (`OrderGenerator`) с использованием Bogus.
+- **Generator.Grpc.Host** — gRPC-сервер (`OrderStreamingService`), обеспечивающий потоковую передачу заказов.
+- **Client** — клиентское приложение на Blazor WebAssembly для взаимодействия с REST API.
+- **AppHost** — проект Aspire для оркестрации MySQL, API, gRPC-сервера генератора и клиентского приложения.
+- **ServiceDefaults** — общие настройки сервисов (OpenTelemetry, HealthChecks, Service Discovery).
+- **Tests** — модульные xUnit-тесты аналитических запросов.
+- **IntegrationTests** — интеграционные тесты API, gRPC и сохранения заказов в MySQL.
+
+## Структура
+
+```text
+enterprise-development/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── docs/
+│   └── ...
+├── DryCleaner/
+│   ├── src/
+│   │   ├── DryCleaner.Domain/
+│   │   ├── DryCleaner.Contracts/
+│   │   │   └── Protos/
+│   │   │       └── orders.proto
+│   │   ├── DryCleaner.Application/
+│   │   ├── DryCleaner.Infrastructure.EFCore/
+│   │   ├── DryCleaner.Infrastructure.InMemory/
+│   │   ├── DryCleaner.Api/
+│   │   │   └── BackgroundServices/
+│   │   │       └── OrderGenerationBackgroundService.cs
+│   │   ├── DryCleaner.Generator/
+│   │   │   └── OrderGenerator.cs
+│   │   ├── DryCleaner.Generator.Grpc.Host/
+│   │   │   └── Services/
+│   │   │       └── OrderStreamingService.cs
+│   │   ├── DryCleaner.Client/
+│   │   │   ├── Layout/
+│   │   │   │   ├── MainLayout.razor
+│   │   │   │   └── NavMenu.razor
+│   │   │   ├── Models/
+│   │   │   │   └── LoginResponse.cs
+│   │   │   ├── Pages/
+│   │   │   │   ├── Analytics.razor
+│   │   │   │   ├── Categories.razor
+│   │   │   │   ├── Clients.razor
+│   │   │   │   ├── Home.razor
+│   │   │   │   ├── Items.razor
+│   │   │   │   ├── Login.razor
+│   │   │   │   ├── NotFound.razor
+│   │   │   │   ├── Orders.razor
+│   │   │   │   └── Register.razor
+│   │   │   ├── Services/
+│   │   │   │   ├── AuthService.cs
+│   │   │   │   └── CrudApiService.cs
+│   │   │   ├── wwwroot/
+│   │   │   │   ├── appsettings.json
+│   │   │   │   ├── css/
+│   │   │   │   ├── lib/
+│   │   │   │   └── index.html
+│   │   │   ├── App.razor
+│   │   │   ├── _Imports.razor
+│   │   │   └── Program.cs
+│   │   ├── DryCleaner.AppHost/
+│   │   └── DryCleaner.ServiceDefaults/
+│   ├── tests/
+│   │   ├── DryCleaner.Tests/
+│   │   └── DryCleaner.IntegrationTests/
+│   │       ├── AppHostFixture.cs
+│   │       └── ApiIntegrationTests.cs
+│   └── DryCleaner.slnx
+└── README.md
+```
+
+## Функциональность
+
+- **CRUD** для клиентов, изделий, категорий и заказов.
+- **Аналитика**:
+  - Заказы в обработке, упорядоченные по дате приёма.
+  - Топ-5 клиентов по количеству заказов за период.
+  - Клиенты с самыми долгими заказами.
+  - Топ-5 популярных и непопулярных категорий за период.
+  - Клиент, потративший наибольшую сумму за всё время.
+- **Регистрация пользователей** — создание учётных записей с хешированием паролей.
+- **Аутентификация и авторизация** — JWT-токены для доступа к защищённым контроллерам.
+- **Клиентское приложение** — пользовательский интерфейс на Blazor WebAssembly.
+- **Документация API** — OpenAPI и Scalar UI с русскими описаниями эндпоинтов.
+- **База данных** — MySQL в Docker-контейнере, управляемом Aspire.
+- **Миграции** — создание таблиц и заполнение начальными данными (`HasData`).
+- **Связанные данные** — DTO заказов содержат данные клиентов и изделий, DTO изделий содержат данные категорий. Для загрузки связанных сущностей используются `Include()` и `ThenInclude()`.
+- **Генерация заказов** — создание случайных заказов с помощью Bogus и передача через gRPC Server Streaming.
+- **Автоматическое сохранение** — получение и обработка заказов фоновым сервисом API с последующей записью в MySQL.
+
+## Клиентское приложение
+
+Клиентское приложение реализовано с использованием **Blazor WebAssembly**. Код приложения выполняется в браузере пользователя. Взаимодействие с сервером осуществляется через HTTP-запросы к REST API.
+
+Для оформления интерфейса используются Razor-компоненты и Bootstrap.
+
+### Интеграция с Aspire
+
+Клиентское приложение добавлено в решение `DryCleaner.slnx` и зарегистрировано в `DryCleaner.AppHost`.
+
+```csharp
+var client = builder.AddProject<Projects.DryCleaner_Client>(
+        "drycleanerclient",
+        launchProfileName: "https")
+    .WithReference(api)
+    .WaitFor(api)
+    .WithExternalHttpEndpoints();
+
+if (!isTesting)
+{
+    client.WithEndpoint("https", endpoint => endpoint.Port = 7170)
+          .WithEndpoint("http", endpoint => endpoint.Port = 5256);
+}
+```
+
+Клиентское приложение отображается в Aspire Dashboard вместе с API, MySQL и gRPC-сервером генератора.
+
+### Взаимодействие с REST API
+
+Для отправки запросов используется `HttpClient`, зарегистрированный в `Program.cs` клиентского приложения.
+
+Адрес API задаётся в файле `DryCleaner.Client/wwwroot/appsettings.json`:
+
+```json
+{
+  "ApiBaseUrl": "https://localhost:51203/"
+}
+```
+
+Для выполнения CRUD-операций реализован универсальный сервис `CrudApiService`.
+
+| Метод | Назначение | HTTP-метод |
+| --- | --- | --- |
+| `GetAllAsync()` | Получение списка записей | GET |
+| `CreateAsync()` | Создание записи | POST |
+| `UpdateAsync()` | Обновление записи | PUT |
+| `DeleteAsync()` | Удаление записи | DELETE |
+
+Клиент использует DTO из проекта `DryCleaner.Contracts`, что позволяет переиспользовать модели данных и ограничения валидации.
+
+### Настройка CORS
+
+Для взаимодействия клиентского приложения и API настроена политика CORS `BlazorClient`.
+
+Разрешённые адреса клиентского приложения указаны в конфигурации API:
+
+```json
+"Cors": {
+    "AllowedOrigins": [
+        "https://localhost:7170",
+        "http://localhost:5256"
+    ]
+}
+```
+
+### Страницы приложения
+
+| Страница | Маршрут | Назначение |
+| --- | --- | --- |
+| Главная | `/` | Информация о системе |
+| Вход | `/login` | Аутентификация пользователя |
+| Регистрация | `/register` | Создание учётной записи |
+| Клиенты | `/clients` | Управление клиентами |
+| Категории | `/categories` | Управление категориями изделий |
+| Изделия | `/items` | Управление изделиями |
+| Заказы | `/orders` | Управление заказами |
+| Аналитика | `/analytics` | Просмотр результатов аналитических запросов |
+
+Страницы управления данными и аналитики доступны только авторизованным пользователям.
+
+### Управление данными
+
+Для клиентов, категорий, изделий и заказов реализованы операции создания, просмотра, редактирования и удаления.
+
+При работе с данными используются:
+
+- `EditForm` — формы добавления и редактирования.
+- `DataAnnotationsValidator` — проверка ограничений DTO.
+- `ValidationSummary` — отображение ошибок валидации.
+- `InputText` — ввод текстовых данных.
+- `InputNumber` — ввод числовых данных.
+- `InputSelect` — выбор связанных сущностей и статусов заказов.
+- `IJSRuntime` — подтверждение удаления записей.
+
+Записи в CRUD-таблицах отображаются в порядке возрастания идентификаторов.
+
+При создании и редактировании изделия категория выбирается из выпадающего списка.
+
+При создании и редактировании заказа пользователь выбирает клиента, изделие, срок выполнения и статус.
+
+Поддерживаются следующие статусы заказов:
+
+| Статус | Отображение в интерфейсе |
+| --- | --- |
+| `Accepted` | Принят |
+| `InProgress` | В обработке |
+| `Ready` | Готов к выдаче |
+| `Completed` | Завершён |
+| `Cancelled` | Отменён |
+
+Для удобства пользователя статусы заказов выделяются цветом.
+
+При попытке удаления связанных записей, запрещённого сервером, клиент обрабатывает ответ HTTP 409 Conflict и отображает сообщение об ошибке.
+
+### Аналитика
+
+Страница аналитики использует ранее реализованные серверные запросы.
+
+| Эндпоинт | Назначение |
+| --- | --- |
+| `GET /api/analytics/orders-in-progress` | Заказы в обработке |
+| `GET /api/analytics/top5-clients` | Топ-5 клиентов по количеству заказов |
+| `GET /api/analytics/longest-orders` | Клиенты с максимальным сроком выполнения заказа |
+| `GET /api/analytics/top5-categories` | Популярные и непопулярные категории |
+| `GET /api/analytics/max-spender` | Клиент с максимальной суммой трат |
+
+Для запросов топ-5 клиентов и популярности категорий предусмотрен выбор периода с помощью параметров `from` и `to`.
+
+Результаты запросов отображаются в таблицах. При получении ответа HTTP 204 No Content отображается сообщение об отсутствии данных.
+
+Выполнение аналитических запросов осуществляется на сервере. Клиентское приложение отвечает за передачу параметров и отображение результатов.
+
+## Генерация данных через gRPC
+
+Для взаимодействия основного приложения с генератором используется **gRPC поверх HTTP/2 с TLS**. Контракт описан в файле `DryCleaner.Contracts/Protos/orders.proto`.
+
+Реализован метод `OrderGetStream` с серверной потоковой передачей (Server Streaming):
+
+```protobuf
+service OrderGrpcService {
+    rpc OrderGetStream(OrderGetStreamRequest) returns (stream OrderGetStreamResponse);
+}
+```
+
+Клиент отправляет один запрос, а сервер возвращает последовательность ответов в рамках одного вызова.
+
+## Регистрация и авторизация
+
+### Регистрация
+
+Для создания учётной записи используется эндпоинт `POST /api/Auth/register`.
+
+Пример запроса:
+
+```json
+{
+  "username": "testuser",
+  "password": "TestPassword123!"
+}
+```
+
+Пароль пользователя сохраняется в базе данных в виде хеша.
+
+В клиентском приложении регистрация выполняется на странице `/register`. Предусмотрена проверка совпадения пароля и его подтверждения.
+
+### Аутентификация
+
+Для получения JWT-токена используется эндпоинт `POST /api/Auth/login`.
+
+Пример запроса:
+
+```json
+{
+  "username": "testuser",
+  "password": "TestPassword123!"
+}
+```
+
+После успешного входа API возвращает JWT-токен, который необходимо использовать для доступа к защищённым эндпоинтам.
+
+В клиентском приложении аутентификация выполняется на странице `/login`.
+
+Для взаимодействия с сервером и управления состоянием аутентификации реализован сервис `AuthService`, наследуемый от `AuthenticationStateProvider`.
+
+Полученный JWT-токен устанавливается в заголовок HTTP-клиента:
+
+```csharp
+http.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Bearer", result.Token);
+```
+
+Последующие запросы к API содержат заголовок:
+
+```text
+Authorization: Bearer <JWT-токен>
+```
+
+Токен хранится в памяти клиентского приложения. После полной перезагрузки страницы требуется повторная аутентификация.
+
+### Авторизация
+
+Для ограничения доступа к страницам используются:
+
+- `AddAuthorizationCore()` — регистрация сервисов авторизации.
+- `AddCascadingAuthenticationState()` — предоставление состояния аутентификации компонентам приложения.
+- `[Authorize]` — ограничение доступа к защищённым страницам.
+- `AuthorizeRouteView` — проверка авторизации при переходе на страницу.
+- `AuthorizeView` — отображение элементов интерфейса в зависимости от состояния аутентификации.
+
+После успешного входа пользователю становятся доступны разделы управления данными и аналитики.
+
+При выходе из системы JWT-токен удаляется из заголовков HTTP-клиента, а состояние аутентификации сбрасывается.
+
+Окончательная проверка JWT-токена и прав доступа выполняется на сервере.
+
+## Запуск
+
+### Необходимое программное обеспечение
+
+- .NET SDK 10.
+- Docker Desktop.
+- Visual Studio или другое средство разработки с поддержкой .NET.
+
+### Порядок запуска
+
+1. Запустить Docker Desktop.
+2. Перейти в каталог `DryCleaner`.
+3. Выполнить команду:
+
+   ```bash
+   dotnet run --project src/DryCleaner.AppHost
+   ```
+
+   Также можно запустить `DryCleaner.AppHost` через Visual Studio.
+
+4. Aspire автоматически запустит MySQL, API, gRPC-сервер генератора заказов и клиентское приложение.
+5. Открыть Aspire Dashboard по адресу из консоли.
+6. Перейти к ресурсу `drycleanerclient` и открыть его HTTPS-эндпоинт.
+7. Зарегистрироваться или войти в существующую учётную запись.
+8. Выбрать необходимый раздел в боковом меню.
+
+## Тестирование
+
+В решении реализовано 10 тестов: 5 модульных и 5 интеграционных.
+
+После интеграции клиентского приложения с Aspire выполнено повторное тестирование. Все 10 тестов успешно пройдены.
+
+Для запуска всех тестов из каталога `DryCleaner` выполнить:
+
+```bash
+dotnet test DryCleaner.slnx
+```
+
+### Модульные тесты
+
+Проект `DryCleaner.Tests` содержит пять тестов аналитических запросов.
+
+```bash
+dotnet test tests/DryCleaner.Tests/DryCleaner.Tests.csproj
+```
+
+### Интеграционные тесты
+
+Проект `DryCleaner.IntegrationTests` использует xUnit v3 и `Aspire.Hosting.Testing`.
+
+В классе `ApiIntegrationTests` реализованы следующие проверки:
+
+| Тест | Назначение |
+| --- | --- |
+| `HealthEndpoint_ReturnsSuccess` | Доступность API через `/health`. |
+| `Auth_RegisterAndLogin_ReturnsToken` | Регистрация, получение JWT-токена и доступ к защищённому эндпоинту. |
+| `OrderGetStream_ReturnsValidBatches` | Получение трёх пакетов по пять заказов, проверка полей и признака завершения потока. |
+| `OrderGetStream_EmptyRequest_ReturnsInvalidArgument` | Обработка некорректного запроса к gRPC-серверу. |
+| `OrderGeneration_SavesOrdersToDatabase` | Сохранение 15 сгенерированных заказов в MySQL и проверка их статуса и срока выполнения. |
+
+Тест сохранения проверяет наличие 65 заказов в чистой тестовой базе: 50 начальных и 15 сгенерированных.
+
+Для отдельного запуска интеграционных тестов:
+
+```bash
+dotnet test tests/DryCleaner.IntegrationTests/DryCleaner.IntegrationTests.csproj
+```
+
+## Примеры работы
+
+### Aspire Dashboard
+
+![Aspire Dashboard](./docs/aspire_dashboard.jpg)
+
+### Авторизация
+
+![Авторизация](./docs/auth_login.jpg)
+
+### JWT-токен
+
+![JWT-токен](./docs/auth_token.jpg)
+
+### Scalar UI
+
+![Scalar UI](./docs/scalar_example.jpg)
+
+### Потоковая передача заказов через gRPC
+
+![Журнал генератора](./docs/generator_logs.jpg)
+
+### Получение и сохранение заказов
+
+![Журнал API](./docs/api_logs.jpg)
+
+### Сгенерированные заказы в MySQL
+
+![Заказы в MySQL](./docs/mysql_orders.jpg)
+
+### Результаты тестирования
+
+![Результаты тестирования](./docs/tests_results.jpg)
+
+### Страница входа
+
+![Страница входа](./docs/client_login.jpg)
+
+### Страница регистрации
+
+![Страница регистрации](./docs/client_register.jpg)
+
+### Главная страница после авторизации
+
+![Главная страница](./docs/client_home.jpg)
+
+### Управление клиентами
+
+![Управление клиентами](./docs/client_clients.jpg)
+
+### Управление категориями
+
+![Управление категориями](./docs/client_categories.jpg)
+
+### Управление изделиями
+
+![Управление изделиями](./docs/client_items.jpg)
+
+### Управление заказами
+
+![Управление заказами](./docs/client_orders.jpg)
+
+### Аналитика химчистки
+
+![Аналитика химчистки](./docs/client_analytics.jpg)

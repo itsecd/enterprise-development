@@ -1,0 +1,49 @@
+﻿@page "/"
+
+<PageTitle>DryCleaner</PageTitle>
+
+<h1>Химчистка DryCleaner</h1>
+
+<p class="lead">
+    Информационная система управления химчисткой
+</p>
+
+<AuthorizeView>
+
+    <Authorized>
+
+        <div class="alert alert-success">
+            Добро пожаловать, @context.User.Identity?.Name!
+        </div>
+
+        <h4>Возможности системы</h4>
+
+        <p>Выберите необходимый раздел в боковом меню.</p>
+
+        <ul>
+            <li>Управление клиентами</li>
+            <li>Управление категориями изделий</li>
+            <li>Управление изделиями</li>
+            <li>Управление заказами</li>
+            <li>Просмотр аналитики химчистки</li>
+        </ul>
+
+    </Authorized>
+
+    <NotAuthorized>
+
+        <div class="alert alert-info">
+            Войдите в систему для работы с химчисткой.
+        </div>
+
+        <a href="login" class="btn btn-primary">
+            Войти
+        </a>
+
+        <a href="register" class="btn btn-outline-primary">
+            Зарегистрироваться
+        </a>
+
+    </NotAuthorized>
+
+</AuthorizeView>

@@ -1,0 +1,51 @@
+﻿@inherits LayoutComponentBase
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<div class="page">
+
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+
+        <div class="top-row px-4">
+
+            <AuthorizeView>
+
+                <Authorized>
+                    <span>
+                        Пользователь: @context.User.Identity?.Name
+                    </span>
+
+                    <button class="btn btn-outline-danger btn-sm ms-3"
+                            @onclick="Logout">
+                        Выйти
+                    </button>
+                </Authorized>
+
+                <NotAuthorized>
+                    <a href="login">Войти</a>
+                    <a href="register">Регистрация</a>
+                </NotAuthorized>
+
+            </AuthorizeView>
+
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+
+    </main>
+
+</div>
+
+@code {
+    private void Logout()
+    {
+        Auth.Logout();
+        Navigation.NavigateTo("/");
+    }
+}
