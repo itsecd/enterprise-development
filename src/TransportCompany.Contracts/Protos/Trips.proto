@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+option csharp_namespace = "TransportCompany.Contracts.Protos";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service TripGenerator {
+  rpc GetTripsStream(google.protobuf.Empty) returns (stream TripBatch);
+}
+
+message TripBatch {
+  repeated TripMessage trips = 1;
+  bool is_final = 2;
+}
+
+message TripMessage {
+  int32 driver_id = 1;
+  int32 vehicle_id = 2;
+  int32 client_id = 3;
+  string origin = 4;
+  string destination = 5;
+  google.protobuf.Timestamp date = 6;
+  double cargo_weight = 7;
+  double transportation_cost = 8;
+  int32 status = 9;
+}
