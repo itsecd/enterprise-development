@@ -5,8 +5,7 @@ using BeautySalon.Infrastructure.InMemory;
 namespace BeautySalon.Tests;
 
 /// <summary>
-/// Фикстура для тестов сервиса аналитики: in-memory данные из сида и сервис поверх репозиториев.
-/// Данные только читаются, поэтому фикстуру можно разделять между тестами.
+/// Фикстура для тестов сервиса аналитики: in-memory данные из сида и сервис поверх репозиториев
 /// </summary>
 public class AnalyticsServiceFixture
 {

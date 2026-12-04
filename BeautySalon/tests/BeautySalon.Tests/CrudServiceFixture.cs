@@ -4,8 +4,7 @@ using BeautySalon.Infrastructure.InMemory;
 namespace BeautySalon.Tests;
 
 /// <summary>
-/// Фикстура для тестов CRUD-сервисов поверх in-memory репозиториев.
-/// Тесты изменяют данные, поэтому каждый сервис собирается на отдельном хранилище.
+/// Фикстура для тестов CRUD-сервисов поверх in-memory репозиториев
 /// </summary>
 public class CrudServiceFixture
 {

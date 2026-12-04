@@ -108,7 +108,7 @@ public class CrudServiceTests(CrudServiceFixture fixture) : IClassFixture<CrudSe
     }
 
     /// <summary>
-    /// Услугу с записями на приём удалить нельзя, услугу без записей — можно
+    /// Услугу с записями на приём удалить нельзя, услугу без записей можно
     /// </summary>
     [Fact]
     public async Task DeleteService_WithAppointments_ThrowsEntityInUse_WithoutAppointments_Deletes()
