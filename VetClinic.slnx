@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/VetClinic/">
+    <Project Path="VetClinic/VetClinic.Domain/VetClinic.Domain.csproj" />
+    <Project Path="VetClinic/VetClinic.Tests/VetClinic.Tests.csproj" />
+  </Folder>
+</Solution>
