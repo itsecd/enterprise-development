@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Salon.Api/Salon.Api.csproj" />
+    <Project Path="src/Salon.AppHost/Salon.AppHost.csproj" />
+    <Project Path="src/Salon.Application/Salon.Application.csproj" />
+    <Project Path="src/Salon.Contracts/Salon.Contracts.csproj" />
+    <Project Path="src/Salon.Domain/Salon.Domain.csproj" />
+    <Project Path="src/Salon.Generator/Salon.Generator.csproj" />
+    <Project Path="src/Salon.Infrastructure.EntityFrameworkCore/Salon.Infrastructure.EntityFrameworkCore.csproj" Id="198f0388-51ca-46d8-aaa7-f9ee2759f243" />
+    <Project Path="src/Salon.Infrastructure.Kafka/Salon.Infrastructure.Kafka.csproj" />
+    <Project Path="src/Salon.ServiceDefaults/Salon.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Salon.Tests/Salon.Tests.csproj" />
+  </Folder>
+</Solution>
