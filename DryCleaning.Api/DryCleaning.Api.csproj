@@ -7,10 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.0" />
+    <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.5.4" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../DryCleaning.ServiceDefaults/DryCleaning.ServiceDefaults.csproj" />
     <ProjectReference Include="..\DryCleaning.Domain\DryCleaning.Domain.csproj" />
     <ProjectReference Include="..\DryCleaning.Contracts\DryCleaning.Contracts.csproj" />
     <ProjectReference Include="..\DryCleaning.Application\DryCleaning.Application.csproj" />

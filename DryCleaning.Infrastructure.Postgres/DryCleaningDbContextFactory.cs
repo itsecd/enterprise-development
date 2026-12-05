@@ -9,8 +9,10 @@ public sealed class DryCleaningDbContextFactory : IDesignTimeDbContextFactory<Dr
     /// <inheritdoc/>
     public DryCleaningDbContext CreateDbContext(string[] args)
     {
-        var connection = Environment.GetEnvironmentVariable("ConnectionStrings__drycleaning")
-            ?? "Host=localhost;Database=drycleaning;Username=postgres";
+        var connection = Environment.GetEnvironmentVariable("ConnectionStrings__drycleaning");
+        if (string.IsNullOrWhiteSpace(connection))
+            throw new InvalidOperationException("Отсутствует строка подключения 'drycleaning'.");
+
         var options = new DbContextOptionsBuilder<DryCleaningDbContext>().UseNpgsql(connection);
         return new DryCleaningDbContext(options.Options);
     }

@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using DryCleaning.Contracts.Exceptions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DryCleaning.Api.Middleware;
 
@@ -15,6 +17,11 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         {
             logger.LogWarning(ex, "Ошибка валидации");
             await Write(context, StatusCodes.Status400BadRequest, "Ошибка валидации", ex.Message);
+        }
+        catch (Exception ex) when (IsDuplicateCategoryName(ex))
+        {
+            logger.LogWarning(ex, "Конфликт названия категории");
+            await Write(context, StatusCodes.Status409Conflict, "Конфликт", "Категория с таким названием уже существует");
         }
         catch (ClientHasOrdersException ex)
         {
@@ -41,6 +48,17 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
             logger.LogError(ex, "Внутренняя ошибка");
             await Write(context, StatusCodes.Status500InternalServerError, "Внутренняя ошибка сервера", null);
         }
+    }
+
+    private static bool IsDuplicateCategoryName(Exception exception)
+    {
+        // SaveChangesAsync оборачивает ошибку PostgreSQL, ExecuteUpdateAsync передаёт её напрямую.
+        var cause = exception is DbUpdateException ? exception.InnerException : exception;
+        return cause is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_Categories_CategoryName"
+        };
     }
 
     private static async Task Write(HttpContext context, int status, string title, string? detail)

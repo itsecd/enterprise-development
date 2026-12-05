@@ -36,6 +36,7 @@ public class CategoriesController(IItemCategoryService service) : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ItemCategoryDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status415UnsupportedMediaType)]
     public async Task<ActionResult<ItemCategoryDto>> Create(ItemCategoryEditDto request)
     {
@@ -48,6 +49,7 @@ public class CategoriesController(IItemCategoryService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status415UnsupportedMediaType)]
     public async Task<IActionResult> Update(int id, ItemCategoryEditDto request) =>
         await service.UpdateAsync(id, request) ? NoContent() : NotFound();

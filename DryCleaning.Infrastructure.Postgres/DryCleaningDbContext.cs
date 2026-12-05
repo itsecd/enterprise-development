@@ -31,6 +31,8 @@ public sealed class DryCleaningDbContext(DbContextOptions<DryCleaningDbContext> 
         categories.HasKey(x => x.CategoryId);
         categories.Property(x => x.CategoryId).HasIdentityOptions(startValue: 11);
         categories.Property(x => x.CategoryName).HasMaxLength(50);
+        categories.Property(x => x.Price).HasPrecision(10, 2);
+        categories.HasIndex(x => x.CategoryName).IsUnique();
 
         var items = model.Entity<Item>();
         items.Property(x => x.ItemId).HasIdentityOptions(startValue: 11);

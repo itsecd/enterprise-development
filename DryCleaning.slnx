@@ -6,4 +6,5 @@
     <Project Path="DryCleaning.Infrastructure.Postgres/DryCleaning.Infrastructure.Postgres.csproj" />
     <Project Path="DryCleaning.Tests/DryCleaning.Tests.csproj" />
     <Project Path="DryCleaning.AppHost/DryCleaning.AppHost.csproj" />
+    <Project Path="DryCleaning.ServiceDefaults/DryCleaning.ServiceDefaults.csproj" />
 </Solution>

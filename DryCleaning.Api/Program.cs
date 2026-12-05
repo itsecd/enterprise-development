@@ -9,6 +9,7 @@ using DryCleaning.Infrastructure.Postgres.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -20,9 +21,7 @@ builder.Services.AddSwaggerGen(options =>
     }
 });
 
-var connection = builder.Configuration.GetConnectionString("drycleaning")
-    ?? throw new InvalidOperationException("Запустите AppHost или задайте ConnectionStrings__drycleaning.");
-builder.Services.AddDbContext<DryCleaningDbContext>(options => options.UseNpgsql(connection));
+builder.AddNpgsqlDbContext<DryCleaningDbContext>("drycleaning");
 
 builder.Services.AddScoped<IClientRepository, ClientRepository>();
 builder.Services.AddScoped<IItemCategoryRepository, ItemCategoryRepository>();
@@ -51,5 +50,6 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseHttpsRedirection();
 app.MapControllers();
+app.MapDefaultEndpoints();
 
 app.Run();
