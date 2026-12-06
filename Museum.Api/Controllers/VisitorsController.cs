@@ -4,14 +4,18 @@ using Museum.Contracts.Interfaces;
 
 namespace Museum.Api.Controllers;
 
-/// <summary>Обрабатывает HTTP-запросы для работы с посетителями музея</summary>
+/// <summary>
+/// Обрабатывает HTTP-запросы для работы с посетителями музея
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class VisitorsController(
     IVisitorService visitorService,
     ILogger<VisitorsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает список всех посетителей</summary>
+    /// <summary>
+    /// Возвращает список всех посетителей
+    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<VisitorDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<VisitorDto>>> GetAll()
@@ -20,7 +24,9 @@ public sealed class VisitorsController(
         return Ok(visitors);
     }
 
-    /// <summary>Возвращает посетителя по его идентификатору</summary>
+    /// <summary>
+    /// Возвращает посетителя по его идентификатору
+    /// </summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(VisitorDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -37,7 +43,9 @@ public sealed class VisitorsController(
         return Ok(visitor);
     }
 
-    /// <summary>Добавляет нового посетителя</summary>
+    /// <summary>
+    /// Добавляет нового посетителя
+    /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(VisitorDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -54,7 +62,9 @@ public sealed class VisitorsController(
             visitor);
     }
 
-    /// <summary>Обновляет сведения о посетителе</summary>
+    /// <summary>
+    /// Обновляет сведения о посетителе
+    /// </summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -74,7 +84,9 @@ public sealed class VisitorsController(
         return NoContent();
     }
 
-    /// <summary>Удаляет посетителя, если у него нет билетов</summary>
+    /// <summary>
+    /// Удаляет посетителя, если у него нет билетов
+    /// </summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
