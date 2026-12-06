@@ -32,17 +32,35 @@ public sealed class VetKafkaProducer(
         logger.LogInformation("Sending a batch of {Count} appointments to {Topic}", batch.Count, _topic);
         try
         {
-            foreach (var veterinarianGroup in batch.GroupBy(appointment => appointment.VeterinarianId))
-            {
-                _producer.Produce(_topic, new Message<int, IList<AppointmentCreateUpdateDto>>
+            var sendTasks = batch
+                .GroupBy(appointment => appointment.VeterinarianId)
+                .Select(async veterinarianGroup =>
                 {
-                    Key = veterinarianGroup.Key,
-                    Value = [.. veterinarianGroup]
-                }, HandleDeliveryReport);
-            }
+                    var message = new Message<int, IList<AppointmentCreateUpdateDto>>
+                    {
+                        Key = veterinarianGroup.Key,
+                        Value = [.. veterinarianGroup]
+                    };
 
-            _producer.Flush(cancellationToken);
-            logger.LogInformation("Batch of {Count} appointments has been flushed to {Topic}", batch.Count, _topic);
+                    try
+                    {
+                        var delivery = await _producer.ProduceAsync(_topic, message, cancellationToken);
+                        logger.LogInformation(
+                            "Delivered message with key {Key} to {Topic}, partition {Partition}, offset {Offset}",
+                            delivery.Message.Key,
+                            delivery.Topic,
+                            delivery.Partition,
+                            delivery.Offset);
+                    }
+                    catch (ProduceException<int, IList<AppointmentCreateUpdateDto>> exception)
+                    {
+                        await SendToDltAsync(message, exception.Error.Reason, cancellationToken);
+                        throw;
+                    }
+                });
+
+            await Task.WhenAll(sendTasks);
+            logger.LogInformation("Batch of {Count} appointments has been sent to {Topic}", batch.Count, _topic);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -53,40 +71,28 @@ public sealed class VetKafkaProducer(
             logger.LogError(exception, "Failed to send batch to {Topic}", _topic);
             throw;
         }
-
-        await Task.CompletedTask;
     }
 
-    private void HandleDeliveryReport(DeliveryReport<int, IList<AppointmentCreateUpdateDto>> report)
+    private async Task SendToDltAsync(
+        Message<int, IList<AppointmentCreateUpdateDto>> message,
+        string reason,
+        CancellationToken cancellationToken)
     {
-        if (!report.Error.IsError)
-        {
-            logger.LogInformation("Delivered message with key {Key} to {Topic}, partition {Partition}, offset {Offset}",
-                report.Message.Key, report.Topic, report.Partition, report.Offset);
-            return;
-        }
-
-        logger.LogError("Failed to deliver message with key {Key} to {Topic}: {Reason}",
-            report.Message.Key, report.Topic, report.Error.Reason);
-        SendToDlt(report);
-    }
-
-    private void SendToDlt(DeliveryReport<int, IList<AppointmentCreateUpdateDto>> report)
-    {
-        var message = report.Message;
         message.Headers ??= [];
-        message.Headers.Add("dlt-origin-topic", Encoding.UTF8.GetBytes(report.Topic));
-        message.Headers.Add("dlt-error-reason", Encoding.UTF8.GetBytes(report.Error.Reason));
+        message.Headers.Add("dlt-origin-topic", Encoding.UTF8.GetBytes(_topic));
+        message.Headers.Add("dlt-error-reason", Encoding.UTF8.GetBytes(reason));
 
         try
         {
-            var delivery = _producer.ProduceAsync(_dltTopic, message).GetAwaiter().GetResult();
-            logger.LogInformation("Message with key {Key} routed to DLT {DltTopic}, partition {Partition}, offset {Offset}",
+            var delivery = await _producer.ProduceAsync(_dltTopic, message, cancellationToken);
+            logger.LogInformation(
+                "Message with key {Key} routed to DLT {DltTopic}, partition {Partition}, offset {Offset}",
                 message.Key, _dltTopic, delivery.Partition, delivery.Offset);
         }
         catch (Exception exception)
         {
             logger.LogError(exception, "Failed to route message with key {Key} to DLT {DltTopic}", message.Key, _dltTopic);
+            throw;
         }
     }
 
