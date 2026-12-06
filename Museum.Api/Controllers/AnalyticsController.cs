@@ -86,4 +86,18 @@ public sealed class AnalyticsController(
     /// Возвращает посетителей выбранной экскурсии по алфавиту
     /// </summary>
     [HttpGet("visitors-by-tour/{tourId:int}")]
-    [ProducesResponseType(typeof(IReadOnlyList
+    [ProducesResponseType(typeof(IReadOnlyList<VisitorDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<VisitorDto>>> GetVisitorsByTour(int tourId)
+    {
+        var result = await analyticsService.GetVisitorsByTourAsync(tourId);
+
+        if (result is null)
+        {
+            logger.LogWarning("Экскурсия {TourId} не найдена", tourId);
+            return NotFound();
+        }
+
+        return Ok(result);
+    }
+}
