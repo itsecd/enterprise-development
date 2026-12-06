@@ -14,14 +14,19 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Cle
     /// Создаёт контекст с провайдером MySQL. Строка подключения берётся
     /// из переменной окружения ConnectionStrings__cleaning-db — её же
     /// передаёт оркестратор Aspire серверу API; при отсутствии переменной
-    /// используется строка для локальной разработки
+    /// выполняется ошибка с понятным сообщением
     /// </summary>
     /// <param name="args">Аргументы инструментов времени проектирования</param>
     public CleaningDbContext CreateDbContext(string[] args)
     {
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__cleaning-db")
-            ?? "Server=127.0.0.1;Port=3306;Database=cleaning-db;User=root;Password=pass;";
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__cleaning-db");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Не задана строка подключения к MySQL: переменная окружения ConnectionStrings__cleaning-db отсутствует или пуста. "
+                + "Запустите оркестратор Aspire либо задайте переменную, например: "
+                + "export ConnectionStrings__cleaning-db='Server=127.0.0.1;Port=3306;Database=cleaning-db;User=root;Password=<пароль>'");
+        }
 
         var options = new DbContextOptionsBuilder<CleaningDbContext>()
             .UseMySQL(connectionString)

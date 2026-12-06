@@ -1,9 +1,6 @@
 using DryCleaning.Application.Services;
 using DryCleaning.Contracts.Interfaces;
-using DryCleaning.Domain.Interfaces;
-using DryCleaning.Domain.Seeds;
 using DryCleaning.Infrastructure.EfCore;
-using DryCleaning.Infrastructure.InMemory;
 
 namespace DryCleaning.Api.Extensions;
 
@@ -13,39 +10,24 @@ namespace DryCleaning.Api.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Регистрирует хранилище предметной области по конфигурации приложения:
-    /// если задана строка подключения cleaning-db, используются репозитории
-    /// на Entity Framework Core с базой данных MySQL, как при запуске под
-    /// оркестратором Aspire; иначе - хранилище в памяти с данными генератора,
-    /// как при локальном запуске без базы данных и в интеграционных тестах
+    /// Регистрирует репозитории на Entity Framework Core с базой данных MySQL.
+    /// Строка подключения cleaning-db обязательна: при её отсутствии
+    /// выполняется ошибка с понятным сообщением, неявный выбор хранилища исключён
     /// </summary>
     /// <param name="services">Коллекция сервисов</param>
     /// <param name="configuration">Конфигурация приложения</param>
-    /// <returns>Признак использования базы данных, для которой при старте применяются миграции</returns>
-    public static bool AddRepositories(this IServiceCollection services, IConfiguration configuration)
+    public static void AddRepositories(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("cleaning-db");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            services.AddInMemoryRepositories();
-            return false;
+            throw new InvalidOperationException(
+                "Не задана строка подключения к MySQL (ConnectionStrings:cleaning-db). "
+                + "Запустите сервер под оркестратором Aspire или задайте переменную окружения "
+                + "ConnectionStrings__cleaning-db.");
         }
 
         services.AddEfCoreInfrastructure(connectionString);
-        return true;
-    }
-
-    /// <summary>
-    /// Регистрирует общее хранилище в памяти с данными генератора
-    /// </summary>
-    public static IServiceCollection AddInMemoryRepositories(this IServiceCollection services)
-    {
-        var data = DryCleaningDataSeeder.Create();
-        services.AddSingleton<ICategoryRepository>(_ => new InMemoryCategoryRepository(data.Categories));
-        services.AddSingleton<IClientRepository>(_ => new InMemoryClientRepository(data.Clients));
-        services.AddSingleton<IItemRepository>(_ => new InMemoryItemRepository(data.Items));
-        services.AddSingleton<IOrderRepository>(_ => new InMemoryOrderRepository(data.Orders));
-        return services;
     }
 
     /// <summary>

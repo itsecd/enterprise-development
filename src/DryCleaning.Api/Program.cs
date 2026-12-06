@@ -22,16 +22,13 @@ builder.Services.AddHttpLogging(options =>
     options.CombineLogs = true;
 });
 
-var useDatabase = builder.Services.AddRepositories(builder.Configuration);
+builder.Services.AddRepositories(builder.Configuration);
 builder.Services.AddApplicationServices();
 
 var app = builder.Build();
 
 // Схема и начальные данные базы данных создаются отложенными миграциями
-if (useDatabase)
-{
-    await app.Services.MigrateCleaningDatabaseAsync();
-}
+await app.Services.MigrateCleaningDatabaseAsync();
 
 app.MapDefaultEndpoints();
 app.UseHttpLogging();

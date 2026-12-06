@@ -11,6 +11,7 @@ public class UpsertClientDto
     /// ФИО
     /// </summary>
     [Required(ErrorMessage = "Не указано ФИО")]
+    [MaxLength(150, ErrorMessage = "ФИО не должно превышать 150 символов")]
     public string FullName { get; init; } = string.Empty;
 
     /// <summary>
@@ -18,5 +19,6 @@ public class UpsertClientDto
     /// </summary>
     [Required(ErrorMessage = "Не указан телефон")]
     [Phone(ErrorMessage = "Некорректный номер телефона")]
+    [MaxLength(30, ErrorMessage = "Номер телефона не должен превышать 30 символов")]
     public string Phone { get; init; } = string.Empty;
 }

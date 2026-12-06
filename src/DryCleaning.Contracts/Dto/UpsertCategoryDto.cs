@@ -12,6 +12,7 @@ public class UpsertCategoryDto : IValidatableObject
     /// Название категории
     /// </summary>
     [Required(ErrorMessage = "Не указано название категории")]
+    [MaxLength(100, ErrorMessage = "Название категории не должно превышать 100 символов")]
     public string Name { get; init; } = string.Empty;
 
     /// <summary>

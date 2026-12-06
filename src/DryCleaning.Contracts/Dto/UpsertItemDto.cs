@@ -11,12 +11,14 @@ public class UpsertItemDto
     /// Наименование изделия
     /// </summary>
     [Required(ErrorMessage = "Не указано наименование изделия")]
+    [MaxLength(150, ErrorMessage = "Наименование изделия не должно превышать 150 символов")]
     public string Name { get; init; } = string.Empty;
 
     /// <summary>
     /// Материал
     /// </summary>
     [Required(ErrorMessage = "Не указан материал")]
+    [MaxLength(100, ErrorMessage = "Материал не должен превышать 100 символов")]
     public string Material { get; init; } = string.Empty;
 
     /// <summary>
