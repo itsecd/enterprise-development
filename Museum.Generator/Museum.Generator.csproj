@@ -9,11 +9,11 @@
 
   <ItemGroup>
     <PackageReference Include="Bogus" Version="35.6.5" />
+    <PackageReference Include="Confluent.Kafka" Version="2.15.1" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Museum.Contracts\Museum.Contracts.csproj" />
-    <ProjectReference Include="..\Museum.ServiceDefaults\Museum.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

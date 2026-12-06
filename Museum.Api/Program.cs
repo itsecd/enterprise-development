@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Museum.Api.Messaging;
 using Museum.Application.DependencyInjection;
 using Museum.Infrastructure.MySql.DependencyInjection;
 using Scalar.AspNetCore;
@@ -6,6 +7,9 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+builder.Services.AddScoped<TicketContractStore>();
+builder.Services.AddHostedService<TicketConsumer>();
 
 // Подключение сервисов приложения и хранилища (база данных MySQL)
 builder.Services

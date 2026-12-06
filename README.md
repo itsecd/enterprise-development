@@ -78,3 +78,27 @@ Museum.slnx
 ├── Museum.AppHost/                    — оркестратор .NET Aspire: MySQL и сервер
 └── Museum.Tests/                      — модульные тесты (xUnit v3)
 ```
+
+## Лабораторная работа 4 — Инфраструктура
+
+Вариант 21. Предметная область — музей. База данных — MySQL, брокер сообщений — Apache Kafka.
+
+`Museum.Generator` создаёт контракты билетов с помощью Bogus и отправляет их в топик `museum-tickets`. `Museum.Api` читает сообщения из Kafka, сохраняет посетителя и билет в MySQL и подтверждает обработку после сохранения. Для просмотра сообщений используется Kafbat.
+
+### Запуск
+
+Нужны .NET 10 SDK и запущенный Docker Desktop.
+
+```bash
+dotnet run --project Museum.AppHost/Museum.AppHost.csproj
+```
+
+Откройте Aspire Dashboard по ссылке из терминала. В логах `museum-generator` видно отправку билетов в Kafka, а в логах `museum-api` — сохранение в MySQL. Ссылка на Kafbat находится в строке `kafka-ui`.
+
+### Тесты
+
+```bash
+dotnet test Museum.slnx
+```
+
+Тесты на xUnit v3 запускаются локально и в GitHub Actions.
