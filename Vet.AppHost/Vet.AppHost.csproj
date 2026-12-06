@@ -13,7 +13,6 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.MySql" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.Kafka" Version="13.6.5" />
-    <PackageReference Include="EnvDTE" Version="17.14.40260" />
   </ItemGroup>
 
   <ItemGroup>
