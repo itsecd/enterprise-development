@@ -77,7 +77,7 @@ public sealed class KafkaAppointmentConsumer(
             while (!stoppingToken.IsCancellationRequested)
             {
                 var result = consumer.Consume(stoppingToken);
-                byte[]? payload = result.Message.Value;
+                var payload = result.Message.Value;
                 List<AppointmentCreateUpdateDto>? batch;
                 try
                 {
