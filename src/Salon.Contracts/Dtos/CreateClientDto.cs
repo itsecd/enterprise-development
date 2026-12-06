@@ -16,9 +16,9 @@ public class CreateClientDto
     public string Phone { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Пол обязателен")]
-    [EnumDataType(typeof(Gender), ErrorMessage = "Недопустимое значение пола")] 
+    [EnumDataType(typeof(Gender), ErrorMessage = "Недопустимое значение пола")]
     public Gender Gender { get; set; }
 
-    [Range(typeof(DateOnly), "1900-01-01", "2100-01-01", ErrorMessage = "Некорректная дата рождения")] 
+    [Range(typeof(DateOnly), "1900-01-01", "2100-01-01", ErrorMessage = "Некорректная дата рождения")]
     public DateOnly BirthDate { get; set; }
 }

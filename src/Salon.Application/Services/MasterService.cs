@@ -92,7 +92,7 @@ public class MasterService(IMasterRepository masterRepo) : IMasterService
     public async Task<bool> UpdateAsync(Guid id, CreateMasterDto dto)
     {
         var existing = await _masterRepo.GetByIdAsync(id);
-        if (existing == null) return false; 
+        if (existing == null) return false;
 
         var updated = new Master
         {
@@ -105,7 +105,7 @@ public class MasterService(IMasterRepository masterRepo) : IMasterService
             ExperienceYears = dto.ExperienceYears
         };
         await _masterRepo.UpdateAsync(updated);
-        return true; 
+        return true;
     }
 
     /// <summary>
@@ -115,9 +115,9 @@ public class MasterService(IMasterRepository masterRepo) : IMasterService
     public async Task<bool> DeleteAsync(Guid id)
     {
         var existing = await _masterRepo.GetByIdAsync(id);
-        if (existing == null) return false; 
+        if (existing == null) return false;
 
         await _masterRepo.DeleteAsync(id);
-        return true; 
+        return true;
     }
 }

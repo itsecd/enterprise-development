@@ -86,11 +86,11 @@ public class AnalyticsService(
         var appointments = await _appointmentRepo.GetAllAsync();
 
         var top = appointments
-            .GroupBy(a => a.ServiceId) 
+            .GroupBy(a => a.ServiceId)
             .Select(g => new TopServiceDto
             {
                 ServiceId = g.Key,
-                ServiceName = g.First().Service.Name,       
+                ServiceName = g.First().Service.Name,
                 Category = g.First().Service.Category.ToString(),
                 Count = g.Count()
             })
@@ -119,11 +119,11 @@ public class AnalyticsService(
 
         var clients = appointments
             .Where(a => a.StartTime >= startDate && a.StartTime < endDate && a.IsRegular)
-            .GroupBy(a => a.ClientId) 
+            .GroupBy(a => a.ClientId)
             .Select(g => new RepeatClientDto
             {
                 ClientId = g.Key,
-                ClientName = g.First().Client.FullName, 
+                ClientName = g.First().Client.FullName,
                 Total = g.Count(),
                 Repeat = g.Count() - 1
             })
@@ -149,12 +149,12 @@ public class AnalyticsService(
         var appointments = await _appointmentRepo.GetAllAsync();
 
         var clients = appointments
-            .GroupBy(a => a.ClientId) 
+            .GroupBy(a => a.ClientId)
             .Where(g => g.Select(a => a.MasterId).Distinct().Count() > 1)
             .Select(g => new LoyalClientDto
             {
                 ClientId = g.Key,
-                ClientName = g.First().Client.FullName, 
+                ClientName = g.First().Client.FullName,
                 BirthDate = g.First().Client.BirthDate,
                 MastersCount = g.Select(a => a.MasterId).Distinct().Count()
             })

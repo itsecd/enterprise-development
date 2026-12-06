@@ -94,10 +94,10 @@ public class SalonTests(ITestOutputHelper output) : IAsyncLifetime
         foreach (var window in windows)
             _output.WriteLine($"  {window.Start:dd.MM.yyyy HH:mm} — {window.End:HH:mm} ({window.DurationMinutes} мин.)");
 
-       
+
         Assert.Equal(4, windows.Count);
 
-        
+
         Assert.Equal(7035, windows[0].DurationMinutes);
     }
 

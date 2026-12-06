@@ -17,9 +17,9 @@ public class EfAppointmentRepository(SalonDbContext context) : IAppointmentRepos
     public async Task<IReadOnlyList<Appointment>> GetAllAsync()
     => await context.Appointments
         .AsNoTracking()
-        .Include(a => a.Client)   
-        .Include(a => a.Master)   
-        .Include(a => a.Service)  
+        .Include(a => a.Client)
+        .Include(a => a.Master)
+        .Include(a => a.Service)
         .ToListAsync();
 
     /// <summary>
@@ -28,9 +28,9 @@ public class EfAppointmentRepository(SalonDbContext context) : IAppointmentRepos
     public async Task<Appointment?> GetByIdAsync(Guid id)
     => await context.Appointments
         .AsNoTracking()
-        .Include(a => a.Client)   
-        .Include(a => a.Master)   
-        .Include(a => a.Service) 
+        .Include(a => a.Client)
+        .Include(a => a.Master)
+        .Include(a => a.Service)
         .FirstOrDefaultAsync(a => a.Id == id);
 
     /// <summary>
@@ -71,8 +71,8 @@ public class EfAppointmentRepository(SalonDbContext context) : IAppointmentRepos
     => await context.Appointments
         .AsNoTracking()
         .Include(a => a.Client)
-        .Include(a => a.Service) 
-        .Include(a => a.Master)  
+        .Include(a => a.Service)
+        .Include(a => a.Master)
         .Where(predicate)
         .ToListAsync();
 }

@@ -15,11 +15,11 @@ public class CreateMasterDto
 
     /// <summary>Пол мастера.</summary>
     [Required(ErrorMessage = "Пол обязателен")]
-    [EnumDataType(typeof(Gender), ErrorMessage = "Недопустимое значение пола")] 
+    [EnumDataType(typeof(Gender), ErrorMessage = "Недопустимое значение пола")]
     public Gender Gender { get; set; }
 
     /// <summary>Дата рождения мастера.</summary>
-    [Range(typeof(DateOnly), "1900-01-01", "2100-01-01", ErrorMessage = "Некорректная дата рождения")] 
+    [Range(typeof(DateOnly), "1900-01-01", "2100-01-01", ErrorMessage = "Некорректная дата рождения")]
     public DateOnly BirthDate { get; set; }
 
     /// <summary>Серия и номер паспорта.</summary>

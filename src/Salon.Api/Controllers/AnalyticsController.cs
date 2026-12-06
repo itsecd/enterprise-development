@@ -40,7 +40,7 @@ public class AnalyticsController(IAnalyticsService analyticsService, ILogger<Ana
     /// </summary>
     [HttpGet("free-slots/{masterId:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)] 
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetFreeSlots(Guid masterId)
     {
         try

@@ -44,7 +44,10 @@ public class AppointmentKafkaConsumer(
         try
         {
             consumer.Subscribe(_topicName);
-            logger.LogInformation("Потребитель подписан на топик {Topic}", _topicName);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Потребитель подписан на топик {Topic}", _topicName);
+            }
 
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -54,8 +57,11 @@ public class AppointmentKafkaConsumer(
                     if (result?.Message?.Value is null)
                         continue;
 
-                    logger.LogInformation("Получена пачка из {Count} записей из топика {Topic} (партиция {Partition}, смещение {Offset})",
-                        result.Message.Value.Count, result.Topic, result.Partition.Value, result.Offset.Value);
+                    if (logger.IsEnabled(LogLevel.Information))
+                    {
+                        logger.LogInformation("Получена пачка из {Count} записей из топика {Topic} (партиция {Partition}, смещение {Offset})",
+                            result.Message.Value.Count, result.Topic, result.Partition.Value, result.Offset.Value);
+                    }
 
                     await SaveBatchAsync(result.Message.Value, stoppingToken);
                 }
@@ -70,7 +76,10 @@ public class AppointmentKafkaConsumer(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            logger.LogInformation("Чтение из топика {Topic} остановлено", _topicName);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Чтение из топика {Topic} остановлено", _topicName);
+            }
         }
         catch (Exception exception)
         {
@@ -118,7 +127,10 @@ public class AppointmentKafkaConsumer(
                 }
             }
 
-            logger.LogInformation("Пачка обработана: сохранено {Saved}, пропущено {Skipped}", saved, skipped);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Пачка обработана: сохранено {Saved}, пропущено {Skipped}", saved, skipped);
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

@@ -102,7 +102,7 @@ public class AppointmentService(
     public async Task<bool> UpdateAsync(Guid id, CreateAppointmentDto dto)
     {
         var existing = await _appointmentRepo.GetByIdAsync(id);
-        if (existing == null) return false; 
+        if (existing == null) return false;
 
         await EnsureReferencesExistAsync(dto);
 
@@ -119,7 +119,7 @@ public class AppointmentService(
             Service = null!
         };
         await _appointmentRepo.UpdateAsync(updated);
-        return true; 
+        return true;
     }
 
     /// <summary>
@@ -129,10 +129,10 @@ public class AppointmentService(
     public async Task<bool> DeleteAsync(Guid id)
     {
         var existing = await _appointmentRepo.GetByIdAsync(id);
-        if (existing == null) return false; 
+        if (existing == null) return false;
 
         await _appointmentRepo.DeleteAsync(id);
-        return true; 
+        return true;
     }
 
     /// <summary>

@@ -21,7 +21,7 @@ public class EfMasterRepository(SalonDbContext context) : IMasterRepository
     /// </summary>
     public async Task<Master?> GetByIdAsync(Guid id)
     => await context.Masters
-        .AsNoTracking() 
+        .AsNoTracking()
         .FirstOrDefaultAsync(m => m.Id == id);
 
     /// <summary>
