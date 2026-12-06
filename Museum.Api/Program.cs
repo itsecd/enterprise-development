@@ -5,6 +5,8 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 // Подключение сервисов приложения и хранилища (база данных MySQL)
 builder.Services
     .AddApplication()
@@ -30,6 +32,8 @@ if (app.Environment.IsDevelopment())
     // Интерактивная документация: /scalar
     app.MapScalarApiReference();
 }
+
+app.MapDefaultEndpoints();
 
 app.MapControllers();
 

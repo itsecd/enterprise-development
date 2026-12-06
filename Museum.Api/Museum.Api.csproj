@@ -21,6 +21,7 @@
     <ProjectReference Include="..\Museum.Application\Museum.Application.csproj" />
     <ProjectReference Include="..\Museum.Contracts\Museum.Contracts.csproj" />
     <ProjectReference Include="..\Museum.Infrastructure.MySql\Museum.Infrastructure.MySql.csproj" />
+    <ProjectReference Include="..\Museum.ServiceDefaults\Museum.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>
