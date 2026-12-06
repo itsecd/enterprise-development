@@ -18,7 +18,6 @@ public sealed class GeneratorService(
     /// </summary>
     /// <returns>Список сгенерированных контрактов</returns>
     public IReadOnlyList<AppointmentCreateUpdateDto> GenerateBatch() =>
-        Enumerable.Range(0, options.Value.BatchSize)
-            .Select(_ => appointmentFactory.Create())
-            .ToList();
+        [.. Enumerable.Range(0, options.Value.BatchSize)
+            .Select(_ => appointmentFactory.Create())];
 }
