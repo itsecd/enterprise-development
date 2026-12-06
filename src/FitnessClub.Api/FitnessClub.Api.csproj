@@ -9,8 +9,6 @@
 
   <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
-    <PackageReference Include="Grpc.AspNetCore" Version="2.71.0" />
-    <PackageReference Include="Grpc.Tools" Version="2.71.0" PrivateAssets="All" />
     <PackageReference Include="Confluent.Kafka" Version="2.8.0" />
     <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.6.5" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">
@@ -24,10 +22,6 @@
     <ProjectReference Include="..\FitnessClub.Contracts\FitnessClub.Contracts.csproj" />
     <ProjectReference Include="..\FitnessClub.Infrastructure.SqlServer\FitnessClub.Infrastructure.SqlServer.csproj" />
     <ProjectReference Include="..\FitnessClub.Application\FitnessClub.Application.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Protobuf Include="..\FitnessClub.Contracts\Grpc\bookings.proto" GrpcServices="Server" />
   </ItemGroup>
 
 </Project>

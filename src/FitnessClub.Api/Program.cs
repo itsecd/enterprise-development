@@ -1,25 +1,18 @@
 using FitnessClub.Api.Middleware;
+using FitnessClub.Api.Messaging;
 using FitnessClub.Application.Services;
 using FitnessClub.Contracts.Services;
 using FitnessClub.Infrastructure.SqlServer;
 using FitnessClub.ServiceDefaults;
 using Microsoft.OpenApi;
-using FitnessClub.Contracts.Grpc;
-using FitnessClub.Api.Messaging;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// HTTP/1.1 для REST API и HTTP/2 для gRPC на одном endpoint.
-builder.WebHost.ConfigureKestrel(options =>
-    options.ConfigureEndpointDefaults(endpoint => endpoint.Protocols = HttpProtocols.Http1AndHttp2));
 
 builder.AddServiceDefaults();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
 builder.Services.AddControllers();
-builder.Services.AddGrpc();
-builder.Services.AddSingleton<KafkaBookingProducer>();
+// Фоновый consumer Kafka: читает контракты из топика и сохраняет их в SQL Server.
 builder.Services.AddHostedService<KafkaBookingConsumer>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -57,7 +50,6 @@ app.UseSwaggerUI(options =>
     options.SwaggerEndpoint("/swagger/v1/swagger.json", "FitnessClub API v1"));
 
 app.MapControllers();
-app.MapGrpcService<BookingIngestionService>();
 app.MapDefaultEndpoints();
 
 app.Run();

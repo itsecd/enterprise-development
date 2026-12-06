@@ -12,10 +12,11 @@ var api = builder.AddProject<Projects.FitnessClub_Api>("fitnessclub-api")
     .WaitFor(sql)
     .WaitFor(kafka);
 
-// Генератор запускается как отдельный одноразовый процесс и передаёт поток контрактов по gRPC.
+// Генератор — отдельное приложение, сам публикует контракты в Kafka (вариант 35).
+// Ссылается на Kafka (а не на API) и ждёт готовности брокера; API читает топик через consumer.
 builder.AddProject<Projects.FitnessClub_Generator>("fitnessclub-generator")
-    .WithReference(api)
-    .WaitFor(api)
+    .WithReference(kafka)
+    .WaitFor(kafka)
     .WithArgs("25");
 
 builder.Build().Run();

@@ -188,17 +188,15 @@ dotnet test
 
 ## Лабораторная работа №4 — инфраструктура (вариант 35)
 
-**Предметная область:** фитнес-клуб. **СУБД:** Microsoft SQL Server. **Технология обмена:** Kafka; передача сгенерированных контрактов от генератора в API выполняется потоковым gRPC.
+**Предметная область:** фитнес-клуб. **СУБД:** Microsoft SQL Server. **Технология обмена:** Kafka — сервис генерации сам публикует контракты в Kafka-топик, а API через фоновый consumer читает их и сохраняет в БД.
 
 ### Реализованные компоненты
 
-- `FitnessClub.Generator` — отдельное приложение (BackgroundService на `Microsoft.Extensions.Hosting`) на Bogus. Генерирует пакеты контрактов записей на занятия и отправляет их серверу потоковым gRPC с экспоненциальными повторами при сбоях подключения/передачи. Проект ссылается только на `FitnessClub.Contracts` и не зависит от API, Application или Infrastructure. Параметры (адрес API, размер и число пакетов, интервал, сид) берутся из конфигурации через `IOptions<GeneratorOptions>` с валидацией.
-- `BookingGenerator` (Bogus) — формирует контракты, ссылающиеся на существующих сид-клиентов и сид-тренеров через общий источник `FitnessClub.Domain.Seeds.SeedIds`.
-- `GrpcBookingPublisher` — открывает поток `BookingIngestion.ImportBookings` и отправляет пакет; при `RpcException` пересоздаёт канал и повторяет с экспоненциальной задержкой (до 6 попыток).
-- `FitnessClub.Api` — принимает поток через gRPC и публикует каждый контракт в Kafka.
-- `KafkaBookingConsumer` — фоновый consumer API читает сообщения из `fitnessclub-bookings`, проверяет связанные сущности и сохраняет записи в SQL Server. Обработка идемпотентна по `Booking.Id`; offset подтверждается только после успешной записи.
-- `KafkaBookingProducer` — использует подтверждение `Acks.All`, идемпотентность Kafka producer и экспоненциальные повторы при ошибках публикации.
-- `FitnessClub.AppHost` — запускает SQL Server, Kafka, API и генератор в рамках .NET Aspire.
+- `FitnessClub.Generator` — отдельное приложение (`BackgroundService` на `Microsoft.Extensions.Hosting`) на Bogus. По варианту 35 генератор сам является Kafka-продюсером: формирует пакеты контрактов записей на занятия и публикует их напрямую в топик `fitnessclub-bookings` с подтверждением брокера (`Acks.All`), идемпотентностью продюсера и экспоненциальными повторами при сбоях публикации. Проект ссылается только на `FitnessClub.Contracts` и не зависит от API, Application или Infrastructure. Параметры (топик, размер и число пакетов, интервал, сид) берутся из конфигурации через `IOptions<GeneratorOptions>` с валидацией.
+- `BookingGenerator` (Bogus) — формирует контракты `BookingImportDto`, ссылающиеся на существующих сид-клиентов и сид-тренеров через общий источник `FitnessClub.Domain.Seeds.SeedIds`. Для выбора идентификатора используется `PickRandom(SeedIds.Clients.ToArray())` — явный массив `Guid[]` выбирает нужную перегрузку Bogus (для `IReadOnlyList<Guid>` сработала бы `params`-перегрузка и вернула бы весь список).
+- `KafkaBookingPublisher` — продюсер Kafka внутри генератора: сериализует `BookingImportDto` и публикует в топик с ключом `Booking.Id`, до 8 повторов с экспоненциальной задержкой при `KafkaException`.
+- `KafkaBookingConsumer` — фоновый consumer API читает сообщения из `fitnessclub-bookings`, проверяет существование связанных клиента и тренера и сохраняет записи в SQL Server. Обработка идемпотентна по `Booking.Id`; offset подтверждается только после успешной транзакции БД. Сообщение, не сохранённое после 5 попыток (например, при отсутствии ссылочных клиента/тренера), пропускается — offset коммитится с ошибкой в журнале, чтобы одна плохая запись не блокировала партицию.
+- `FitnessClub.AppHost` — запускает SQL Server, Kafka, API и генератор в рамках .NET Aspire. Генератор ссылается на Kafka (не на API) и ждёт готовности брокера.
 
 ### Запуск
 
@@ -209,12 +207,12 @@ dotnet restore FitnessClub.sln
 dotnet run --project src/FitnessClub.AppHost/FitnessClub.AppHost.csproj
 ```
 
-Aspire поднимет SQL Server и Kafka, затем API и генератор. При старте генератор отправляет один пакет из 25 записей. Параметры генерации настраиваются в `src/FitnessClub.Generator/appsettings.json` (секция `Generator`: `BatchSize`, `BatchCount`, `IntervalSeconds`, `Seed`); размер пакета можно также задать аргументом командной строки:
+Aspire поднимет SQL Server и Kafka, затем API и генератор. При старте генератор публикует один пакет из 25 записей в топик `fitnessclub-bookings`; consumer API читает их и сохраняет в БД. Параметры генерации настраиваются в `src/FitnessClub.Generator/appsettings.json` (секция `Generator`: `Topic`, `BatchSize`, `BatchCount`, `IntervalSeconds`, `Seed`); размер пакета можно также задать аргументом командной строки:
 
 ```bash
 dotnet run --project src/FitnessClub.Generator -- 100
 ```
 
-Для ручного запуска генератора вне Aspire задайте адрес API через `Api__Address` (например, `https://localhost:7064`) или переменные service discovery `services__fitnessclub-api__https__0`. Kafka broker для API задаётся через `Kafka__BootstrapServers`; имя топика — `Kafka__Topic`.
+Bootstrap-сервер Kafka и для генератора, и для API берётся только из `ConnectionStrings:kafka` (Aspire service discovery); при отсутствии — приложение падает с понятной ошибкой, без захардкоженных адресов. Имя топика для API задаётся через `Kafka:Topic` (`Kafka__Topic`).
 
 > Примечание: решение собрано и проверено (`dotnet build` — без ошибок, `dotnet test` — 9/9 тестов проходят) на .NET SDK 10. Интеграционный запуск через Aspire (SQL Server и Kafka в Docker) требует установленного Docker и проверяется на машине разработчика.

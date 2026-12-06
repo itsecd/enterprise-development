@@ -1,11 +1,11 @@
 using Bogus;
-using FitnessClub.Contracts.Grpc;
+using FitnessClub.Contracts.Dto;
 using FitnessClub.Domain.Seeds;
 
 namespace FitnessClub.Generator;
 
 /// <summary>
-/// Генерирует пакеты контрактов <see cref="BookingMessage"/> на Bogus,
+/// Генерирует пакеты контрактов <see cref="BookingImportDto"/> на Bogus,
 /// ссылающихся на существующих сид-клиентов и сид-тренеров.
 /// </summary>
 public sealed class BookingGenerator
@@ -24,26 +24,27 @@ public sealed class BookingGenerator
     }
 
     /// <summary>Формирует один контракт записи на занятие.</summary>
-    public BookingMessage Create(DateTime now)
+    public BookingImportDto Create(DateTime now)
     {
-        var client = _faker.PickRandom(SeedIds.Clients);
-        var trainer = _faker.PickRandom(SeedIds.Trainers);
-        return new BookingMessage
-        {
-            Id = Guid.NewGuid().ToString(),
-            ClientId = client.ToString(),
-            TrainerId = trainer.ToString(),
-            HallName = _faker.PickRandom(Halls),
-            ScheduledAt = now.AddDays(_faker.Random.Int(1, 60))
-                              .AddHours(_faker.Random.Int(7, 21)).ToString("O"),
-            IsTrial = _faker.Random.Bool(0.2f)
-        };
+        // ToArray() обязателен: Bogus.PickRandom имеет перегрузки для IEnumerable<T> и params T[],
+        // и для IReadOnlyList<Guid> компилятор выбирает params с T=IReadOnlyList<Guid>,
+        // возвращая сам список. Явный массив Guid[] выбирает нужную перегрузку.
+        var client = _faker.PickRandom(SeedIds.Clients.ToArray());
+        var trainer = _faker.PickRandom(SeedIds.Trainers.ToArray());
+        return new BookingImportDto(
+            Id: Guid.NewGuid(),
+            ClientId: client,
+            TrainerId: trainer,
+            HallName: _faker.PickRandom(Halls),
+            ScheduledAt: now.AddDays(_faker.Random.Int(1, 60))
+                          .AddHours(_faker.Random.Int(7, 21)),
+            IsTrial: _faker.Random.Bool(0.2f));
     }
 
     /// <summary>Формирует пакет из <paramref name="count"/> контрактов.</summary>
-    public IReadOnlyList<BookingMessage> CreateBatch(int count, DateTime now)
+    public IReadOnlyList<BookingImportDto> CreateBatch(int count, DateTime now)
     {
-        var batch = new List<BookingMessage>(count);
+        var batch = new List<BookingImportDto>(count);
         for (var i = 0; i < count; i++)
             batch.Add(Create(now));
         return batch;

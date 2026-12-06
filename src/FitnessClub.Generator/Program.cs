@@ -3,23 +3,21 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 // Генератор — отдельное приложение: из серверных проектов подключена только библиотека контрактов.
-// Конфигурация (адрес API, размер и число пакетов, интервал, сид) берётся из appsettings.json
-// и переменных окружения Aspire (service discovery). Аргумент командной строки переопределяет BatchSize.
+// По варианту 35 генератор сам является Kafka-продюсером и публикует контракты в топик
+// fitnessclub-bookings, которые затем читаются и сохраняются в БД потребителем на стороне API.
+// Bootstrap-сервер Kafka берётся только из ConnectionStrings:kafka (Aspire service discovery);
+// при отсутствии — приложение падает с понятной ошибкой, без захардкоженных адресов.
 var builder = Host.CreateApplicationBuilder(args);
 
-// Адрес gRPC-эндпоинта API: Aspire service discovery → переменная Api__Address → appsettings.
-var apiAddress =
-    builder.Configuration["services__fitnessclub-api__https__0"]
-    ?? builder.Configuration["services__fitnessclub-api__http__0"]
-    ?? builder.Configuration["Api:Address"]
-    ?? builder.Configuration["Api__Address"]
-    ?? "https://localhost:7064";
+var kafkaBootstrap = builder.Configuration.GetConnectionString("kafka")
+    ?? throw new InvalidOperationException(
+        "Не задана строка подключения ConnectionStrings:kafka. " +
+        "Запускайте генератор через Aspire или задайте переменную ConnectionStrings__kafka.");
 
-builder.Configuration["Generator:ApiAddress"] = apiAddress;
-
-// Аргумент командной строки (как раньше) переопределяет размер пакета.
+// Аргумент командной строки переопределяет размер пакета.
 if (args.Length > 0 && int.TryParse(args[0], out var batchSize))
     builder.Configuration["Generator:BatchSize"] = Math.Clamp(batchSize, 1, 10000).ToString();
 
@@ -29,12 +27,12 @@ builder.Services.AddOptions<GeneratorOptions>()
     .ValidateOnStart();
 
 builder.Services.AddSingleton(provider =>
-    new BookingGenerator(provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeneratorOptions>>().Value.Seed));
-builder.Services.AddSingleton<GrpcBookingPublisher>(provider =>
+    new BookingGenerator(provider.GetRequiredService<IOptions<GeneratorOptions>>().Value.Seed));
+builder.Services.AddSingleton<KafkaBookingPublisher>(provider =>
 {
-    var opts = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeneratorOptions>>().Value;
-    var logger = provider.GetRequiredService<ILogger<GrpcBookingPublisher>>();
-    return new GrpcBookingPublisher(opts.ApiAddress, logger);
+    var opts = provider.GetRequiredService<IOptions<GeneratorOptions>>().Value;
+    var logger = provider.GetRequiredService<ILogger<KafkaBookingPublisher>>();
+    return new KafkaBookingPublisher(kafkaBootstrap, opts.Topic, logger);
 });
 builder.Services.AddHostedService<GeneratorWorker>();
 

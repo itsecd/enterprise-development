@@ -6,12 +6,12 @@ namespace FitnessClub.Generator;
 
 /// <summary>
 /// Фоновая служба генератора: циклически формирует пакеты контрактов
-/// и отправляет их на API потоковым gRPC. После достижения
+/// и публикует их напрямую в Kafka. После достижения
 /// <see cref="GeneratorOptions.BatchCount"/> корректно завершает приложение.
 /// </summary>
 public sealed class GeneratorWorker(
     BookingGenerator generator,
-    GrpcBookingPublisher publisher,
+    KafkaBookingPublisher publisher,
     IOptions<GeneratorOptions> options,
     IHostApplicationLifetime lifetime,
     ILogger<GeneratorWorker> logger) : BackgroundService
@@ -21,8 +21,8 @@ public sealed class GeneratorWorker(
     {
         var settings = options.Value;
         logger.LogInformation(
-            "Генератор запущен: адрес={Address}, размер пакета={Batch}, пакетов={Count}, интервал={Interval} с.",
-            settings.ApiAddress, settings.BatchSize,
+            "Генератор запущен: топик={Topic}, размер пакета={Batch}, пакетов={Count}, интервал={Interval} с.",
+            settings.Topic, settings.BatchSize,
             settings.BatchCount == 0 ? "∞" : settings.BatchCount.ToString(),
             settings.IntervalSeconds);
 
