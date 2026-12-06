@@ -4,14 +4,18 @@ using Museum.Contracts.Interfaces;
 
 namespace Museum.Api.Controllers;
 
-/// <summary>Обрабатывает запросы аналитики по деятельности музея</summary>
+/// <summary>
+/// Обрабатывает запросы аналитики по деятельности музея
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class AnalyticsController(
     IAnalyticsService analyticsService,
     ILogger<AnalyticsController> logger) : ControllerBase
 {
-    /// <summary>Возвращает пять самых посещаемых выставок</summary>
+    /// <summary>
+    /// Возвращает пять самых посещаемых выставок
+    /// </summary>
     [HttpGet("top-exhibitions")]
     [ProducesResponseType(typeof(IReadOnlyList<TopExhibitionDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TopExhibitionDto>>> GetTopExhibitions()
@@ -20,7 +24,9 @@ public sealed class AnalyticsController(
         return Ok(result);
     }
 
-    /// <summary>Возвращает экскурсии с минимальным количеством участников</summary>
+    /// <summary>
+    /// Возвращает экскурсии с минимальным количеством участников
+    /// </summary>
     [HttpGet("tours-with-min-visitors")]
     [ProducesResponseType(typeof(IReadOnlyList<TourWithVisitorCountDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TourWithVisitorCountDto>>> GetToursWithMinVisitors()
@@ -29,7 +35,9 @@ public sealed class AnalyticsController(
         return Ok(result);
     }
 
-    /// <summary>Возвращает сводку посещаемости и выручки по темам выставок за период</summary>
+    /// <summary>
+    /// Возвращает сводку посещаемости и выручки по темам выставок за период
+    /// </summary>
     [HttpGet("attendance-summary")]
     [ProducesResponseType(typeof(IReadOnlyList<AttendanceSummaryDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -47,7 +55,9 @@ public sealed class AnalyticsController(
         return Ok(result);
     }
 
-    /// <summary>Возвращает экскурсии, проходящие в выбранном зале за период</summary>
+    /// <summary>
+    /// Возвращает экскурсии, проходящие в выбранном зале за период
+    /// </summary>
     [HttpGet("tours-in-hall")]
     [ProducesResponseType(typeof(IReadOnlyList<TourDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -72,20 +82,8 @@ public sealed class AnalyticsController(
         return Ok(result);
     }
 
-    /// <summary>Возвращает посетителей выбранной экскурсии по алфавиту</summary>
+    /// <summary>
+    /// Возвращает посетителей выбранной экскурсии по алфавиту
+    /// </summary>
     [HttpGet("visitors-by-tour/{tourId:int}")]
-    [ProducesResponseType(typeof(IReadOnlyList<VisitorDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyList<VisitorDto>>> GetVisitorsByTour(int tourId)
-    {
-        var result = await analyticsService.GetVisitorsByTourAsync(tourId);
-
-        if (result is null)
-        {
-            logger.LogWarning("Экскурсия {TourId} не найдена", tourId);
-            return NotFound();
-        }
-
-        return Ok(result);
-    }
-}
+    [ProducesResponseType(typeof(IReadOnlyList
