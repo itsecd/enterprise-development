@@ -32,7 +32,8 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddApplication();
 
 var connectionString = builder.Configuration.GetConnectionString("vetdb")
-    ?? "server=localhost;database=vetdb;user=root;password=dummy";
+    ?? throw new InvalidOperationException(
+        "Connection string 'vetdb' was not configured.");
 
 var connectionStringBuilder = new MySqlConnector.MySqlConnectionStringBuilder(connectionString)
 {
