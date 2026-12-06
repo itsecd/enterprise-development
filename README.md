@@ -79,21 +79,20 @@ Museum.slnx
 └── Museum.Tests/                      — модульные тесты (xUnit v3)
 ```
 
-## Лабораторная работа 4 — Инфраструктура
+## Лабораторная работа 4  Инфраструктура
 
-Вариант 21. Предметная область — музей. База данных — MySQL, брокер сообщений — Apache Kafka.
 
-`Museum.Generator` создаёт контракты билетов с помощью Bogus и отправляет их в топик `museum-tickets`. `Museum.Api` читает сообщения из Kafka, сохраняет посетителя и билет в MySQL и подтверждает обработку после сохранения. Для просмотра сообщений используется Kafbat.
+`Museum.Generator` создаёт контракты билетов с помощью Bogus и отправляет их в топик `museum-tickets`. `Museum.Api` читает сообщения из Kafka, сохраняет посетителя и билет в MySQL и подтверждает обработку после сохранения. Для просмотра сообщений используется Kafbat
 
 ### Запуск
 
-Нужны .NET 10 SDK и запущенный Docker Desktop.
+Нужны .NET 10 SDK и запущенный Docker Desktop
 
 ```bash
 dotnet run --project Museum.AppHost/Museum.AppHost.csproj
 ```
 
-Откройте Aspire Dashboard по ссылке из терминала. В логах `museum-generator` видно отправку билетов в Kafka, а в логах `museum-api` — сохранение в MySQL. Ссылка на Kafbat находится в строке `kafka-ui`.
+В логах `museum-generator` видно отправку билетов в Kafka, а в логах `museum-api` — сохранение в MySQL. Ссылка на Kafbat находится в строке `kafka-ui`
 
 ### Тесты
 
@@ -101,4 +100,8 @@ dotnet run --project Museum.AppHost/Museum.AppHost.csproj
 dotnet test Museum.slnx
 ```
 
-Тесты на xUnit v3 запускаются локально и в GitHub Actions.
+Тесты на xUnit v3 запускаются локально и в GitHub Actions
+
+<img width="1280" height="660" alt="IMAGE 2026-12-07 03:46:20" src="https://github.com/user-attachments/assets/8a8bb6e9-ce3c-49b1-8d47-d738aa65776b" />
+<img width="1280" height="660" alt="IMAGE 2026-12-07 03:46:17" src="https://github.com/user-attachments/assets/47e19bf5-e0c6-48ff-a986-0d708c541f68" />
+
