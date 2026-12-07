@@ -10,31 +10,31 @@ public interface IToursRepository
     /// <summary>
     /// Возвращает все записи.
     /// </summary>
-    IReadOnlyList<TourResponse> GetAll();
+    Task<IReadOnlyList<TourResponse>> GetAllAsync();
 
     /// <summary>
     /// Возвращает запись по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    TourResponse? GetById(int id);
+    Task<TourResponse?> GetByIdAsync(int id);
 
     /// <summary>
     /// Создаёт запись.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    TourResponse Create(TourRequest request);
+    Task<TourResponse> CreateAsync(TourRequest request);
 
     /// <summary>
     /// Изменяет запись.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
     /// <param name="request">Данные запроса.</param>
-    bool Update(int id, TourRequest request);
+    Task<bool> UpdateAsync(int id, TourRequest request);
 
     /// <summary>
     /// Удаляет запись.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    bool Delete(int id);
+    Task<bool> DeleteAsync(int id);
 
 }

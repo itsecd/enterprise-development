@@ -1,7 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Museum.Application.Data;
-using Museum.Application.Services;
+using Museum.Infrastructure.Data;
+using Museum.Infrastructure.Services;
 
 namespace Museum.Tests.Fixtures;
 

@@ -1,8 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Museum.Application.Data;
+using Museum.Infrastructure.Data;
+using Museum.Application.Services;
 using Museum.Contracts;
 
-namespace Museum.Application.Services;
+namespace Museum.Infrastructure.Services;
 
 /// <summary>
 /// Выполняет аналитические запросы к данным музея.
@@ -13,14 +14,14 @@ public class MuseumAnalyticsService(MuseumDbContext context) : IMuseumAnalyticsS
     /// <summary>
     /// Возвращает пять выставок с наибольшим числом посетителей.
     /// </summary>
-    public IReadOnlyList<ExhibitionVisitorsResponse> GetTopExhibitions()
+    public async Task<IReadOnlyList<ExhibitionVisitorsResponse>> GetTopExhibitionsAsync()
     {
-        return context.Exhibitions
+        return (await context.Exhibitions
             .Include(exhibition => exhibition.TourExhibitions)
                 .ThenInclude(relation => relation.Tour)
                     .ThenInclude(tour => tour.Tickets)
             .AsNoTracking()
-            .AsEnumerable()
+            .ToArrayAsync())
             .Select(exhibition => new ExhibitionVisitorsResponse(
                 exhibition.Id,
                 exhibition.Name,
@@ -39,12 +40,12 @@ public class MuseumAnalyticsService(MuseumDbContext context) : IMuseumAnalyticsS
     /// <summary>
     /// Возвращает экскурсии с минимальным количеством участников.
     /// </summary>
-    public IReadOnlyList<TourParticipantsResponse> GetMinParticipantTours()
+    public async Task<IReadOnlyList<TourParticipantsResponse>> GetMinParticipantToursAsync()
     {
-        var tours = context.Tours
+        var tours = (await context.Tours
             .Include(tour => tour.Tickets)
             .AsNoTracking()
-            .AsEnumerable()
+            .ToArrayAsync())
             .Select(tour => new TourParticipantsResponse(
                 tour.Id,
                 tour.Tickets
@@ -70,18 +71,18 @@ public class MuseumAnalyticsService(MuseumDbContext context) : IMuseumAnalyticsS
     /// </summary>
     /// <param name="periodStart">Дата начала периода.</param>
     /// <param name="periodEnd">Дата окончания периода.</param>
-    public IReadOnlyList<ThemeAttendanceResponse> GetAttendanceByTheme(
+    public async Task<IReadOnlyList<ThemeAttendanceResponse>> GetAttendanceByThemeAsync(
         DateOnly periodStart,
         DateOnly periodEnd)
     {
         var daysCount = periodEnd.DayNumber - periodStart.DayNumber + 1;
 
-        return context.Exhibitions
+        return (await context.Exhibitions
             .Include(exhibition => exhibition.TourExhibitions)
                 .ThenInclude(relation => relation.Tour)
                     .ThenInclude(tour => tour.Tickets)
             .AsNoTracking()
-            .AsEnumerable()
+            .ToArrayAsync())
             .GroupBy(exhibition => exhibition.Theme)
             .OrderBy(group => group.Key)
             .Select(group =>
@@ -144,16 +145,16 @@ public class MuseumAnalyticsService(MuseumDbContext context) : IMuseumAnalyticsS
     /// <param name="hallNumber">Номер зала.</param>
     /// <param name="periodStart">Дата начала периода.</param>
     /// <param name="periodEnd">Дата окончания периода.</param>
-    public IReadOnlyList<HallTourResponse> GetToursInHall(
+    public async Task<IReadOnlyList<HallTourResponse>> GetToursInHallAsync(
         int hallNumber,
         DateOnly periodStart,
         DateOnly periodEnd)
     {
-        return context.Tours
+        return (await context.Tours
             .Include(tour => tour.TourExhibitions)
                 .ThenInclude(relation => relation.Exhibition)
             .AsNoTracking()
-            .AsEnumerable()
+            .ToArrayAsync())
             .Where(tour =>
                 DateOnly.FromDateTime(tour.StartDateTime) >= periodStart &&
                 DateOnly.FromDateTime(tour.StartDateTime) <= periodEnd &&
@@ -173,16 +174,16 @@ public class MuseumAnalyticsService(MuseumDbContext context) : IMuseumAnalyticsS
     /// Возвращает посетителей экскурсии в порядке ФИО.
     /// </summary>
     /// <param name="tourId">Идентификатор экскурсии.</param>
-    public IReadOnlyList<TourVisitorResponse>? GetTourVisitors(int tourId)
+    public async Task<IReadOnlyList<TourVisitorResponse>?> GetTourVisitorsAsync(int tourId)
     {
-        if (!context.Tours.Any(tour => tour.Id == tourId))
+        if (!await context.Tours.AnyAsync(tour => tour.Id == tourId))
             return null;
 
-        return context.Tickets
+        return (await context.Tickets
             .Include(ticket => ticket.Visitor)
             .AsNoTracking()
             .Where(ticket => ticket.TourId == tourId)
-            .AsEnumerable()
+            .ToArrayAsync())
             .Select(ticket => ticket.Visitor)
             .DistinctBy(visitor => visitor.Id)
             .OrderBy(visitor => visitor.FullName, StringComparer.Ordinal)

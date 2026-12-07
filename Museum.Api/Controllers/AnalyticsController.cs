@@ -19,11 +19,11 @@ public class AnalyticsController(IMuseumAnalyticsService analytics, ILogger<Anal
     [HttpGet("top-exhibitions")]
     [ProducesResponseType(typeof(IReadOnlyList<ExhibitionVisitorsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<ExhibitionVisitorsResponse>> GetTopExhibitions()
+    public async Task<ActionResult<IReadOnlyList<ExhibitionVisitorsResponse>>> GetTopExhibitions()
     {
         try
         {
-            return Ok(analytics.GetTopExhibitions());
+            return Ok(await analytics.GetTopExhibitionsAsync());
         }
         catch (Exception exception)
         {
@@ -38,11 +38,11 @@ public class AnalyticsController(IMuseumAnalyticsService analytics, ILogger<Anal
     [HttpGet("min-participant-tours")]
     [ProducesResponseType(typeof(IReadOnlyList<TourParticipantsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<TourParticipantsResponse>> GetMinParticipantTours()
+    public async Task<ActionResult<IReadOnlyList<TourParticipantsResponse>>> GetMinParticipantTours()
     {
         try
         {
-            return Ok(analytics.GetMinParticipantTours());
+            return Ok(await analytics.GetMinParticipantToursAsync());
         }
         catch (Exception exception)
         {
@@ -60,14 +60,14 @@ public class AnalyticsController(IMuseumAnalyticsService analytics, ILogger<Anal
     [ProducesResponseType(typeof(IReadOnlyList<ThemeAttendanceResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<ThemeAttendanceResponse>> GetAttendanceByTheme(
+    public async Task<ActionResult<IReadOnlyList<ThemeAttendanceResponse>>> GetAttendanceByTheme(
         [FromQuery] DateOnly startDate, [FromQuery] DateOnly endDate)
     {
         try
         {
             if (startDate == default || endDate == default || startDate > endDate)
                 return BadRequest("Invalid date range.");
-            return Ok(analytics.GetAttendanceByTheme(startDate, endDate));
+            return Ok(await analytics.GetAttendanceByThemeAsync(startDate, endDate));
         }
         catch (Exception exception)
         {
@@ -86,14 +86,14 @@ public class AnalyticsController(IMuseumAnalyticsService analytics, ILogger<Anal
     [ProducesResponseType(typeof(IReadOnlyList<HallTourResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<HallTourResponse>> GetToursInHall(
+    public async Task<ActionResult<IReadOnlyList<HallTourResponse>>> GetToursInHall(
         [FromQuery] int hallNumber, [FromQuery] DateOnly startDate, [FromQuery] DateOnly endDate)
     {
         try
         {
             if (hallNumber <= 0 || startDate == default || endDate == default || startDate > endDate)
                 return BadRequest("Invalid hall number or date range.");
-            return Ok(analytics.GetToursInHall(hallNumber, startDate, endDate));
+            return Ok(await analytics.GetToursInHallAsync(hallNumber, startDate, endDate));
         }
         catch (Exception exception)
         {
@@ -110,11 +110,11 @@ public class AnalyticsController(IMuseumAnalyticsService analytics, ILogger<Anal
     [ProducesResponseType(typeof(IReadOnlyList<TourVisitorResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<TourVisitorResponse>> GetTourVisitors(int tourId)
+    public async Task<ActionResult<IReadOnlyList<TourVisitorResponse>>> GetTourVisitors(int tourId)
     {
         try
         {
-            var visitors = analytics.GetTourVisitors(tourId);
+            var visitors = await analytics.GetTourVisitorsAsync(tourId);
             return visitors is null ? NotFound() : Ok(visitors);
         }
         catch (Exception exception)

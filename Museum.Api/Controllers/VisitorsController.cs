@@ -19,11 +19,11 @@ public class VisitorsController(IVisitorsRepository repository, ILogger<Visitors
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<VisitorResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<VisitorResponse>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<VisitorResponse>>> GetAll()
     {
         try
         {
-            return Ok(repository.GetAll());
+            return Ok(await repository.GetAllAsync());
         }
         catch (Exception exception)
         {
@@ -40,11 +40,11 @@ public class VisitorsController(IVisitorsRepository repository, ILogger<Visitors
     [ProducesResponseType(typeof(VisitorResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<VisitorResponse> GetById(int id)
+    public async Task<ActionResult<VisitorResponse>> GetById(int id)
     {
         try
         {
-            var result = repository.GetById(id);
+            var result = await repository.GetByIdAsync(id);
             if (result is null) return NotFound();
             return Ok(result);
         }
@@ -63,13 +63,13 @@ public class VisitorsController(IVisitorsRepository repository, ILogger<Visitors
     [ProducesResponseType(typeof(VisitorResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<VisitorResponse> Create(VisitorRequest request)
+    public async Task<ActionResult<VisitorResponse>> Create(VisitorRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid visitor data.");
-            var result = repository.Create(request);
+            var result = await repository.CreateAsync(request);
             logger.LogInformation("Создана запись Visitor с Id={Id}", result.Id);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
@@ -90,13 +90,13 @@ public class VisitorsController(IVisitorsRepository repository, ILogger<Visitors
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, VisitorRequest request)
+    public async Task<IActionResult> Update(int id, VisitorRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid visitor data.");
-            if (!repository.Update(id, request)) return NotFound();
+            if (!await repository.UpdateAsync(id, request)) return NotFound();
             logger.LogInformation("Изменена запись Visitor с Id={Id}", id);
             return NoContent();
         }
@@ -115,11 +115,11 @@ public class VisitorsController(IVisitorsRepository repository, ILogger<Visitors
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         try
         {
-            if (!repository.Delete(id)) return NotFound();
+            if (!await repository.DeleteAsync(id)) return NotFound();
             logger.LogInformation("Удалена запись Visitor: Id={Id}", id);
             return NoContent();
         }

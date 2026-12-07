@@ -10,20 +10,20 @@ public interface ITourExhibitionsRepository
     /// <summary>
     /// Возвращает все записи.
     /// </summary>
-    IReadOnlyList<TourExhibitionResponse> GetAll();
+    Task<IReadOnlyList<TourExhibitionResponse>> GetAllAsync();
 
     /// <summary>
     /// Возвращает запись по идентификатору.
     /// </summary>
     /// <param name="tourId">Идентификатор экскурсии.</param>
     /// <param name="exhibitionId">Идентификатор выставки.</param>
-    TourExhibitionResponse? GetById(int tourId, int exhibitionId);
+    Task<TourExhibitionResponse?> GetByIdAsync(int tourId, int exhibitionId);
 
     /// <summary>
     /// Создаёт запись.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    (RepositoryChangeResult Status, TourExhibitionResponse? Response) Create(TourExhibitionRequest request);
+    Task<(RepositoryChangeResult Status, TourExhibitionResponse? Response)> CreateAsync(TourExhibitionRequest request);
 
     /// <summary>
     /// Изменяет запись.
@@ -31,13 +31,13 @@ public interface ITourExhibitionsRepository
     /// <param name="tourId">Идентификатор экскурсии.</param>
     /// <param name="exhibitionId">Идентификатор выставки.</param>
     /// <param name="request">Данные запроса.</param>
-    RepositoryChangeResult Update(int tourId, int exhibitionId, TourExhibitionRequest request);
+    Task<RepositoryChangeResult> UpdateAsync(int tourId, int exhibitionId, TourExhibitionRequest request);
 
     /// <summary>
     /// Удаляет запись.
     /// </summary>
     /// <param name="tourId">Идентификатор экскурсии.</param>
     /// <param name="exhibitionId">Идентификатор выставки.</param>
-    bool Delete(int tourId, int exhibitionId);
+    Task<bool> DeleteAsync(int tourId, int exhibitionId);
 
 }

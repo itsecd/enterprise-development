@@ -1,28 +1,23 @@
 using Museum.Application.Services;
 using Museum.Application.Repositories;
-using Museum.Application.Data;
+using Museum.Infrastructure.Data;
+using Museum.Infrastructure.Repositories;
+using Museum.Infrastructure.Services;
+using Museum.ServiceDefaults;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
-using Museum.Shared.Enums;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-builder.Services.AddOpenApi(options =>
-{
-    options.AddSchemaTransformer((schema, context, cancellationToken) =>
-    {
-        if (context.JsonTypeInfo.Type == typeof(TicketType))
-        {
-            schema.Description = "Тип билета: 0 — Adult (полный), 1 — Concessionary (льготный).";
-        }
+builder.AddServiceDefaults();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-        return Task.CompletedTask;
-    });
-});
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-builder.Services.AddDbContext<MuseumDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("museumdb")));
+builder.Services.AddOpenApi();builder.AddSqlServerDbContext<MuseumDbContext>("museumdb");
 builder.Services.AddScoped<IMuseumAnalyticsService, MuseumAnalyticsService>();
 builder.Services.AddScoped<IExhibitionsRepository, ExhibitionsRepository>();
 builder.Services.AddScoped<IToursRepository, ToursRepository>();
@@ -36,7 +31,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<MuseumDbContext>();
-    context.Database.Migrate();
+    await context.Database.MigrateAsync();
 }
 
 if (app.Environment.IsDevelopment())
@@ -47,6 +42,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthorization();
+app.MapDefaultEndpoints();
 
 app.MapControllers();
 

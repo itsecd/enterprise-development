@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Museum.Application.Data;
+using Museum.Infrastructure.Data;
+using Museum.Application.Repositories;
 using Museum.Contracts;
 using Museum.Domain.Entities;
 
-namespace Museum.Application.Repositories;
+namespace Museum.Infrastructure.Repositories;
 
 /// <summary>
 /// Работает с посетителями в хранилище музея.
@@ -14,19 +15,19 @@ public class VisitorsRepository(MuseumDbContext context) : IVisitorsRepository
     /// <summary>
     /// Возвращает всех посетителей.
     /// </summary>
-    public IReadOnlyList<VisitorResponse> GetAll()
+    public async Task<IReadOnlyList<VisitorResponse>> GetAllAsync()
     {
-        return context.Visitors.AsNoTracking().OrderBy(x => x.Id)
-            .ToArray().Select(ToResponse).ToArray();
+        return (await context.Visitors.AsNoTracking().OrderBy(x => x.Id)
+            .ToArrayAsync()).Select(ToResponse).ToArray();
     }
 
     /// <summary>
     /// Возвращает посетителя по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public VisitorResponse? GetById(int id)
+    public async Task<VisitorResponse?> GetByIdAsync(int id)
     {
-        var visitor = context.Visitors.AsNoTracking().FirstOrDefault(x => x.Id == id);
+        var visitor = await context.Visitors.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         return visitor is null ? null : ToResponse(visitor);
     }
 
@@ -34,7 +35,7 @@ public class VisitorsRepository(MuseumDbContext context) : IVisitorsRepository
     /// Создаёт посетителя.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    public VisitorResponse Create(VisitorRequest request)
+    public async Task<VisitorResponse> CreateAsync(VisitorRequest request)
     {
         var visitor = new Visitor
         {
@@ -43,7 +44,7 @@ public class VisitorsRepository(MuseumDbContext context) : IVisitorsRepository
             BirthDate = request.BirthDate
         };
         context.Visitors.Add(visitor);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return ToResponse(visitor);
     }
 
@@ -52,14 +53,14 @@ public class VisitorsRepository(MuseumDbContext context) : IVisitorsRepository
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
     /// <param name="request">Данные запроса.</param>
-    public bool Update(int id, VisitorRequest request)
+    public async Task<bool> UpdateAsync(int id, VisitorRequest request)
     {
-        var visitor = context.Visitors.FirstOrDefault(x => x.Id == id);
+        var visitor = await context.Visitors.FirstOrDefaultAsync(x => x.Id == id);
         if (visitor is null) return false;
         visitor.FullName = request.FullName;
         visitor.Phone = request.Phone;
         visitor.BirthDate = request.BirthDate;
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return true;
     }
 
@@ -67,12 +68,12 @@ public class VisitorsRepository(MuseumDbContext context) : IVisitorsRepository
     /// Удаляет посетителя вместе с его билетами.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id)
     {
-        var visitor = context.Visitors.FirstOrDefault(x => x.Id == id);
+        var visitor = await context.Visitors.FirstOrDefaultAsync(x => x.Id == id);
         if (visitor is null) return false;
         context.Visitors.Remove(visitor);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return true;
     }
 

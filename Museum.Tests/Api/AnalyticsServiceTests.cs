@@ -10,7 +10,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 {
     /// <summary>Проверяет топ-5 выставок по числу посетителей.</summary>
     [Fact]
-    public void TopFiveExhibitionsByVisitorCount()
+    public async Task TopFiveExhibitionsByVisitorCount()
     {
         var expected = new[]
         {
@@ -23,7 +23,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
         var service = fixture.AnalyticsService;
 
-        var result = service.GetTopExhibitions()
+        var result = (await service.GetTopExhibitionsAsync())
             .Select(x => (x.ExhibitionId, x.VisitorCount))
             .ToArray();
 
@@ -32,7 +32,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
     /// <summary>Проверяет экскурсии с минимальным числом участников.</summary>
     [Fact]
-    public void ToursWithMinimumParticipantCount()
+    public async Task ToursWithMinimumParticipantCount()
     {
         var expected = new[]
         {
@@ -42,7 +42,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
         var service = fixture.AnalyticsService;
 
-        var result = service.GetMinParticipantTours()
+        var result = (await service.GetMinParticipantToursAsync())
             .Select(x => (x.TourId, x.ParticipantCount))
             .ToArray();
 
@@ -51,7 +51,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
     /// <summary>Проверяет статистику посещаемости по темам за период.</summary>
     [Fact]
-    public void AttendanceSummaryByExhibitionTheme()
+    public async Task AttendanceSummaryByExhibitionTheme()
     {
         var expected = new[]
         {
@@ -64,9 +64,9 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
         var service = fixture.AnalyticsService;
 
-        var result = service.GetAttendanceByTheme(
+        var result = (await service.GetAttendanceByThemeAsync(
                 new DateOnly(2026, 1, 10),
-                new DateOnly(2026, 1, 11))
+                new DateOnly(2026, 1, 11)))
             .Select(x => (
                 x.Theme,
                 x.TotalVisitors,
@@ -82,7 +82,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
     /// <summary>Проверяет экскурсии в выбранном зале за период.</summary>
     [Fact]
-    public void ToursInSelectedHallForPeriod()
+    public async Task ToursInSelectedHallForPeriod()
     {
         var expected = new[]
         {
@@ -91,10 +91,10 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
         var service = fixture.AnalyticsService;
 
-        var result = service.GetToursInHall(
+        var result = (await service.GetToursInHallAsync(
                 1,
                 new DateOnly(2026, 1, 10),
-                new DateOnly(2026, 1, 12))
+                new DateOnly(2026, 1, 12)))
             .Select(x => x.TourId)
             .ToArray();
 
@@ -103,7 +103,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
     /// <summary>Проверяет список посетителей экскурсии по ФИО.</summary>
     [Fact]
-    public void VisitorsOfSelectedTourSortedByFullName()
+    public async Task VisitorsOfSelectedTourSortedByFullName()
     {
         var expected = new[]
         {
@@ -114,7 +114,7 @@ public class AnalyticsServiceTests(MuseumAnalyticsDbFixture fixture) : IClassFix
 
         var service = fixture.AnalyticsService;
 
-        var result = service.GetTourVisitors(1)!
+        var result = (await service.GetTourVisitorsAsync(1))!
             .Select(x => (x.VisitorId, x.FullName))
             .ToArray();
 

@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Museum.Application.Data;
+using Museum.Infrastructure.Data;
+using Museum.Application.Repositories;
 using Museum.Contracts;
 using Museum.Domain.Entities;
 
-namespace Museum.Application.Repositories;
+namespace Museum.Infrastructure.Repositories;
 
 /// <summary>
 /// Работает с билетами в хранилище музея.
@@ -14,19 +15,19 @@ public class TicketsRepository(MuseumDbContext context) : ITicketsRepository
     /// <summary>
     /// Возвращает все билеты.
     /// </summary>
-    public IReadOnlyList<TicketResponse> GetAll()
+    public async Task<IReadOnlyList<TicketResponse>> GetAllAsync()
     {
-        return context.Tickets.AsNoTracking().OrderBy(x => x.Id)
-            .ToArray().Select(ToResponse).ToArray();
+        return (await context.Tickets.AsNoTracking().OrderBy(x => x.Id)
+            .ToArrayAsync()).Select(ToResponse).ToArray();
     }
 
     /// <summary>
     /// Возвращает билет по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public TicketResponse? GetById(int id)
+    public async Task<TicketResponse?> GetByIdAsync(int id)
     {
-        var ticket = context.Tickets.AsNoTracking().FirstOrDefault(x => x.Id == id);
+        var ticket = await context.Tickets.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         return ticket is null ? null : ToResponse(ticket);
     }
 
@@ -34,10 +35,10 @@ public class TicketsRepository(MuseumDbContext context) : ITicketsRepository
     /// Создаёт билет при наличии экскурсии и посетителя.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    public TicketResponse? Create(TicketRequest request)
+    public async Task<TicketResponse?> CreateAsync(TicketRequest request)
     {
-        var tour = context.Tours.Find(request.TourId);
-        var visitor = context.Visitors.Find(request.VisitorId);
+        var tour = await context.Tours.FindAsync(request.TourId);
+        var visitor = await context.Visitors.FindAsync(request.VisitorId);
         if (tour is null || visitor is null) return null;
         var ticket = new Ticket
         {
@@ -49,7 +50,7 @@ public class TicketsRepository(MuseumDbContext context) : ITicketsRepository
             Visitor = visitor
         };
         context.Tickets.Add(ticket);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return ToResponse(ticket);
     }
 
@@ -58,12 +59,12 @@ public class TicketsRepository(MuseumDbContext context) : ITicketsRepository
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
     /// <param name="request">Данные запроса.</param>
-    public RepositoryChangeResult Update(int id, TicketRequest request)
+    public async Task<RepositoryChangeResult> UpdateAsync(int id, TicketRequest request)
     {
-        var ticket = context.Tickets.FirstOrDefault(x => x.Id == id);
+        var ticket = await context.Tickets.FirstOrDefaultAsync(x => x.Id == id);
         if (ticket is null) return RepositoryChangeResult.NotFound;
-        var tour = context.Tours.Find(request.TourId);
-        var visitor = context.Visitors.Find(request.VisitorId);
+        var tour = await context.Tours.FindAsync(request.TourId);
+        var visitor = await context.Visitors.FindAsync(request.VisitorId);
         if (tour is null || visitor is null) return RepositoryChangeResult.InvalidReference;
         ticket.TourId = tour.Id;
         ticket.VisitorId = visitor.Id;
@@ -71,7 +72,7 @@ public class TicketsRepository(MuseumDbContext context) : ITicketsRepository
         ticket.Price = request.Price;
         ticket.Tour = tour;
         ticket.Visitor = visitor;
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return RepositoryChangeResult.Success;
     }
 
@@ -79,12 +80,12 @@ public class TicketsRepository(MuseumDbContext context) : ITicketsRepository
     /// Удаляет билет и очищает его связи.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id)
     {
-        var ticket = context.Tickets.FirstOrDefault(x => x.Id == id);
+        var ticket = await context.Tickets.FirstOrDefaultAsync(x => x.Id == id);
         if (ticket is null) return false;
         context.Tickets.Remove(ticket);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return true;
     }
 

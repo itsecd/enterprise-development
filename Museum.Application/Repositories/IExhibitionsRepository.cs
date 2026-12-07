@@ -10,31 +10,31 @@ public interface IExhibitionsRepository
     /// <summary>
     /// Возвращает все записи.
     /// </summary>
-    IReadOnlyList<ExhibitionResponse> GetAll();
+    Task<IReadOnlyList<ExhibitionResponse>> GetAllAsync();
 
     /// <summary>
     /// Возвращает запись по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    ExhibitionResponse? GetById(int id);
+    Task<ExhibitionResponse?> GetByIdAsync(int id);
 
     /// <summary>
     /// Создаёт запись.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    ExhibitionResponse Create(ExhibitionRequest request);
+    Task<ExhibitionResponse> CreateAsync(ExhibitionRequest request);
 
     /// <summary>
     /// Изменяет запись.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
     /// <param name="request">Данные запроса.</param>
-    bool Update(int id, ExhibitionRequest request);
+    Task<bool> UpdateAsync(int id, ExhibitionRequest request);
 
     /// <summary>
     /// Удаляет запись.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    bool Delete(int id);
+    Task<bool> DeleteAsync(int id);
 
 }

@@ -19,11 +19,11 @@ public class ToursController(IToursRepository repository, ILogger<ToursControlle
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TourResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<TourResponse>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<TourResponse>>> GetAll()
     {
         try
         {
-            return Ok(repository.GetAll());
+            return Ok(await repository.GetAllAsync());
         }
         catch (Exception exception)
         {
@@ -40,11 +40,11 @@ public class ToursController(IToursRepository repository, ILogger<ToursControlle
     [ProducesResponseType(typeof(TourResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<TourResponse> GetById(int id)
+    public async Task<ActionResult<TourResponse>> GetById(int id)
     {
         try
         {
-            var result = repository.GetById(id);
+            var result = await repository.GetByIdAsync(id);
             if (result is null) return NotFound();
             return Ok(result);
         }
@@ -63,13 +63,13 @@ public class ToursController(IToursRepository repository, ILogger<ToursControlle
     [ProducesResponseType(typeof(TourResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<TourResponse> Create(TourRequest request)
+    public async Task<ActionResult<TourResponse>> Create(TourRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid tour data.");
-            var result = repository.Create(request);
+            var result = await repository.CreateAsync(request);
             logger.LogInformation("Создана запись Tour с Id={Id}", result.Id);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
@@ -90,13 +90,13 @@ public class ToursController(IToursRepository repository, ILogger<ToursControlle
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, TourRequest request)
+    public async Task<IActionResult> Update(int id, TourRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid tour data.");
-            if (!repository.Update(id, request)) return NotFound();
+            if (!await repository.UpdateAsync(id, request)) return NotFound();
             logger.LogInformation("Изменена запись Tour с Id={Id}", id);
             return NoContent();
         }
@@ -115,11 +115,11 @@ public class ToursController(IToursRepository repository, ILogger<ToursControlle
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         try
         {
-            if (!repository.Delete(id)) return NotFound();
+            if (!await repository.DeleteAsync(id)) return NotFound();
             logger.LogInformation("Удалена запись Tour: Id={Id}", id);
             return NoContent();
         }

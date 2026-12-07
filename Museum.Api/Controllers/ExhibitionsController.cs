@@ -19,11 +19,11 @@ public class ExhibitionsController(IExhibitionsRepository repository, ILogger<Ex
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ExhibitionResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<ExhibitionResponse>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<ExhibitionResponse>>> GetAll()
     {
         try
         {
-            return Ok(repository.GetAll());
+            return Ok(await repository.GetAllAsync());
         }
         catch (Exception exception)
         {
@@ -40,11 +40,11 @@ public class ExhibitionsController(IExhibitionsRepository repository, ILogger<Ex
     [ProducesResponseType(typeof(ExhibitionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<ExhibitionResponse> GetById(int id)
+    public async Task<ActionResult<ExhibitionResponse>> GetById(int id)
     {
         try
         {
-            var result = repository.GetById(id);
+            var result = await repository.GetByIdAsync(id);
             if (result is null) return NotFound();
             return Ok(result);
         }
@@ -63,13 +63,13 @@ public class ExhibitionsController(IExhibitionsRepository repository, ILogger<Ex
     [ProducesResponseType(typeof(ExhibitionResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<ExhibitionResponse> Create(ExhibitionRequest request)
+    public async Task<ActionResult<ExhibitionResponse>> Create(ExhibitionRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid exhibition data.");
-            var result = repository.Create(request);
+            var result = await repository.CreateAsync(request);
             logger.LogInformation("Создана запись Exhibition с Id={Id}", result.Id);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
@@ -90,13 +90,13 @@ public class ExhibitionsController(IExhibitionsRepository repository, ILogger<Ex
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, ExhibitionRequest request)
+    public async Task<IActionResult> Update(int id, ExhibitionRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid exhibition data.");
-            if (!repository.Update(id, request)) return NotFound();
+            if (!await repository.UpdateAsync(id, request)) return NotFound();
             logger.LogInformation("Изменена запись Exhibition с Id={Id}", id);
             return NoContent();
         }
@@ -115,11 +115,11 @@ public class ExhibitionsController(IExhibitionsRepository repository, ILogger<Ex
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         try
         {
-            if (!repository.Delete(id)) return NotFound();
+            if (!await repository.DeleteAsync(id)) return NotFound();
             logger.LogInformation("Удалена запись Exhibition: Id={Id}", id);
             return NoContent();
         }

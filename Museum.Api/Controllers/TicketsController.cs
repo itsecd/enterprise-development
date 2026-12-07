@@ -19,11 +19,11 @@ public class TicketsController(ITicketsRepository repository, ILogger<TicketsCon
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TicketResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<TicketResponse>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<TicketResponse>>> GetAll()
     {
         try
         {
-            return Ok(repository.GetAll());
+            return Ok(await repository.GetAllAsync());
         }
         catch (Exception exception)
         {
@@ -40,11 +40,11 @@ public class TicketsController(ITicketsRepository repository, ILogger<TicketsCon
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<TicketResponse> GetById(int id)
+    public async Task<ActionResult<TicketResponse>> GetById(int id)
     {
         try
         {
-            var result = repository.GetById(id);
+            var result = await repository.GetByIdAsync(id);
             if (result is null) return NotFound();
             return Ok(result);
         }
@@ -63,13 +63,13 @@ public class TicketsController(ITicketsRepository repository, ILogger<TicketsCon
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<TicketResponse> Create(TicketRequest request)
+    public async Task<ActionResult<TicketResponse>> Create(TicketRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid ticket data.");
-            var result = repository.Create(request);
+            var result = await repository.CreateAsync(request);
             if (result is null)
                 return BadRequest("Tour or visitor not found.");
             logger.LogInformation("Создана запись Ticket с Id={Id}", result!.Id);
@@ -92,13 +92,13 @@ public class TicketsController(ITicketsRepository repository, ILogger<TicketsCon
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, TicketRequest request)
+    public async Task<IActionResult> Update(int id, TicketRequest request)
     {
         try
         {
             if (!IsValid(request))
                 return BadRequest("Invalid ticket data.");
-            var status = repository.Update(id, request);
+            var status = await repository.UpdateAsync(id, request);
             if (status == RepositoryChangeResult.NotFound) return NotFound();
             if (status == RepositoryChangeResult.InvalidReference)
                 return BadRequest("Tour or visitor not found.");
@@ -120,11 +120,11 @@ public class TicketsController(ITicketsRepository repository, ILogger<TicketsCon
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         try
         {
-            if (!repository.Delete(id)) return NotFound();
+            if (!await repository.DeleteAsync(id)) return NotFound();
             logger.LogInformation("Удалена запись Ticket: Id={Id}", id);
             return NoContent();
         }

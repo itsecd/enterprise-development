@@ -10,31 +10,31 @@ public interface IVisitorsRepository
     /// <summary>
     /// Возвращает все записи.
     /// </summary>
-    IReadOnlyList<VisitorResponse> GetAll();
+    Task<IReadOnlyList<VisitorResponse>> GetAllAsync();
 
     /// <summary>
     /// Возвращает запись по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    VisitorResponse? GetById(int id);
+    Task<VisitorResponse?> GetByIdAsync(int id);
 
     /// <summary>
     /// Создаёт запись.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    VisitorResponse Create(VisitorRequest request);
+    Task<VisitorResponse> CreateAsync(VisitorRequest request);
 
     /// <summary>
     /// Изменяет запись.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
     /// <param name="request">Данные запроса.</param>
-    bool Update(int id, VisitorRequest request);
+    Task<bool> UpdateAsync(int id, VisitorRequest request);
 
     /// <summary>
     /// Удаляет запись.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    bool Delete(int id);
+    Task<bool> DeleteAsync(int id);
 
 }

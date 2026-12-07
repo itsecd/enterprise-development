@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Museum.Domain.Data;
 using Museum.Domain.Entities;
 
-namespace Museum.Application.Data;
+namespace Museum.Infrastructure.Data;
 
 /// <summary>
 /// Контекст базы данных музея для Entity Framework Core.

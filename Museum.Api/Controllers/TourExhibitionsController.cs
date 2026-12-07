@@ -19,11 +19,11 @@ public class TourExhibitionsController(ITourExhibitionsRepository repository, IL
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<TourExhibitionResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<TourExhibitionResponse>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<TourExhibitionResponse>>> GetAll()
     {
         try
         {
-            return Ok(repository.GetAll());
+            return Ok(await repository.GetAllAsync());
         }
         catch (Exception exception)
         {
@@ -41,11 +41,11 @@ public class TourExhibitionsController(ITourExhibitionsRepository repository, IL
     [ProducesResponseType(typeof(TourExhibitionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<TourExhibitionResponse> GetById(int tourId, int exhibitionId)
+    public async Task<ActionResult<TourExhibitionResponse>> GetById(int tourId, int exhibitionId)
     {
         try
         {
-            var result = repository.GetById(tourId, exhibitionId);
+            var result = await repository.GetByIdAsync(tourId, exhibitionId);
             if (result is null) return NotFound();
             return Ok(result);
         }
@@ -65,11 +65,11 @@ public class TourExhibitionsController(ITourExhibitionsRepository repository, IL
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<TourExhibitionResponse> Create(TourExhibitionRequest request)
+    public async Task<ActionResult<TourExhibitionResponse>> Create(TourExhibitionRequest request)
     {
         try
         {
-            var (status, result) = repository.Create(request);
+            var (status, result) = await repository.CreateAsync(request);
             if (status == RepositoryChangeResult.InvalidReference)
                 return BadRequest("Tour or exhibition not found.");
             if (status == RepositoryChangeResult.Conflict)
@@ -97,11 +97,11 @@ public class TourExhibitionsController(ITourExhibitionsRepository repository, IL
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int tourId, int exhibitionId, TourExhibitionRequest request)
+    public async Task<IActionResult> Update(int tourId, int exhibitionId, TourExhibitionRequest request)
     {
         try
         {
-            var status = repository.Update(tourId, exhibitionId, request);
+            var status = await repository.UpdateAsync(tourId, exhibitionId, request);
             if (status == RepositoryChangeResult.NotFound) return NotFound();
             if (status == RepositoryChangeResult.InvalidReference)
                 return BadRequest("Tour or exhibition not found.");
@@ -125,11 +125,11 @@ public class TourExhibitionsController(ITourExhibitionsRepository repository, IL
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int tourId, int exhibitionId)
+    public async Task<IActionResult> Delete(int tourId, int exhibitionId)
     {
         try
         {
-            if (!repository.Delete(tourId, exhibitionId)) return NotFound();
+            if (!await repository.DeleteAsync(tourId, exhibitionId)) return NotFound();
             logger.LogInformation("Удалена запись TourExhibition: TourId={TourId}, ExhibitionId={ExhibitionId}", tourId, exhibitionId);
             return NoContent();
         }

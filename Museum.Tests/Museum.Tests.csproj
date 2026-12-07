@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Museum.Domain\Museum.Domain.csproj" />
     <ProjectReference Include="..\Museum.Application\Museum.Application.csproj" />
+    <ProjectReference Include="..\Museum.Infrastructure\Museum.Infrastructure.csproj" />
     <ProjectReference Include="..\Museum.Contracts\Museum.Contracts.csproj" />
   </ItemGroup>
 

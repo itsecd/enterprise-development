@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Museum.Application.Data;
+using Museum.Infrastructure.Data;
+using Museum.Application.Repositories;
 using Museum.Contracts;
 using Museum.Domain.Entities;
 
-namespace Museum.Application.Repositories;
+namespace Museum.Infrastructure.Repositories;
 
 /// <summary>
 /// Работает с экскурсиями в хранилище музея.
@@ -14,20 +15,20 @@ public class ToursRepository(MuseumDbContext context) : IToursRepository
     /// <summary>
     /// Возвращает все экскурсии.
     /// </summary>
-    public IReadOnlyList<TourResponse> GetAll()
+    public async Task<IReadOnlyList<TourResponse>> GetAllAsync()
     {
-        return context.Tours.Include(x => x.TourExhibitions).AsNoTracking()
-            .OrderBy(x => x.Id).ToArray().Select(ToResponse).ToArray();
+        return (await context.Tours.Include(x => x.TourExhibitions).AsNoTracking()
+            .OrderBy(x => x.Id).ToArrayAsync()).Select(ToResponse).ToArray();
     }
 
     /// <summary>
     /// Возвращает экскурсию по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public TourResponse? GetById(int id)
+    public async Task<TourResponse?> GetByIdAsync(int id)
     {
-        var tour = context.Tours.Include(x => x.TourExhibitions)
-            .AsNoTracking().FirstOrDefault(x => x.Id == id);
+        var tour = await context.Tours.Include(x => x.TourExhibitions)
+            .AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         return tour is null ? null : ToResponse(tour);
     }
 
@@ -35,7 +36,7 @@ public class ToursRepository(MuseumDbContext context) : IToursRepository
     /// Создаёт экскурсию.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    public TourResponse Create(TourRequest request)
+    public async Task<TourResponse> CreateAsync(TourRequest request)
     {
         var tour = new Tour
         {
@@ -43,7 +44,7 @@ public class ToursRepository(MuseumDbContext context) : IToursRepository
             Duration = request.Duration
         };
         context.Tours.Add(tour);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return ToResponse(tour);
     }
 
@@ -52,13 +53,13 @@ public class ToursRepository(MuseumDbContext context) : IToursRepository
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
     /// <param name="request">Данные запроса.</param>
-    public bool Update(int id, TourRequest request)
+    public async Task<bool> UpdateAsync(int id, TourRequest request)
     {
-        var tour = context.Tours.FirstOrDefault(x => x.Id == id);
+        var tour = await context.Tours.FirstOrDefaultAsync(x => x.Id == id);
         if (tour is null) return false;
         tour.StartDateTime = request.StartDateTime;
         tour.Duration = request.Duration;
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return true;
     }
 
@@ -66,12 +67,12 @@ public class ToursRepository(MuseumDbContext context) : IToursRepository
     /// Удаляет экскурсию вместе с билетами и связями с выставками.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id)
     {
-        var tour = context.Tours.FirstOrDefault(x => x.Id == id);
+        var tour = await context.Tours.FirstOrDefaultAsync(x => x.Id == id);
         if (tour is null) return false;
         context.Tours.Remove(tour);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return true;
     }
 

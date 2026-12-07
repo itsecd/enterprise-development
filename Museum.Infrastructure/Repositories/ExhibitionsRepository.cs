@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Museum.Application.Data;
+using Museum.Infrastructure.Data;
+using Museum.Application.Repositories;
 using Museum.Contracts;
 using Museum.Domain.Entities;
 
-namespace Museum.Application.Repositories;
+namespace Museum.Infrastructure.Repositories;
 
 /// <summary>
 /// Работает с выставками в хранилище музея.
@@ -14,19 +15,19 @@ public class ExhibitionsRepository(MuseumDbContext context) : IExhibitionsReposi
     /// <summary>
     /// Возвращает все выставки.
     /// </summary>
-    public IReadOnlyList<ExhibitionResponse> GetAll()
+    public async Task<IReadOnlyList<ExhibitionResponse>> GetAllAsync()
     {
-        return context.Exhibitions.AsNoTracking().OrderBy(x => x.Id)
-            .ToArray().Select(ToResponse).ToArray();
+        return (await context.Exhibitions.AsNoTracking().OrderBy(x => x.Id)
+            .ToArrayAsync()).Select(ToResponse).ToArray();
     }
 
     /// <summary>
     /// Возвращает выставку по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public ExhibitionResponse? GetById(int id)
+    public async Task<ExhibitionResponse?> GetByIdAsync(int id)
     {
-        var exhibition = context.Exhibitions.AsNoTracking().FirstOrDefault(x => x.Id == id);
+        var exhibition = await context.Exhibitions.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         return exhibition is null ? null : ToResponse(exhibition);
     }
 
@@ -34,7 +35,7 @@ public class ExhibitionsRepository(MuseumDbContext context) : IExhibitionsReposi
     /// Создаёт выставку.
     /// </summary>
     /// <param name="request">Данные запроса.</param>
-    public ExhibitionResponse Create(ExhibitionRequest request)
+    public async Task<ExhibitionResponse> CreateAsync(ExhibitionRequest request)
     {
         var exhibition = new Exhibition
         {
@@ -45,7 +46,7 @@ public class ExhibitionsRepository(MuseumDbContext context) : IExhibitionsReposi
             EndDate = request.EndDate
         };
         context.Exhibitions.Add(exhibition);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return ToResponse(exhibition);
     }
 
@@ -54,16 +55,16 @@ public class ExhibitionsRepository(MuseumDbContext context) : IExhibitionsReposi
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
     /// <param name="request">Данные запроса.</param>
-    public bool Update(int id, ExhibitionRequest request)
+    public async Task<bool> UpdateAsync(int id, ExhibitionRequest request)
     {
-        var exhibition = context.Exhibitions.FirstOrDefault(x => x.Id == id);
+        var exhibition = await context.Exhibitions.FirstOrDefaultAsync(x => x.Id == id);
         if (exhibition is null) return false;
         exhibition.Name = request.Name;
         exhibition.Theme = request.Theme;
         exhibition.HallNumber = request.HallNumber;
         exhibition.StartDate = request.StartDate;
         exhibition.EndDate = request.EndDate;
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return true;
     }
 
@@ -71,12 +72,12 @@ public class ExhibitionsRepository(MuseumDbContext context) : IExhibitionsReposi
     /// Удаляет выставку вместе с её связями с экскурсиями.
     /// </summary>
     /// <param name="id">Идентификатор записи.</param>
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id)
     {
-        var exhibition = context.Exhibitions.FirstOrDefault(x => x.Id == id);
+        var exhibition = await context.Exhibitions.FirstOrDefaultAsync(x => x.Id == id);
         if (exhibition is null) return false;
         context.Exhibitions.Remove(exhibition);
-        context.SaveChanges();
+        await context.SaveChangesAsync();
         return true;
     }
 
