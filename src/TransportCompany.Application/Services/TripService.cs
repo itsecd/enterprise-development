@@ -50,10 +50,8 @@ public class TripService(ITripRepository repository) : ITripService
 
     public async Task ReceiveAsync(IEnumerable<TripEditDto> trips, CancellationToken cancellationToken = default)
     {
-        foreach (var trip in trips)
-        {
-            await _repository.AddAsync(trip.ToEntity(), cancellationToken);
-        }
+        var entities = trips.Select(trip => trip.ToEntity()).ToList();
+        await _repository.AddRangeAsync(entities, cancellationToken);
     }
 
     /// <summary>

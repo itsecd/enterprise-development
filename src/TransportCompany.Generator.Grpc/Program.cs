@@ -1,4 +1,5 @@
 using Google.Protobuf.WellKnownTypes;
+using Bogus;
 using Grpc.Core;
 using TransportCompany.Contracts.Protos;
 
@@ -11,7 +12,7 @@ app.MapDefaultEndpoints();
 app.MapGrpcService<TripGeneratorService>();
 app.Run();
 
-sealed class TripGeneratorService(IConfiguration configuration, ILogger<TripGeneratorService> logger)
+internal sealed class TripGeneratorService(IConfiguration configuration, ILogger<TripGeneratorService> logger)
     : TripGenerator.TripGeneratorBase
 {
     public override async Task GetTripsStream(
@@ -35,7 +36,7 @@ sealed class TripGeneratorService(IConfiguration configuration, ILogger<TripGene
             var batch = new TripBatch { IsFinal = sent + count >= payloadLimit };
             for (var i = 0; i < count; i++)
             {
-                batch.Trips.Add(Generate(sent + i));
+                batch.Trips.Add(Generate());
             }
 
             await responseStream.WriteAsync(batch);
@@ -46,16 +47,18 @@ sealed class TripGeneratorService(IConfiguration configuration, ILogger<TripGene
         logger.LogInformation("Generated {Count} trips", sent);
     }
 
-    private static TripMessage Generate(int index) => new()
-    {
-        DriverId = index % 10 + 1,
-        VehicleId = index % 10 + 1,
-        ClientId = index % 10 + 1,
-        Origin = "Москва",
-        Destination = "Санкт-Петербург",
-        Date = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(index)),
-        CargoWeight = 1 + index % 20,
-        TransportationCost = 10000 + index * 500,
-        Status = index % 3
-    };
+    private static readonly Faker<TripMessage> _tripFaker = new Faker<TripMessage>()
+        .RuleFor(trip => trip.DriverId, faker => faker.Random.Int(1, 10))
+        .RuleFor(trip => trip.VehicleId, faker => faker.Random.Int(1, 10))
+        .RuleFor(trip => trip.ClientId, faker => faker.Random.Int(1, 10))
+        .RuleFor(trip => trip.Origin, faker => faker.Address.City())
+        .RuleFor(trip => trip.Destination, faker => faker.Address.City())
+        .RuleFor(
+            trip => trip.Date,
+            faker => Timestamp.FromDateTime(faker.Date.Soon(30).ToUniversalTime()))
+        .RuleFor(trip => trip.CargoWeight, faker => faker.Random.Double(0.1, 100))
+        .RuleFor(trip => trip.TransportationCost, faker => faker.Random.Double(1000, 100000))
+        .RuleFor(trip => trip.Status, faker => faker.Random.Int(0, 2));
+
+    private static TripMessage Generate() => _tripFaker.Generate();
 }

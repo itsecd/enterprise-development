@@ -45,6 +45,11 @@ internal sealed class TripGeneratorClient(
             {
                 return;
             }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Unexpected error while receiving generated trips, retrying");
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            }
         }
     }
 

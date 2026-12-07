@@ -53,7 +53,7 @@ builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 builder.Services.AddGrpcClient<TripGenerator.TripGeneratorClient>(options =>
 {
-    options.Address = new Uri("https://transportcompany-generator:5000");
+    options.Address = new Uri("https://transportcompany-generator");
 });
 builder.Services.AddHostedService<TripGeneratorClient>();
 

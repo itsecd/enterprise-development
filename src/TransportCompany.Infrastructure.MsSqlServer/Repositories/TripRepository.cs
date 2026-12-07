@@ -33,6 +33,12 @@ public class TripRepository(TransportCompanyDbContext context) : ITripRepository
         return entity;
     }
 
+    public async Task AddRangeAsync(IEnumerable<Trip> entities, CancellationToken cancellationToken = default)
+    {
+        await _context.Trips.AddRangeAsync(entities, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<Trip?> UpdateAsync(Trip entity, CancellationToken cancellationToken = default)
     {
         var existing = await _context.Trips.FirstOrDefaultAsync(t => t.Id == entity.Id, cancellationToken);

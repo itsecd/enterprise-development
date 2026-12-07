@@ -27,6 +27,17 @@ public class TripRepository(InMemoryDbContext context) : ITripRepository
         return Task.FromResult(entity);
     }
 
+    public Task AddRangeAsync(IEnumerable<Trip> entities, CancellationToken cancellationToken = default)
+    {
+        foreach (var entity in entities)
+        {
+            entity.Id = _context.Trips.Count == 0 ? 0 : _context.Trips.Max(c => c.Id) + 1;
+            _context.Trips.Add(entity);
+        }
+
+        return Task.CompletedTask;
+    }
+
 
     public Task<Trip?> UpdateAsync(Trip entity, CancellationToken cancellationToken = default)
     {

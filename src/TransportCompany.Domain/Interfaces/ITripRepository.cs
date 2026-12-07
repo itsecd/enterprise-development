@@ -7,4 +7,5 @@ namespace TransportCompany.Domain.Interfaces;
 /// </summary>
 public interface ITripRepository : IRepository<Trip>
 {
+    public Task AddRangeAsync(IEnumerable<Trip> entities, CancellationToken cancellationToken = default);
 }
