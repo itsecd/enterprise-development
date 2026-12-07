@@ -1,4 +1,4 @@
-using BeautySalon.Domain.Enums;
+using BeautySalon.Contracts.Enums;
 
 namespace BeautySalon.Contracts.Masters;
 
@@ -15,7 +15,7 @@ public class MasterRequest
     /// <summary>
     /// Пол.
     /// </summary>
-    public Gender Gender { get; set; }
+    public GenderDto Gender { get; set; }
 
     /// <summary>
     /// Номер паспорта.

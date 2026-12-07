@@ -1,7 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\BeautySalon.Domain\BeautySalon.Domain.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

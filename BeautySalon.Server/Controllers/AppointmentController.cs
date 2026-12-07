@@ -1,6 +1,7 @@
 using BeautySalon.Contracts.Appointments;
 using BeautySalon.Domain.Entities;
 using BeautySalon.Domain.Repositories;
+using BeautySalon.Server.Mappers;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BeautySalon.Server.Controllers;
@@ -29,7 +30,7 @@ public class AppointmentController(
         {
             logger.LogInformation("Запрос на получение списка всех записей.");
             var items = await appointmentRepository.GetAllAsync(); 
-            return Ok(items.Select(MapToResponse));
+            return Ok(items.Select(AppointmentMapper.ToResponse));
         }
         catch (Exception ex)
         {
@@ -57,7 +58,7 @@ public class AppointmentController(
                 logger.LogWarning("Запись с ID {AppointmentId} не найдена.", id);
                 return NotFound();
             }
-            return Ok(MapToResponse(appointment));
+            return Ok(AppointmentMapper.ToResponse(appointment));
         }
         catch (Exception ex)
         {
@@ -105,7 +106,7 @@ public class AppointmentController(
             await appointmentRepository.AddAsync(appointment);
             
             logger.LogInformation("Запись успешно создана с ID: {AppointmentId}", appointment.Id);
-            return CreatedAtAction(nameof(GetById), new { id = appointment.Id }, MapToResponse(appointment));
+            return CreatedAtAction(nameof(GetById), new { id = appointment.Id }, AppointmentMapper.ToResponse(appointment));
         }
         catch (Exception ex)
         {
@@ -200,14 +201,4 @@ public class AppointmentController(
             return Problem("Внутренняя ошибка сервера при удалении записи.");
         }
     }
-
-    private static AppointmentResponse MapToResponse(Appointment appointment) => new()
-    {
-        Id = appointment.Id,
-        StartTime = appointment.StartTime,
-        IsRegularClient = appointment.IsRegularClient,
-        ClientId = appointment.ClientId,
-        MasterId = appointment.MasterId,
-        ServiceId = appointment.ServiceId
-    };
 }

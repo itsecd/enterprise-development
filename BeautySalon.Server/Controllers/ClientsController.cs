@@ -1,7 +1,10 @@
 using BeautySalon.Contracts.Clients;
 using BeautySalon.Domain.Entities;
+using BeautySalon.Domain.Enums;
 using BeautySalon.Domain.Repositories;
+using BeautySalon.Server.Mappers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BeautySalon.Server.Controllers;
 
@@ -24,7 +27,7 @@ public class ClientsController(IClientRepository clientRepository, ILogger<Clien
         {
             logger.LogInformation("Запрос на получение списка всех клиентов.");
             var clients = await clientRepository.GetAllAsync();
-            return Ok(clients.Select(MapToResponse));
+            return Ok(clients.Select(ClientMapper.MapToResponse));
         }
         catch (Exception ex)
         {
@@ -52,7 +55,7 @@ public class ClientsController(IClientRepository clientRepository, ILogger<Clien
                 logger.LogWarning("Клиент с ID {ClientId} не найден.", id);
                 return NotFound();
             }
-            return Ok(MapToResponse(client));
+            return Ok(ClientMapper.MapToResponse(client));
         }
         catch (Exception ex)
         {
@@ -78,7 +81,7 @@ public class ClientsController(IClientRepository clientRepository, ILogger<Clien
             var client = new Client
             {
                 FullName = request.FullName,
-                Gender = request.Gender,
+                Gender = (Gender)request.Gender,
                 BirthDate = request.BirthDate,
                 Phone = request.Phone
             };
@@ -86,7 +89,7 @@ public class ClientsController(IClientRepository clientRepository, ILogger<Clien
             await clientRepository.AddAsync(client);
             
             logger.LogInformation("Клиент успешно создан с ID: {ClientId}", client.Id);
-            return CreatedAtAction(nameof(GetById), new { id = client.Id }, MapToResponse(client));
+            return CreatedAtAction(nameof(GetById), new { id = client.Id }, ClientMapper.MapToResponse(client));
         }
         catch (Exception ex)
         {
@@ -118,7 +121,7 @@ public class ClientsController(IClientRepository clientRepository, ILogger<Clien
             }
 
             client.FullName = request.FullName;
-            client.Gender = request.Gender;
+            client.Gender = (Gender)request.Gender;
             client.BirthDate = request.BirthDate;
             client.Phone = request.Phone;
 
@@ -140,6 +143,7 @@ public class ClientsController(IClientRepository clientRepository, ILogger<Clien
     /// <param name="id">Идентификатор клиента.</param>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Delete(int id)
     {
@@ -160,20 +164,15 @@ public class ClientsController(IClientRepository clientRepository, ILogger<Clien
 
             return NoContent();
         }
+        catch (DbUpdateException)
+        {
+            logger.LogWarning("Попытка удалить клиента {Id}, у которого есть записи.", id);
+            return Conflict("Невозможно удалить клиента, так как у него есть активные записи.");
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Ошибка при удалении клиента с ID: {ClientId}", id);
             return Problem("Внутренняя ошибка сервера при удалении клиента.");
         }
     }
-
-    // Метод для маппинга доменной сущности в DTO ответа
-    private static ClientResponse MapToResponse(Client client) => new()
-    {
-        Id = client.Id,
-        FullName = client.FullName,
-        Gender = client.Gender,
-        BirthDate = client.BirthDate,
-        Phone = client.Phone
-    };
 }

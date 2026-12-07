@@ -1,11 +1,13 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.5.4">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\BeautySalon.Server\BeautySalon.Server.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.SqlServer" Version="10.*" />
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="17.*" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -15,6 +17,7 @@
     <Nullable>enable</Nullable>
     <AspireUseCliBundle>true</AspireUseCliBundle>
     <UserSecretsId>480a634e-d877-4d48-85a6-40ecf756c630</UserSecretsId>
+    <IsAspireHost>true</IsAspireHost>
   </PropertyGroup>
 
 </Project>

@@ -1,7 +1,10 @@
 using BeautySalon.Contracts.Masters;
 using BeautySalon.Domain.Entities;
+using BeautySalon.Domain.Enums;
 using BeautySalon.Domain.Repositories;
+using BeautySalon.Server.Mappers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BeautySalon.Server.Controllers;
 
@@ -24,7 +27,7 @@ public class MastersController(IMasterRepository masterRepository, ILogger<Maste
         {
             logger.LogInformation("Запрос на получение списка всех мастеров.");
             var items = await masterRepository.GetAllAsync(); 
-            return Ok(items.Select(MapToResponse));
+            return Ok(items.Select(MasterMapper.MapToResponse));
         }
         catch (Exception ex)
         {
@@ -52,7 +55,7 @@ public class MastersController(IMasterRepository masterRepository, ILogger<Maste
                 logger.LogWarning("Мастер с ID {MasterId} не найден.", id);
                 return NotFound();
             }
-            return Ok(MapToResponse(master));
+            return Ok(MasterMapper.MapToResponse(master));
         }
         catch (Exception ex)
         {
@@ -78,7 +81,7 @@ public class MastersController(IMasterRepository masterRepository, ILogger<Maste
             var master = new Master
             {
                 FullName = request.FullName,
-                Gender = request.Gender,
+                Gender = (Gender)request.Gender,
                 PassportNumber = request.PassportNumber,
                 Specialization = request.Specialization,
                 ExperienceYears = request.ExperienceYears
@@ -87,7 +90,7 @@ public class MastersController(IMasterRepository masterRepository, ILogger<Maste
             await masterRepository.AddAsync(master);
             
             logger.LogInformation("Мастер успешно создан с ID: {MasterId}", master.Id);
-            return CreatedAtAction(nameof(GetById), new { id = master.Id }, MapToResponse(master));
+            return CreatedAtAction(nameof(GetById), new { id = master.Id }, MasterMapper.MapToResponse(master));
         }
         catch (Exception ex)
         {
@@ -119,7 +122,7 @@ public class MastersController(IMasterRepository masterRepository, ILogger<Maste
             }
 
             master.FullName = request.FullName;
-            master.Gender = request.Gender;
+            master.Gender = (Gender)request.Gender;
             master.PassportNumber = request.PassportNumber;
             master.Specialization = request.Specialization;
             master.ExperienceYears = request.ExperienceYears;
@@ -142,6 +145,7 @@ public class MastersController(IMasterRepository masterRepository, ILogger<Maste
     /// <param name="id">Идентификатор мастера.</param>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Delete(int id)
     {
@@ -162,20 +166,15 @@ public class MastersController(IMasterRepository masterRepository, ILogger<Maste
 
             return NoContent();
         }
+        catch (DbUpdateException)
+        {
+            logger.LogWarning("Попытка удалить мастера {Id}, у которого есть записи.", id);
+            return Conflict("Невозможно удалить мастера, так как у него есть активные записи.");
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Ошибка при удалении мастера с ID: {MasterId}", id);
             return Problem("Внутренняя ошибка сервера при удалении мастера.");
         }
     }
-
-    private static MasterResponse MapToResponse(Master master) => new()
-    {
-        Id = master.Id,
-        FullName = master.FullName,
-        Gender = master.Gender,
-        PassportNumber = master.PassportNumber,
-        Specialization = master.Specialization,
-        ExperienceYears = master.ExperienceYears
-    };
 }

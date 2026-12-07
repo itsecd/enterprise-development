@@ -1,7 +1,9 @@
 using BeautySalon.Contracts.Services;
 using BeautySalon.Domain.Entities;
 using BeautySalon.Domain.Repositories;
+using BeautySalon.Server.Mappers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BeautySalon.Server.Controllers;
 
@@ -24,7 +26,7 @@ public class ServicesController(IServiceRepository serviceRepository, ILogger<Se
         {
             logger.LogInformation("Запрос на получение списка всех услуг.");
             var items = await serviceRepository.GetAllAsync(); 
-            return Ok(items.Select(MapToResponse));
+            return Ok(items.Select(ServiceMapper.MapToResponse));
         }
         catch (Exception ex)
         {
@@ -52,7 +54,7 @@ public class ServicesController(IServiceRepository serviceRepository, ILogger<Se
                 logger.LogWarning("Услуга с ID {ServiceId} не найдена.", id);
                 return NotFound();
             }
-            return Ok(MapToResponse(service));
+            return Ok(ServiceMapper.MapToResponse(service));
         }
         catch (Exception ex)
         {
@@ -85,7 +87,7 @@ public class ServicesController(IServiceRepository serviceRepository, ILogger<Se
             await serviceRepository.AddAsync(service);
             
             logger.LogInformation("Услуга успешно создана с ID: {ServiceId}", service.Id);
-            return CreatedAtAction(nameof(GetById), new { id = service.Id }, MapToResponse(service));
+            return CreatedAtAction(nameof(GetById), new { id = service.Id }, ServiceMapper.MapToResponse(service));
         }
         catch (Exception ex)
         {
@@ -139,6 +141,7 @@ public class ServicesController(IServiceRepository serviceRepository, ILogger<Se
     /// <param name="id">Идентификатор услуги.</param>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Delete(int id)
     {
@@ -159,19 +162,15 @@ public class ServicesController(IServiceRepository serviceRepository, ILogger<Se
 
             return NoContent();
         }
+        catch (DbUpdateException)
+        {
+            logger.LogWarning("Попытка удалить услугу {Id}, у которой есть записи.", id);
+            return Conflict("Невозможно удалить услугу, так как у него есть активные записи.");
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Ошибка при удалении услуги с ID: {ServiceId}", id);
             return Problem("Внутренняя ошибка сервера при удалении услуги.");
         }
     }
-
-    private static ServiceResponse MapToResponse(Service service) => new()
-    {
-        Id = service.Id,
-        Name = service.Name,
-        Category = service.Category,
-        Cost = service.Cost,
-        Duration = service.Duration
-    };
 }
