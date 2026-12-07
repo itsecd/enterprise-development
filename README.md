@@ -25,9 +25,9 @@ dotnet run --project src/VeterinaryClinic.Api -- --Storage:Provider=InMemory
 
 ## Генератор приёмов
 
-`VeterinaryClinic.Generator` отправляет JSON с данными для записи на приём в очередь `clinic.appointments`. По умолчанию он берёт питомца и врача с ID 1 из начальных данных и генерирует 20 приёмов с интервалом пять секунд. Генератор завершается после подтверждения последнего сообщения брокером.
+`VeterinaryClinic.Generator` отправляет JSON с данными для записи на приём в очередь `clinic.appointments`. Для каждого приёма он случайно выбирает питомца (ID 1, 2 или 3) и врача (ID 1 или 2) из начальных данных. По умолчанию создаёт 20 приёмов с интервалом пять секунд. Генератор завершается после подтверждения последнего сообщения брокером.
 
-В окружении генератора можно задать `Generator__PetId`, `Generator__VeterinarianId`, `Generator__Count` и `Generator__IntervalSeconds`. Для запуска без генерации передайте AppHost `--StartGenerator=false`.
+В окружении генератора можно задать списки существующих ID через `Generator__PetIds__0`, `Generator__PetIds__1` и `Generator__VeterinarianIds__0`, `Generator__VeterinarianIds__1`. При отсутствии списка работает прежняя настройка одного ID: `Generator__PetId` или `Generator__VeterinarianId`. Число приёмов и интервал задаются через `Generator__Count` и `Generator__IntervalSeconds`. Для запуска без генерации передайте AppHost `--StartGenerator=false`.
 
 Клиент и сервер повторяют подключение к RabbitMQ при сбоях. Сервер подтверждает сообщение после записи в базу. Некорректные сообщения отклоняются, а занять один кабинет на одно время дважды не даёт ограничение БД.
 
@@ -39,7 +39,7 @@ dotnet run --project src/VeterinaryClinic.Api -- --Storage:Provider=InMemory
 - `VeterinaryClinic.Application` - службы и преобразование в DTO.
 - `VeterinaryClinic.Infrastructure.PostgreSQL` - контекст EF Core, репозитории и миграции схемы и данных.
 - `VeterinaryClinic.Infrastructure.InMemory` - репозитории в памяти.
-- `VeterinaryClinic.AppHost` и `VeterinaryClinic.ServiceDefaults` - запуск через Aspire, телеметрия и проверка готовности API.
+- `VeterinaryClinic.AppHost` и `VeterinaryClinic.ServiceDefaults` - запуск через Aspire, телеметрия API и генератора, проверка готовности API.
 - `VeterinaryClinic.Api` - контроллеры, обработка ошибок, документация и чтение сообщений RabbitMQ.
 - `VeterinaryClinic.Generator` - создание приёмов и публикация сообщений.
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Bogus;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Exceptions;
 using VeterinaryClinic.Contracts.Appointments;
@@ -8,33 +9,24 @@ using VeterinaryClinic.Contracts.Appointments;
 namespace VeterinaryClinic.Generator;
 
 internal class AppointmentGenerator(
-    IConfiguration configuration,
+    IOptions<GeneratorOptions> options,
     IHostApplicationLifetime lifetime,
     ILogger<AppointmentGenerator> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var connectionString = configuration.GetConnectionString("rabbitmq")
-            ?? throw new InvalidOperationException("Строка подключения к RabbitMQ не задана.");
-        var petId = configuration.GetValue("Generator:PetId", 1);
-        var veterinarianId = configuration.GetValue("Generator:VeterinarianId", 1);
-        var intervalSeconds = configuration.GetValue("Generator:IntervalSeconds", 5);
-        var remaining = configuration.GetValue("Generator:Count", 20);
-        if (petId < 1 || veterinarianId < 1 || intervalSeconds < 1 || remaining < 1)
-        {
-            throw new InvalidOperationException("Идентификаторы, интервал и число приёмов должны быть положительными.");
-        }
-
-        var faker = CreateFaker(petId, veterinarianId);
+        var settings = options.Value;
+        var remaining = settings.Count;
+        var faker = CreateFaker(settings.PetIds, settings.VeterinarianIds);
         var factory = new ConnectionFactory
         {
-            Uri = new Uri(connectionString),
+            Uri = new Uri(settings.ConnectionString),
             AutomaticRecoveryEnabled = false
         };
         var channelOptions = new CreateChannelOptions(
             publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true);
         var properties = new BasicProperties { ContentType = "application/json", Persistent = true };
-        var interval = TimeSpan.FromSeconds(intervalSeconds);
+        var interval = TimeSpan.FromSeconds(settings.IntervalSeconds);
 
         AppointmentRequest? pending = null;
         while (remaining > 0 && !stoppingToken.IsCancellationRequested)
@@ -75,11 +67,11 @@ internal class AppointmentGenerator(
         }
     }
 
-    private static Faker<AppointmentRequest> CreateFaker(int petId, int veterinarianId) =>
+    private static Faker<AppointmentRequest> CreateFaker(int[] petIds, int[] veterinarianIds) =>
         new Faker<AppointmentRequest>().CustomInstantiator(data => new AppointmentRequest
         {
-            PetId = petId,
-            VeterinarianId = veterinarianId,
+            PetId = data.PickRandom(petIds),
+            VeterinarianId = data.PickRandom(veterinarianIds),
             StartsAt = GetAppointmentTime(data),
             RoomNumber = data.Random.Int(101, 109).ToString(CultureInfo.InvariantCulture),
             IsFollowUp = data.Random.Bool()

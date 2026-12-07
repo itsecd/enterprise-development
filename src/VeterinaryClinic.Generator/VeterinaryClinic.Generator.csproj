@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
   <ItemGroup>
     <ProjectReference Include="../VeterinaryClinic.Contracts/VeterinaryClinic.Contracts.csproj" />
+    <ProjectReference Include="../VeterinaryClinic.ServiceDefaults/VeterinaryClinic.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Bogus" Version="35.6.5" />
