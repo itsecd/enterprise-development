@@ -5,7 +5,6 @@ using Salon.Domain.Seeds;
 using Salon.Infrastructure.EntityFrameworkCore.Context;
 using Salon.Infrastructure.EntityFrameworkCore.Repositories;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Salon.Tests;
 
@@ -22,36 +21,32 @@ public class SalonTests(ITestOutputHelper output) : IAsyncLifetime
     /// <summary>
     /// Асинхронная инициализация: настройка EF Core In-Memory, заполнение данными и создание сервиса.
     /// </summary>
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
-
         var options = new DbContextOptionsBuilder<SalonDbContext>()
             .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
             .Options;
 
         _context = new SalonDbContext(options);
 
-
         var masterRepo = new EfMasterRepository(_context);
         var appointmentRepo = new EfAppointmentRepository(_context);
-
 
         await _context.Clients.AddRangeAsync(_data.Clients);
         await _context.Masters.AddRangeAsync(_data.Masters);
         await _context.Services.AddRangeAsync(_data.Services);
         await _context.Appointments.AddRangeAsync(_data.Appointments);
         await _context.SaveChangesAsync();
-
-
         _analyticsService = new AnalyticsService(masterRepo, appointmentRepo);
     }
 
     /// <summary>
     /// Освобождение ресурсов после тестов.
     /// </summary>
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _context.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>
@@ -76,7 +71,6 @@ public class SalonTests(ITestOutputHelper output) : IAsyncLifetime
             Assert.True(result[i].ExperienceYears >= result[i + 1].ExperienceYears);
         }
     }
-
     /// <summary>
     /// Тест 2. Выводит свободные окошки выбранного мастера.
     /// </summary>
@@ -93,7 +87,6 @@ public class SalonTests(ITestOutputHelper output) : IAsyncLifetime
         _output.WriteLine($"Свободные окошки у мастера {response.Master}:");
         foreach (var window in windows)
             _output.WriteLine($"  {window.Start:dd.MM.yyyy HH:mm} — {window.End:HH:mm} ({window.DurationMinutes} мин.)");
-
 
         Assert.Equal(4, windows.Count);
 

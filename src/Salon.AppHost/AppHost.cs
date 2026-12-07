@@ -1,12 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
-
-
 var mysql = builder.AddMySql("mysql")
     .WithLifetime(ContainerLifetime.Persistent);
-
-
 var salonDb = mysql.AddDatabase("salon-db");
-
 
 // Брокер сообщений Kafka с веб-интерфейсом для просмотра топиков
 var kafka = builder.AddKafka("salon-kafka")
@@ -18,7 +13,6 @@ var kafkaConsumerGroup = builder.AddParameter("KafkaConsumerGroup");
 var batchSize = builder.AddParameter("GeneratorBatchSize");
 var payloadLimit = builder.AddParameter("GeneratorPayloadLimit");
 var waitTime = builder.AddParameter("GeneratorWaitTime");
-
 
 // Генератор записей: отправляет пачки в топик Kafka
 builder.AddProject<Projects.Salon_Generator>("salon-generator")

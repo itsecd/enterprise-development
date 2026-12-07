@@ -13,15 +13,11 @@ public class SalonDbContext(DbContextOptions<SalonDbContext> options) : DbContex
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
-
         modelBuilder.Entity<Client>(entity =>
         {
             entity.Property(c => c.FullName).HasMaxLength(150);
             entity.Property(c => c.Phone).HasMaxLength(20);
         });
-
-
         modelBuilder.Entity<Master>(entity =>
         {
             entity.Property(m => m.FullName).HasMaxLength(150);
@@ -29,15 +25,11 @@ public class SalonDbContext(DbContextOptions<SalonDbContext> options) : DbContex
             entity.Property(m => m.Specialization).HasMaxLength(100);
             entity.HasIndex(m => m.PassportNumber).IsUnique();
         });
-
-
         modelBuilder.Entity<Service>(entity =>
         {
             entity.Property(s => s.Name).HasMaxLength(100);
             entity.Property(s => s.Price).HasPrecision(10, 2);
         });
-
-
         modelBuilder.Entity<Appointment>()
             .HasOne(a => a.Client)
             .WithMany()

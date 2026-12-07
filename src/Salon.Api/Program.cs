@@ -22,24 +22,17 @@ builder.Services.AddSwaggerGen(options =>
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
     options.IncludeXmlComments(xmlPath);
 });
-
-
 builder.AddMySqlDbContext<SalonDbContext>("salon-db");
-
-
 builder.Services.AddScoped<IClientRepository, EfClientRepository>();
 builder.Services.AddScoped<IMasterRepository, EfMasterRepository>();
 builder.Services.AddScoped<IServiceRepository, EfServiceRepository>();
 builder.Services.AddScoped<IAppointmentRepository, EfAppointmentRepository>();
-
-
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IMasterService, MasterService>();
 builder.Services.AddScoped<IServiceService, ServiceService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
-// Потребитель Kafka: адрес брокера приходит от Aspire, чтение начинается с самого раннего непрочитанного сообщения
 builder.AddKafkaConsumer<Null, IList<CreateAppointmentDto>>("salon-kafka",
     settings =>
     {
@@ -47,6 +40,7 @@ builder.AddKafkaConsumer<Null, IList<CreateAppointmentDto>>("salon-kafka",
             ?? throw new KeyNotFoundException("В конфигурации не задана группа потребителей Kafka:ConsumerGroup");
         settings.Config.AutoOffsetReset = AutoOffsetReset.Earliest;
         settings.Config.AllowAutoCreateTopics = true;
+        settings.Config.EnableAutoCommit = false;
     },
     consumerBuilder => consumerBuilder.SetValueDeserializer(new AppointmentBatchDeserializer()));
 builder.Services.AddHostedService<AppointmentKafkaConsumer>();
@@ -54,8 +48,6 @@ builder.Services.AddHostedService<AppointmentKafkaConsumer>();
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
-
-
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<SalonDbContext>();

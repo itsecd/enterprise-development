@@ -38,8 +38,11 @@ public class KafkaAppointmentProducer(
             {
                 var result = await producer.ProduceAsync(_options.TopicName, message, cancellationToken);
 
-                logger.LogInformation("Пачка из {Count} записей отправлена в топик {Topic} (партиция {Partition}, смещение {Offset})",
-                    batch.Count, _options.TopicName, result.Partition.Value, result.Offset.Value);
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("Пачка из {Count} записей отправлена в топик {Topic} (партиция {Partition}, смещение {Offset})",
+                        batch.Count, _options.TopicName, result.Partition.Value, result.Offset.Value);
+                }
                 return;
             }
             catch (ProduceException<Null, IList<CreateAppointmentDto>> exception) when (attempt < _options.MaxAttempts)

@@ -64,6 +64,7 @@ public class AppointmentKafkaConsumer(
                     }
 
                     await SaveBatchAsync(result.Message.Value, stoppingToken);
+                    consumer.Commit(result);
                 }
                 catch (ConsumeException exception) when (!exception.Error.IsFatal)
                 {

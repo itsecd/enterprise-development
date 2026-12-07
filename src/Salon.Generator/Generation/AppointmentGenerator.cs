@@ -18,9 +18,9 @@ public static class AppointmentGenerator
             .AddDays(faker.Random.Int(1, 30))
             .AddHours(faker.Random.Int(9, 19))
             .AddMinutes(faker.Random.Bool() ? 0 : 30))
-        .RuleFor(appointment => appointment.ClientId, faker => SeedIds.Client(faker.Random.Int(1, 11)))
-        .RuleFor(appointment => appointment.MasterId, faker => SeedIds.Master(faker.Random.Int(1, 11)))
-        .RuleFor(appointment => appointment.ServiceId, faker => SeedIds.Service(faker.Random.Int(1, 11)))
+        .RuleFor(appointment => appointment.ClientId, faker => SeedIds.Client(faker.Random.Int(1, 10)))
+        .RuleFor(appointment => appointment.MasterId, faker => SeedIds.Master(faker.Random.Int(1, 10)))
+        .RuleFor(appointment => appointment.ServiceId, faker => SeedIds.Service(faker.Random.Int(1, 10)))
         .RuleFor(appointment => appointment.IsRegular, faker => faker.Random.Bool());
 
     /// <summary>

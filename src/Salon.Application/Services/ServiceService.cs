@@ -64,8 +64,6 @@ public class ServiceService(IServiceRepository serviceRepo) : IServiceService
             Duration = TimeSpan.FromMinutes(dto.DurationMinutes)
         };
         await _serviceRepo.AddAsync(service);
-
-
         return new ServiceDto
         {
             Id = service.Id,

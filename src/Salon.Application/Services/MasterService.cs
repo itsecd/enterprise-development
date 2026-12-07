@@ -70,8 +70,6 @@ public class MasterService(IMasterRepository masterRepo) : IMasterService
             ExperienceYears = dto.ExperienceYears
         };
         await _masterRepo.AddAsync(master);
-
-
         return new MasterDto
         {
             Id = master.Id,

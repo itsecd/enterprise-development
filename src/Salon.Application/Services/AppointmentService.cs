@@ -81,8 +81,6 @@ public class AppointmentService(
             Service = null!
         };
         await _appointmentRepo.AddAsync(appointment);
-
-
         return new AppointmentDto
         {
             Id = appointment.Id,
