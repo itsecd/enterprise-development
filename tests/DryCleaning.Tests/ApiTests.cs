@@ -1,11 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using DryCleaning.Api.Controllers;
 using DryCleaning.Contracts.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -14,8 +12,8 @@ namespace DryCleaning.Tests;
 /// <summary>
 /// Проверки API через HTTP: CRUD, валидация, ошибки, аналитика и документация
 /// </summary>
-public class ApiTests(WebApplicationFactory<ClientsController> factory)
-    : IClassFixture<WebApplicationFactory<ClientsController>>
+public class ApiTests(InMemoryApiFactory factory)
+    : IClassFixture<InMemoryApiFactory>
 {
     private static readonly Dictionary<string, string> _payloads = new()
     {

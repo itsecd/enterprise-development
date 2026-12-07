@@ -27,8 +27,14 @@ builder.Services.AddApplicationServices();
 
 var app = builder.Build();
 
-// Схема и начальные данные базы данных создаются отложенными миграциями
-await app.Services.MigrateCleaningDatabaseAsync();
+// Схема и начальные данные базы данных создаются отложенными миграциями.
+// По умолчанию миграции применяются при каждом запуске; отключение
+// используется только unit-тестами API, которые работают без базы данных
+// на подменённых in-memory репозиториях
+if (app.Configuration.GetValue("Database:MigrateAtStartup", true))
+{
+    await app.Services.MigrateCleaningDatabaseAsync();
+}
 
 app.MapDefaultEndpoints();
 app.UseHttpLogging();
