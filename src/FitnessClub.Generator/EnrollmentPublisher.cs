@@ -33,7 +33,6 @@ internal sealed class EnrollmentPublisher(
                     publisherConfirmationTrackingEnabled: true);
                 await using var channel = await connection.CreateChannelAsync(options, stoppingToken);
 
-                // Очередь и её параметры принадлежат принимающей стороне.
                 await channel.QueueDeclarePassiveAsync(GeneratedEnrollment.QueueName, stoppingToken);
 
                 while (next < messages.Length)

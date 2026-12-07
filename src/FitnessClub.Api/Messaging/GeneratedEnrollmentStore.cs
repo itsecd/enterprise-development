@@ -17,7 +17,6 @@ internal sealed class GeneratedEnrollmentStore(
             if (await context.ProcessedEnrollmentMessages.AnyAsync(row => row.Id == message.MessageId, attemptToken))
                 return null;
 
-            // Запись и ключ сообщения фиксируются в одной транзакции.
             var enrollment = await enrollments.CreateAsync(message.Enrollment);
             context.ProcessedEnrollmentMessages.Add(new ProcessedEnrollmentMessage { Id = message.MessageId });
             await context.SaveChangesAsync(attemptToken);
