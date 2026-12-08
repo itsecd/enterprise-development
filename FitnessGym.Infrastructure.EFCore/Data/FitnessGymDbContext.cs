@@ -20,25 +20,13 @@ public class FitnessGymDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Person>().ToTable("Persons");
-        modelBuilder.Entity<Client>().ToTable("Clients");
-        modelBuilder.Entity<Trainer>().ToTable("Trainers");
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(FitnessGymDbContext).Assembly);
 
-        modelBuilder.Entity<Trainer>()
-            .HasOne(t => t.Specialization)
-            .WithMany()
-            .HasForeignKey("SpecializationId");
+        SeedData(modelBuilder);
+    }
 
-        modelBuilder.Entity<TrainingSession>()
-            .HasOne(ts => ts.Client)
-            .WithMany()
-            .HasForeignKey("ClientId");
-
-        modelBuilder.Entity<TrainingSession>()
-            .HasOne(ts => ts.Trainer)
-            .WithMany()
-            .HasForeignKey("TrainerId");
-
+    private static void SeedData(ModelBuilder modelBuilder)
+    {
         var specializations = DataSeeder.Specializations
             .Select((s, index) => new
             {
