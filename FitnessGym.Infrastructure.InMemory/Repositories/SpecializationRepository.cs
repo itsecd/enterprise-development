@@ -39,6 +39,21 @@ public class SpecializationRepository : ISpecializationRepository
     }
 
     /// <summary>
+    /// Добавить несколько специализаций
+    /// </summary>
+    public Task AddRangeAsync(IEnumerable<Specialization> specializations)
+    {
+        foreach (var specialization in specializations)
+        {
+            var newId = _specializations.Count > 0 ? _specializations.Max(s => s.Id) + 1 : 0;
+            specialization.Id = newId;
+            _specializations.Add(specialization);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Обновить данные специализации
     /// </summary>
     public Task<bool> UpdateAsync(Specialization specialization)

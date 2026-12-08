@@ -39,6 +39,21 @@ public class ClientRepository : IClientRepository
     }
 
     /// <summary>
+    /// Добавить несколько клиентов
+    /// </summary>
+    public Task AddRangeAsync(IEnumerable<Client> clients)
+    {
+        foreach (var client in clients)
+        {
+            var newId = _clients.Count > 0 ? _clients.Max(c => c.Id) + 1 : 0;
+            client.Id = newId;
+            _clients.Add(client);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Обновить данные клиента
     /// </summary>
     public Task<bool> UpdateAsync(Client client)

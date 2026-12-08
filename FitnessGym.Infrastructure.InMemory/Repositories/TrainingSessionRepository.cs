@@ -39,6 +39,21 @@ public class TrainingSessionRepository : ITrainingSessionRepository
     }
 
     /// <summary>
+    /// Добавить несколько записей на занятия
+    /// </summary>
+    public Task AddRangeAsync(IEnumerable<TrainingSession> sessions)
+    {
+        foreach (var session in sessions)
+        {
+            var newId = _sessions.Count > 0 ? _sessions.Max(s => s.Id) + 1 : 0;
+            session.Id = newId;
+            _sessions.Add(session);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Обновить данные записи на занятие
     /// </summary>
     public Task<bool> UpdateAsync(TrainingSession session)

@@ -43,6 +43,15 @@ public abstract class EfRepository<T>(FitnessGymDbContext context) : IRepository
     }
 
     /// <summary>
+    /// Добавить несколько сущностей за одно сохранение
+    /// </summary>
+    public async Task AddRangeAsync(IEnumerable<T> entities)
+    {
+        await context.Set<T>().AddRangeAsync(entities);
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>
     /// Обновить данные сущности
     /// </summary>
     public async Task<bool> UpdateAsync(T entity)

@@ -22,6 +22,11 @@ public interface IRepository<T> where T : class
     public Task<T> AddAsync(T entity);
 
     /// <summary>
+    /// Добавить несколько сущностей за одно сохранение
+    /// </summary>
+    public Task AddRangeAsync(IEnumerable<T> entities);
+
+    /// <summary>
     /// Обновить данные сущности
     /// </summary>
     public Task<bool> UpdateAsync(T entity);

@@ -39,6 +39,21 @@ public class TrainerRepository : ITrainerRepository
     }
 
     /// <summary>
+    /// Добавить несколько тренеров
+    /// </summary>
+    public Task AddRangeAsync(IEnumerable<Trainer> trainers)
+    {
+        foreach (var trainer in trainers)
+        {
+            var newId = _trainers.Count > 0 ? _trainers.Max(t => t.Id) + 1 : 0;
+            trainer.Id = newId;
+            _trainers.Add(trainer);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Обновить данные тренера
     /// </summary>
     public Task<bool> UpdateAsync(Trainer trainer)
