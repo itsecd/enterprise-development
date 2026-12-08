@@ -1,3 +1,4 @@
+using Confluent.Kafka;
 using EnterpriseDevelopment.Generator.Options;
 using EnterpriseDevelopment.Generator.Services;
 
@@ -20,5 +21,15 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services.AddSingleton<OrderGenerator>();
+
+builder.Services
+    .AddOptions<KafkaOptions>()
+    .Bind(builder.Configuration.GetRequiredSection(KafkaOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Topic),
+        "Укажите название топика Kafka для сгенерированных заказов")
+    .ValidateOnStart();
+
+builder.AddKafkaProducer<Null, string>(connectionName: "kafka");
+builder.Services.AddSingleton<KafkaOrderProducer>();
 
 await builder.Build().RunAsync();
