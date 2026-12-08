@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package fitnessgym.import.v1;
+
+option csharp_namespace = "FitnessGym.Contracts.Grpc";
+
+import "google/protobuf/timestamp.proto";
+
+// Служба приёма сгенерированных записей на занятия
+service SessionImportGrpc
+{
+    // Справочные данные, необходимые генератору для построения контрактов
+    rpc GetReferences(GetReferencesRequest) returns (GetReferencesResponse);
+
+    // Потоковая передача пакетов записей на занятие
+    rpc ImportSessions(stream SessionBatch) returns (ImportSessionsResponse);
+}
+
+message GetReferencesRequest
+{
+}
+
+message GetReferencesResponse
+{
+    repeated int32 client_ids = 1;
+    repeated int32 trainer_ids = 2;
+    repeated string halls = 3;
+}
+
+message SessionBatch
+{
+    repeated SessionContract sessions = 1;
+}
+
+message SessionContract
+{
+    int32 client_id = 1;
+    int32 trainer_id = 2;
+    google.protobuf.Timestamp starts_training = 3;
+    google.protobuf.Timestamp ends_training = 4;
+    string hall = 5;
+    bool is_trial = 6;
+}
+
+message ImportSessionsResponse
+{
+    int32 imported_count = 1;
+    int32 rejected_count = 2;
+}
