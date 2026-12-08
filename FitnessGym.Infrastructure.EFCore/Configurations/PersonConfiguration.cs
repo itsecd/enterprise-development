@@ -11,6 +11,10 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
 {
     public void Configure(EntityTypeBuilder<Person> builder)
     {
-        builder.ToTable("Persons");
+        builder.ToTable("persons");
+
+        builder
+            .HasKey(p => p.Id)
+            .HasName("pk_persons");
     }
 }

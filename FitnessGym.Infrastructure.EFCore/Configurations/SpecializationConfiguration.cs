@@ -11,6 +11,10 @@ public class SpecializationConfiguration : IEntityTypeConfiguration<Specializati
 {
     public void Configure(EntityTypeBuilder<Specialization> builder)
     {
-        builder.ToTable("Specializations");
+        builder.ToTable("specializations");
+
+        builder
+            .HasKey(s => s.Id)
+            .HasName("pk_specializations");
     }
 }

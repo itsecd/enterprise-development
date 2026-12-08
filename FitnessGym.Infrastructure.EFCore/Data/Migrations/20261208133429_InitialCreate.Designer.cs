@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 {
     [DbContext(typeof(FitnessGymDbContext))]
-    [Migration("20261115192851_InitialCreate")]
+    [Migration("20261208133429_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -29,27 +29,33 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateOnly>("BirthDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("birth_date");
 
                     b.Property<string>("FullName")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("longtext")
+                        .HasColumnName("full_name");
 
                     b.Property<int>("Gender")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("gender");
 
                     b.Property<string>("PassportNumber")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("longtext")
+                        .HasColumnName("passport_number");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_persons");
 
-                    b.ToTable("Persons", (string)null);
+                    b.ToTable("persons", (string)null);
 
                     b.UseTptMappingStrategy();
                 });
@@ -58,17 +64,20 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("longtext")
+                        .HasColumnName("name");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_specializations");
 
-                    b.ToTable("Specializations");
+                    b.ToTable("specializations", (string)null);
 
                     b.HasData(
                         new
@@ -127,35 +136,45 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("ClientId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("client_id");
 
                     b.Property<DateTime>("EndsTraining")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("ends_training");
 
                     b.Property<int>("HallName")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("hall_name");
 
                     b.Property<bool>("IsTrial")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_trial");
 
                     b.Property<DateTime>("StartsTraining")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("starts_training");
 
                     b.Property<int>("TrainerId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("trainer_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_training_sessions");
 
-                    b.HasIndex("ClientId");
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_training_sessions_client_id");
 
-                    b.HasIndex("TrainerId");
+                    b.HasIndex("TrainerId")
+                        .HasDatabaseName("ix_training_sessions_trainer_id");
 
-                    b.ToTable("TrainingSessions");
+                    b.ToTable("training_sessions", (string)null);
 
                     b.HasData(
                         new
@@ -426,15 +445,18 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 
                     b.Property<string>("Phone")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("longtext")
+                        .HasColumnName("phone");
 
                     b.Property<DateOnly>("SubscriptionEnd")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("subscription_end");
 
                     b.Property<DateOnly>("SubscriptionStart")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("subscription_start");
 
-                    b.ToTable("Clients", (string)null);
+                    b.ToTable("clients", (string)null);
 
                     b.HasData(
                         new
@@ -576,14 +598,17 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                     b.HasBaseType("FitnessGym.Domain.Entities.Person");
 
                     b.Property<int>("ExperienceYears")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("experience_years");
 
                     b.Property<int>("SpecializationId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("specialization_id");
 
-                    b.HasIndex("SpecializationId");
+                    b.HasIndex("SpecializationId")
+                        .HasDatabaseName("ix_trainers_specialization_id");
 
-                    b.ToTable("Trainers", (string)null);
+                    b.ToTable("trainers", (string)null);
 
                     b.HasData(
                         new
@@ -714,13 +739,15 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_training_sessions_clients_client_id");
 
                     b.HasOne("FitnessGym.Domain.Entities.Trainer", "Trainer")
                         .WithMany()
                         .HasForeignKey("TrainerId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_training_sessions_trainers_trainer_id");
 
                     b.Navigation("Client");
 
@@ -733,7 +760,8 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                         .WithOne()
                         .HasForeignKey("FitnessGym.Domain.Entities.Client", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_clients_persons_id");
                 });
 
             modelBuilder.Entity("FitnessGym.Domain.Entities.Trainer", b =>
@@ -742,13 +770,15 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                         .WithOne()
                         .HasForeignKey("FitnessGym.Domain.Entities.Trainer", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_trainers_persons_id");
 
                     b.HasOne("FitnessGym.Domain.Entities.Specialization", "Specialization")
                         .WithMany()
                         .HasForeignKey("SpecializationId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_trainers_specializations_specialization_id");
 
                     b.Navigation("Specialization");
                 });

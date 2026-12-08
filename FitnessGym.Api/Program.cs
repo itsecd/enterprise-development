@@ -61,7 +61,9 @@ builder.Services.AddOpenApi(options =>
 var connectionString = builder.Configuration.GetConnectionString("fitnessgymdb");
 
 builder.Services.AddDbContext<FitnessGymDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+    options
+        .UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
+        .UseSnakeCaseNamingConvention());
 
 builder.Services.AddScoped<IClientRepository, ClientRepository>();
 builder.Services.AddScoped<ITrainerRepository, TrainerRepository>();

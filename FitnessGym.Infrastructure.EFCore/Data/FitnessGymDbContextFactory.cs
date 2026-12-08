@@ -9,9 +9,11 @@ public class FitnessGymDbContextFactory : IDesignTimeDbContextFactory<FitnessGym
     {
         var optionsBuilder = new DbContextOptionsBuilder<FitnessGymDbContext>();
 
-        optionsBuilder.UseMySql(
-            "Server=localhost;Database=FitnessGym;User=root;Password=root;",
-            ServerVersion.Parse("8.0.32-mysql"));
+        optionsBuilder
+            .UseMySql(
+                "Server=localhost;Database=fitnessgym;User=root;Password=root;",
+                ServerVersion.Parse("8.0.32-mysql"))
+            .UseSnakeCaseNamingConvention();
 
         return new FitnessGymDbContext(optionsBuilder.Options);
     }

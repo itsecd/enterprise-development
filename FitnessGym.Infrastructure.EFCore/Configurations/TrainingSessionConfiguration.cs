@@ -11,16 +11,22 @@ public class TrainingSessionConfiguration : IEntityTypeConfiguration<TrainingSes
 {
     public void Configure(EntityTypeBuilder<TrainingSession> builder)
     {
-        builder.ToTable("TrainingSessions");
+        builder.ToTable("training_sessions");
+
+        builder
+            .HasKey(s => s.Id)
+            .HasName("pk_training_sessions");
 
         builder
             .HasOne(s => s.Client)
             .WithMany()
-            .HasForeignKey("ClientId");
+            .HasForeignKey("ClientId")
+            .HasConstraintName("fk_training_sessions_clients_client_id");
 
         builder
             .HasOne(s => s.Trainer)
             .WithMany()
-            .HasForeignKey("TrainerId");
+            .HasForeignKey("TrainerId")
+            .HasConstraintName("fk_training_sessions_trainers_trainer_id");
     }
 }

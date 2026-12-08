@@ -18,121 +18,121 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Persons",
+                name: "persons",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    PassportNumber = table.Column<string>(type: "longtext", nullable: false)
+                    passport_number = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    FullName = table.Column<string>(type: "longtext", nullable: false)
+                    full_name = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Gender = table.Column<int>(type: "int", nullable: false),
-                    BirthDate = table.Column<DateOnly>(type: "date", nullable: false)
+                    gender = table.Column<int>(type: "int", nullable: false),
+                    birth_date = table.Column<DateOnly>(type: "date", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Persons", x => x.Id);
+                    table.PrimaryKey("pk_persons", x => x.id);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Specializations",
+                name: "specializations",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    Name = table.Column<string>(type: "longtext", nullable: false)
+                    name = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Specializations", x => x.Id);
+                    table.PrimaryKey("pk_specializations", x => x.id);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Clients",
+                name: "clients",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false),
-                    Phone = table.Column<string>(type: "longtext", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false),
+                    phone = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    SubscriptionStart = table.Column<DateOnly>(type: "date", nullable: false),
-                    SubscriptionEnd = table.Column<DateOnly>(type: "date", nullable: false)
+                    subscription_start = table.Column<DateOnly>(type: "date", nullable: false),
+                    subscription_end = table.Column<DateOnly>(type: "date", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Clients", x => x.Id);
+                    table.PrimaryKey("pk_persons", x => x.id);
                     table.ForeignKey(
-                        name: "FK_Clients_Persons_Id",
-                        column: x => x.Id,
-                        principalTable: "Persons",
-                        principalColumn: "Id",
+                        name: "fk_clients_persons_id",
+                        column: x => x.id,
+                        principalTable: "persons",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Trainers",
+                name: "trainers",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false),
-                    SpecializationId = table.Column<int>(type: "int", nullable: false),
-                    ExperienceYears = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false),
+                    specialization_id = table.Column<int>(type: "int", nullable: false),
+                    experience_years = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Trainers", x => x.Id);
+                    table.PrimaryKey("pk_persons", x => x.id);
                     table.ForeignKey(
-                        name: "FK_Trainers_Persons_Id",
-                        column: x => x.Id,
-                        principalTable: "Persons",
-                        principalColumn: "Id",
+                        name: "fk_trainers_persons_id",
+                        column: x => x.id,
+                        principalTable: "persons",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_Trainers_Specializations_SpecializationId",
-                        column: x => x.SpecializationId,
-                        principalTable: "Specializations",
-                        principalColumn: "Id",
+                        name: "fk_trainers_specializations_specialization_id",
+                        column: x => x.specialization_id,
+                        principalTable: "specializations",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "TrainingSessions",
+                name: "training_sessions",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    ClientId = table.Column<int>(type: "int", nullable: false),
-                    TrainerId = table.Column<int>(type: "int", nullable: false),
-                    StartsTraining = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    EndsTraining = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    HallName = table.Column<int>(type: "int", nullable: false),
-                    IsTrial = table.Column<bool>(type: "tinyint(1)", nullable: false)
+                    client_id = table.Column<int>(type: "int", nullable: false),
+                    trainer_id = table.Column<int>(type: "int", nullable: false),
+                    starts_training = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    ends_training = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    hall_name = table.Column<int>(type: "int", nullable: false),
+                    is_trial = table.Column<bool>(type: "tinyint(1)", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_TrainingSessions", x => x.Id);
+                    table.PrimaryKey("pk_training_sessions", x => x.id);
                     table.ForeignKey(
-                        name: "FK_TrainingSessions_Clients_ClientId",
-                        column: x => x.ClientId,
-                        principalTable: "Clients",
-                        principalColumn: "Id",
+                        name: "fk_training_sessions_clients_client_id",
+                        column: x => x.client_id,
+                        principalTable: "clients",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_TrainingSessions_Trainers_TrainerId",
-                        column: x => x.TrainerId,
-                        principalTable: "Trainers",
-                        principalColumn: "Id",
+                        name: "fk_training_sessions_trainers_trainer_id",
+                        column: x => x.trainer_id,
+                        principalTable: "trainers",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.InsertData(
-                table: "Persons",
-                columns: new[] { "Id", "BirthDate", "FullName", "Gender", "PassportNumber" },
+                table: "persons",
+                columns: new[] { "id", "birth_date", "full_name", "gender", "passport_number" },
                 values: new object[,]
                 {
                     { 1, new DateOnly(1988, 3, 14), "Гусев Роман Валерьевич", 0, "5101 111001" },
@@ -162,8 +162,8 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Specializations",
-                columns: new[] { "Id", "Name" },
+                table: "specializations",
+                columns: new[] { "id", "name" },
                 values: new object[,]
                 {
                     { 1, "Аэробика" },
@@ -179,8 +179,8 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Clients",
-                columns: new[] { "Id", "Phone", "SubscriptionEnd", "SubscriptionStart" },
+                table: "clients",
+                columns: new[] { "id", "phone", "subscription_end", "subscription_start" },
                 values: new object[,]
                 {
                     { 1, "+7 (900) 200-10-01", new DateOnly(2026, 4, 30), new DateOnly(2026, 2, 14) },
@@ -198,8 +198,8 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Trainers",
-                columns: new[] { "Id", "ExperienceYears", "SpecializationId" },
+                table: "trainers",
+                columns: new[] { "id", "experience_years", "specialization_id" },
                 values: new object[,]
                 {
                     { 101, 4, 5 },
@@ -217,8 +217,8 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "TrainingSessions",
-                columns: new[] { "Id", "ClientId", "EndsTraining", "HallName", "IsTrial", "StartsTraining", "TrainerId" },
+                table: "training_sessions",
+                columns: new[] { "id", "client_id", "ends_training", "hall_name", "is_trial", "starts_training", "trainer_id" },
                 values: new object[,]
                 {
                     { 1, 6, new DateTime(2026, 5, 6, 11, 0, 0, 0, DateTimeKind.Unspecified), 0, false, new DateTime(2026, 5, 6, 10, 0, 0, 0, DateTimeKind.Unspecified), 101 },
@@ -250,38 +250,38 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Trainers_SpecializationId",
-                table: "Trainers",
-                column: "SpecializationId");
+                name: "ix_trainers_specialization_id",
+                table: "trainers",
+                column: "specialization_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_TrainingSessions_ClientId",
-                table: "TrainingSessions",
-                column: "ClientId");
+                name: "ix_training_sessions_client_id",
+                table: "training_sessions",
+                column: "client_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_TrainingSessions_TrainerId",
-                table: "TrainingSessions",
-                column: "TrainerId");
+                name: "ix_training_sessions_trainer_id",
+                table: "training_sessions",
+                column: "trainer_id");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "TrainingSessions");
+                name: "training_sessions");
 
             migrationBuilder.DropTable(
-                name: "Clients");
+                name: "clients");
 
             migrationBuilder.DropTable(
-                name: "Trainers");
+                name: "trainers");
 
             migrationBuilder.DropTable(
-                name: "Persons");
+                name: "persons");
 
             migrationBuilder.DropTable(
-                name: "Specializations");
+                name: "specializations");
         }
     }
 }
