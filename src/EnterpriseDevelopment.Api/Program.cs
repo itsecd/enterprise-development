@@ -1,10 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 using Scalar.AspNetCore;
+using Confluent.Kafka;
+using EnterpriseDevelopment.Api.BackgroundServices;
 using EnterpriseDevelopment.Api.Exceptions;
+using EnterpriseDevelopment.Api.Options;
 using EnterpriseDevelopment.Application.Interfaces;
 using EnterpriseDevelopment.Application.Repositories;
 using EnterpriseDevelopment.Application.Services;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +44,37 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 
 // Сервис аналитики
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+
+var kafkaSection = builder.Configuration.GetSection(KafkaConsumerOptions.SectionName);
+if (kafkaSection.GetValue<bool>(nameof(KafkaConsumerOptions.Enabled)))
+{
+    builder.Services.AddOptions<KafkaConsumerOptions>()
+        .Bind(kafkaSection)
+        .PostConfigure(options => options.BootstrapServers = builder.Configuration.GetConnectionString("kafka"))
+        .Validate(options => !string.IsNullOrWhiteSpace(options.BootstrapServers) &&
+            !string.IsNullOrWhiteSpace(options.Topic) && !string.IsNullOrWhiteSpace(options.GroupId),
+            "Укажите строку подключения Kafka, топик и группу потребителей")
+        .Validate(options => options.MaxRetries >= 0 && options.RetryDelayMilliseconds > 0,
+            "Количество повторов не может быть отрицательным, а задержка должна быть положительной")
+        .ValidateOnStart();
+
+    builder.Services.AddSingleton<IConsumer<Ignore, string>>(services =>
+    {
+        var options = services.GetRequiredService<IOptions<KafkaConsumerOptions>>().Value;
+        var config = new ConsumerConfig
+        {
+            BootstrapServers = options.BootstrapServers,
+            GroupId = options.GroupId,
+            AutoOffsetReset = AutoOffsetReset.Earliest,
+            EnableAutoCommit = false,
+            EnableAutoOffsetStore = false
+        };
+
+        return new ConsumerBuilder<Ignore, string>(config).Build();
+    });
+
+    builder.Services.AddHostedService<KafkaOrderConsumer>();
+}
 
 var app = builder.Build();
 

@@ -1,5 +1,6 @@
 ﻿using EnterpriseDevelopment.Application.Interfaces;
 using EnterpriseDevelopment.Application.Repositories;
+using EnterpriseDevelopment.Application.Exceptions;
 using EnterpriseDevelopment.Contracts.DTOs.Orders;
 using EnterpriseDevelopment.Domain.Entities;
 
@@ -167,7 +168,7 @@ public class OrderService(
 
             if (dish.RestaurantId != restaurantId)
             {
-                throw new InvalidOperationException(
+                throw new OrderDishRestaurantMismatchException(
                     "Все блюда заказа должны принадлежать выбранному ресторану");
             }
 
