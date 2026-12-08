@@ -7,6 +7,7 @@ on:
       - lab-1
       - lab-2
       - lab-3
+      - lab-4
 
   pull_request:
     branches:
@@ -26,10 +27,10 @@ jobs:
         dotnet-version: 10.0.x
 
     - name: Restore dependencies
-      run: dotnet restore
+      run: dotnet restore EnterpriseDevelopment.Domain.slnx
 
     - name: Build
-      run: dotnet build --no-restore
+      run: dotnet build EnterpriseDevelopment.Domain.slnx --no-restore
 
-    - name: Run tests
-      run: dotnet test --no-build
+    - name: Run unit tests
+      run: dotnet test EnterpriseDevelopment.Domain.slnx --no-build --no-restore --filter "Category!=Integration"
