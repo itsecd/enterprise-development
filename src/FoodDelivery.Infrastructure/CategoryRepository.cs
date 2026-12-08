@@ -1,56 +1,61 @@
+using System.Linq.Expressions;
 using FoodDelivery.Application;
-using FoodDelivery.Domain;
 using FoodDelivery.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace FoodDelivery.Infrastructure;
 
 /// <summary>
-/// Хранит данные категорий блюд в памяти.
+/// Работает с данными категорий блюд в PostgreSQL.
 /// </summary>
-/// <param name="seed">Начальные данные категорий блюд.</param>
-public class CategoryRepository(DataSeeder seed) : IRepository<DishCategory>
+/// <param name="context">Контекст базы данных.</param>
+public class CategoryRepository(FoodDeliveryDbContext context) : IRepository<DishCategory>
 {
-    private readonly List<DishCategory> _items = seed.DishCategories.ToList();
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DishCategory>> GetAllAsync(CancellationToken cancellationToken)
+        => await context.Categories.AsNoTracking().OrderBy(entity => entity.Id).ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public IReadOnlyList<DishCategory> GetAll() => _items.ToArray();
+    public Task<DishCategory?> GetByIdAsync(int id, CancellationToken cancellationToken)
+        => context.Categories.AsNoTracking().SingleOrDefaultAsync(entity => entity.Id == id, cancellationToken);
 
     /// <inheritdoc />
-    public DishCategory? GetById(int id) => _items.Find(item => item.Id == id);
+    public Task<bool> AnyAsync(Expression<Func<DishCategory, bool>> predicate, CancellationToken cancellationToken)
+        => context.Categories.AnyAsync(predicate, cancellationToken);
 
     /// <inheritdoc />
-    public DishCategory Add(DishCategory entity)
+    public async Task<DishCategory> AddAsync(DishCategory entity, CancellationToken cancellationToken)
     {
-        var id = _items.Count == 0 ? 1 : _items.Max(item => item.Id) + 1;
-        entity.Id = id;
-        _items.Add(entity);
+        context.Categories.Add(entity);
+        await context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     /// <inheritdoc />
-    public bool Update(int id, DishCategory entity)
+    public async Task<bool> UpdateAsync(int id, DishCategory entity, CancellationToken cancellationToken)
     {
-        var index = _items.FindIndex(item => item.Id == id);
-        if (index < 0)
+        var existing = await context.Categories.FindAsync([id], cancellationToken);
+        if (existing is null)
         {
             return false;
         }
 
         entity.Id = id;
-        _items[index] = entity;
-        return true;
+        var entry = context.Entry(existing);
+        entry.CurrentValues.SetValues(entity);
+        return await context.TrySaveChangesAsync(entry, cancellationToken);
     }
 
     /// <inheritdoc />
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        var index = _items.FindIndex(item => item.Id == id);
-        if (index < 0)
+        var entity = await context.Categories.FindAsync([id], cancellationToken);
+        if (entity is null)
         {
             return false;
         }
 
-        _items.RemoveAt(index);
-        return true;
+        var entry = context.Categories.Remove(entity);
+        return await context.TrySaveChangesAsync(entry, cancellationToken);
     }
 }

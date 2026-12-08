@@ -15,24 +15,29 @@ public class DishController(DishService service) : ControllerBase
     /// <summary>
     /// Возвращает список блюд.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet]
-    public ActionResult<IReadOnlyList<DishDto>> GetAll() => Ok(service.GetAll());
+    public async Task<ActionResult<IReadOnlyList<DishDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await service.GetAllAsync(cancellationToken));
 
     /// <summary>
     /// Возвращает блюдо по идентификатору <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор блюда.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("{id:int}")]
-    public ActionResult<DishDto> GetById(int id) => Ok(service.GetById(id));
+    public async Task<ActionResult<DishDto>> GetById(int id, CancellationToken cancellationToken)
+        => Ok(await service.GetByIdAsync(id, cancellationToken));
 
     /// <summary>
     /// Создаёт блюдо по данным <paramref name="dto"/>.
     /// </summary>
     /// <param name="dto">Данные для создания блюда.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public ActionResult<DishDto> Create(DishDto dto)
+    public async Task<ActionResult<DishDto>> Create(DishDto dto, CancellationToken cancellationToken)
     {
-        var created = service.Create(dto);
+        var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -41,10 +46,11 @@ public class DishController(DishService service) : ControllerBase
     /// </summary>
     /// <param name="id">Идентификатор блюда.</param>
     /// <param name="dto">Новые данные блюда.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, DishDto dto)
+    public async Task<IActionResult> Update(int id, DishDto dto, CancellationToken cancellationToken)
     {
-        service.Update(id, dto);
+        await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();
     }
 
@@ -52,10 +58,11 @@ public class DishController(DishService service) : ControllerBase
     /// Удаляет блюдо с идентификатором <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор блюда.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        service.Delete(id);
+        await service.DeleteAsync(id, cancellationToken);
         return NoContent();
     }
 }

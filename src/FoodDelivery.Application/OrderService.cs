@@ -10,52 +10,44 @@ namespace FoodDelivery.Application;
 /// <param name="clients">Репозиторий клиентов.</param>
 /// <param name="restaurants">Репозиторий ресторанов.</param>
 /// <param name="orderItems">Репозиторий позиций заказов.</param>
-/// <param name="dataLock">Общая блокировка для операций с данными.</param>
 public class OrderService(
     IRepository<Order> orders,
     IRepository<Client> clients,
     IRepository<Restaurant> restaurants,
-    IRepository<OrderItem> orderItems,
-    Lock dataLock)
+    IRepository<OrderItem> orderItems)
 {
     /// <summary>
     /// Возвращает список заказов.
     /// </summary>
-    public IReadOnlyList<OrderDto> GetAll()
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task<IReadOnlyList<OrderDto>> GetAllAsync(CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            return orders.GetAll().Select(ToDto).ToArray();
-        }
+        return (await orders.GetAllAsync(cancellationToken)).Select(ToDto).ToArray();
     }
 
     /// <summary>
     /// Возвращает заказ по идентификатору <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор заказа.</param>
-    public OrderDto GetById(int id)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task<OrderDto> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            var entity = orders.GetById(id);
-            if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
-            return ToDto(entity);
-        }
+        var entity = await orders.GetByIdAsync(id, cancellationToken);
+        if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
+        return ToDto(entity);
     }
 
     /// <summary>
     /// Создаёт заказ по данным <paramref name="dto"/>.
     /// </summary>
     /// <param name="dto">Данные для создания заказа.</param>
-    public OrderDto Create(OrderDto dto)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task<OrderDto> CreateAsync(OrderDto dto, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            Validate(dto);
-            var entity = ToEntity(dto);
-            orders.Add(entity);
-            return ToDto(entity);
-        }
+        await ValidateAsync(dto, cancellationToken);
+        var entity = ToEntity(dto);
+        var created = await orders.AddAsync(entity, cancellationToken);
+        return ToDto(created);
     }
 
     /// <summary>
@@ -63,43 +55,48 @@ public class OrderService(
     /// </summary>
     /// <param name="id">Идентификатор заказа.</param>
     /// <param name="dto">Новые данные заказа.</param>
-    public void Update(int id, OrderDto dto)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task UpdateAsync(int id, OrderDto dto, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            if (orders.GetById(id) is null)
-                throw new EntityNotFoundException("Сущность не найдена.");
-            Validate(dto);
-            orders.Update(id, ToEntity(dto));
-        }
+        if (!await orders.AnyAsync(entity => entity.Id == id, cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
+        await ValidateAsync(dto, cancellationToken);
+        if (!await orders.UpdateAsync(id, ToEntity(dto), cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
     }
 
     /// <summary>
     /// Удаляет заказ с идентификатором <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор заказа.</param>
-    public void Delete(int id)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            if (orders.GetById(id) is null)
-                throw new EntityNotFoundException("Сущность не найдена.");
+        if (!await orders.AnyAsync(entity => entity.Id == id, cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
 
-            if (orderItems.GetAll().Any(item => item.OrderId == id))
-                throw new EntityConflictException("На сущность есть ссылки.");
+        if (await orderItems.AnyAsync(item => item.OrderId == id, cancellationToken))
+            throw new EntityConflictException("На сущность есть ссылки.");
 
-            orders.Delete(id);
-        }
+        if (!await orders.DeleteAsync(id, cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private void Validate(OrderDto dto)
+    private async Task ValidateAsync(OrderDto dto, CancellationToken cancellationToken)
     {
-        if (!(clients.GetById(dto.ClientId) != null && restaurants.GetById(dto.RestaurantId) != null))
+        if (!await clients.AnyAsync(entity => entity.Id == dto.ClientId, cancellationToken)
+            || !await restaurants.AnyAsync(entity => entity.Id == dto.RestaurantId, cancellationToken))
             throw new ArgumentException("Связанная сущность не найдена.");
-
     }
 
     private static OrderDto ToDto(Order entity) => new(entity.Id, entity.ClientId, entity.RestaurantId, entity.CreatedAt, entity.DeliveredAt, entity.TotalAmount);
 
-    private static Order ToEntity(OrderDto dto) => new() { ClientId = dto.ClientId, RestaurantId = dto.RestaurantId, CreatedAt = dto.CreatedAt, DeliveredAt = dto.DeliveredAt, TotalAmount = dto.TotalAmount };
+    private static Order ToEntity(OrderDto dto) => new()
+    {
+        ClientId = dto.ClientId,
+        RestaurantId = dto.RestaurantId,
+        CreatedAt = dto.CreatedAt.ToUniversalTime(),
+        DeliveredAt = dto.DeliveredAt.ToUniversalTime(),
+        TotalAmount = dto.TotalAmount
+    };
 }

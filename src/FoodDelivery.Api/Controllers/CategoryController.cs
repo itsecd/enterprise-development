@@ -15,24 +15,29 @@ public class CategoryController(CategoryService service) : ControllerBase
     /// <summary>
     /// Возвращает список категорий блюд.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet]
-    public ActionResult<IReadOnlyList<CategoryDto>> GetAll() => Ok(service.GetAll());
+    public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await service.GetAllAsync(cancellationToken));
 
     /// <summary>
     /// Возвращает категорию блюд по идентификатору <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор категории блюд.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("{id:int}")]
-    public ActionResult<CategoryDto> GetById(int id) => Ok(service.GetById(id));
+    public async Task<ActionResult<CategoryDto>> GetById(int id, CancellationToken cancellationToken)
+        => Ok(await service.GetByIdAsync(id, cancellationToken));
 
     /// <summary>
     /// Создаёт категорию блюд по данным <paramref name="dto"/>.
     /// </summary>
     /// <param name="dto">Данные для создания категории блюд.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public ActionResult<CategoryDto> Create(CategoryDto dto)
+    public async Task<ActionResult<CategoryDto>> Create(CategoryDto dto, CancellationToken cancellationToken)
     {
-        var created = service.Create(dto);
+        var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -41,10 +46,11 @@ public class CategoryController(CategoryService service) : ControllerBase
     /// </summary>
     /// <param name="id">Идентификатор категории блюд.</param>
     /// <param name="dto">Новые данные категории блюд.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, CategoryDto dto)
+    public async Task<IActionResult> Update(int id, CategoryDto dto, CancellationToken cancellationToken)
     {
-        service.Update(id, dto);
+        await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();
     }
 
@@ -52,10 +58,11 @@ public class CategoryController(CategoryService service) : ControllerBase
     /// Удаляет категорию блюд с идентификатором <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор категории блюд.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        service.Delete(id);
+        await service.DeleteAsync(id, cancellationToken);
         return NoContent();
     }
 }

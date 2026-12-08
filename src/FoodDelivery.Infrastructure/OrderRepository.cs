@@ -1,56 +1,61 @@
+using System.Linq.Expressions;
 using FoodDelivery.Application;
-using FoodDelivery.Domain;
 using FoodDelivery.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace FoodDelivery.Infrastructure;
 
 /// <summary>
-/// Хранит данные заказов в памяти.
+/// Работает с данными заказов в PostgreSQL.
 /// </summary>
-/// <param name="seed">Начальные данные заказов.</param>
-public class OrderRepository(DataSeeder seed) : IRepository<Order>
+/// <param name="context">Контекст базы данных.</param>
+public class OrderRepository(FoodDeliveryDbContext context) : IRepository<Order>
 {
-    private readonly List<Order> _items = seed.Orders.ToList();
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken cancellationToken)
+        => await context.Orders.AsNoTracking().OrderBy(entity => entity.Id).ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public IReadOnlyList<Order> GetAll() => _items.ToArray();
+    public Task<Order?> GetByIdAsync(int id, CancellationToken cancellationToken)
+        => context.Orders.AsNoTracking().SingleOrDefaultAsync(entity => entity.Id == id, cancellationToken);
 
     /// <inheritdoc />
-    public Order? GetById(int id) => _items.Find(item => item.Id == id);
+    public Task<bool> AnyAsync(Expression<Func<Order, bool>> predicate, CancellationToken cancellationToken)
+        => context.Orders.AnyAsync(predicate, cancellationToken);
 
     /// <inheritdoc />
-    public Order Add(Order entity)
+    public async Task<Order> AddAsync(Order entity, CancellationToken cancellationToken)
     {
-        var id = _items.Count == 0 ? 1 : _items.Max(item => item.Id) + 1;
-        entity.Id = id;
-        _items.Add(entity);
+        context.Orders.Add(entity);
+        await context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     /// <inheritdoc />
-    public bool Update(int id, Order entity)
+    public async Task<bool> UpdateAsync(int id, Order entity, CancellationToken cancellationToken)
     {
-        var index = _items.FindIndex(item => item.Id == id);
-        if (index < 0)
+        var existing = await context.Orders.FindAsync([id], cancellationToken);
+        if (existing is null)
         {
             return false;
         }
 
         entity.Id = id;
-        _items[index] = entity;
-        return true;
+        var entry = context.Entry(existing);
+        entry.CurrentValues.SetValues(entity);
+        return await context.TrySaveChangesAsync(entry, cancellationToken);
     }
 
     /// <inheritdoc />
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        var index = _items.FindIndex(item => item.Id == id);
-        if (index < 0)
+        var entity = await context.Orders.FindAsync([id], cancellationToken);
+        if (entity is null)
         {
             return false;
         }
 
-        _items.RemoveAt(index);
-        return true;
+        var entry = context.Orders.Remove(entity);
+        return await context.TrySaveChangesAsync(entry, cancellationToken);
     }
 }

@@ -15,24 +15,29 @@ public class OrderItemController(OrderItemService service) : ControllerBase
     /// <summary>
     /// Возвращает список позиций заказов.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet]
-    public ActionResult<IReadOnlyList<OrderItemDto>> GetAll() => Ok(service.GetAll());
+    public async Task<ActionResult<IReadOnlyList<OrderItemDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await service.GetAllAsync(cancellationToken));
 
     /// <summary>
     /// Возвращает позицию заказа по идентификатору <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор позиции заказа.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("{id:int}")]
-    public ActionResult<OrderItemDto> GetById(int id) => Ok(service.GetById(id));
+    public async Task<ActionResult<OrderItemDto>> GetById(int id, CancellationToken cancellationToken)
+        => Ok(await service.GetByIdAsync(id, cancellationToken));
 
     /// <summary>
     /// Создаёт позицию заказа по данным <paramref name="dto"/>.
     /// </summary>
     /// <param name="dto">Данные для создания позиции заказа.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public ActionResult<OrderItemDto> Create(OrderItemDto dto)
+    public async Task<ActionResult<OrderItemDto>> Create(OrderItemDto dto, CancellationToken cancellationToken)
     {
-        var created = service.Create(dto);
+        var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -41,10 +46,11 @@ public class OrderItemController(OrderItemService service) : ControllerBase
     /// </summary>
     /// <param name="id">Идентификатор позиции заказа.</param>
     /// <param name="dto">Новые данные позиции заказа.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, OrderItemDto dto)
+    public async Task<IActionResult> Update(int id, OrderItemDto dto, CancellationToken cancellationToken)
     {
-        service.Update(id, dto);
+        await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();
     }
 
@@ -52,10 +58,11 @@ public class OrderItemController(OrderItemService service) : ControllerBase
     /// Удаляет позицию заказа с идентификатором <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор позиции заказа.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        service.Delete(id);
+        await service.DeleteAsync(id, cancellationToken);
         return NoContent();
     }
 }

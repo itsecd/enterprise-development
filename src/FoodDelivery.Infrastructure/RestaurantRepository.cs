@@ -1,56 +1,61 @@
+using System.Linq.Expressions;
 using FoodDelivery.Application;
-using FoodDelivery.Domain;
 using FoodDelivery.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace FoodDelivery.Infrastructure;
 
 /// <summary>
-/// Хранит данные ресторанов в памяти.
+/// Работает с данными ресторанов в PostgreSQL.
 /// </summary>
-/// <param name="seed">Начальные данные ресторанов.</param>
-public class RestaurantRepository(DataSeeder seed) : IRepository<Restaurant>
+/// <param name="context">Контекст базы данных.</param>
+public class RestaurantRepository(FoodDeliveryDbContext context) : IRepository<Restaurant>
 {
-    private readonly List<Restaurant> _items = seed.Restaurants.ToList();
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Restaurant>> GetAllAsync(CancellationToken cancellationToken)
+        => await context.Restaurants.AsNoTracking().OrderBy(entity => entity.Id).ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public IReadOnlyList<Restaurant> GetAll() => _items.ToArray();
+    public Task<Restaurant?> GetByIdAsync(int id, CancellationToken cancellationToken)
+        => context.Restaurants.AsNoTracking().SingleOrDefaultAsync(entity => entity.Id == id, cancellationToken);
 
     /// <inheritdoc />
-    public Restaurant? GetById(int id) => _items.Find(item => item.Id == id);
+    public Task<bool> AnyAsync(Expression<Func<Restaurant, bool>> predicate, CancellationToken cancellationToken)
+        => context.Restaurants.AnyAsync(predicate, cancellationToken);
 
     /// <inheritdoc />
-    public Restaurant Add(Restaurant entity)
+    public async Task<Restaurant> AddAsync(Restaurant entity, CancellationToken cancellationToken)
     {
-        var id = _items.Count == 0 ? 1 : _items.Max(item => item.Id) + 1;
-        entity.Id = id;
-        _items.Add(entity);
+        context.Restaurants.Add(entity);
+        await context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     /// <inheritdoc />
-    public bool Update(int id, Restaurant entity)
+    public async Task<bool> UpdateAsync(int id, Restaurant entity, CancellationToken cancellationToken)
     {
-        var index = _items.FindIndex(item => item.Id == id);
-        if (index < 0)
+        var existing = await context.Restaurants.FindAsync([id], cancellationToken);
+        if (existing is null)
         {
             return false;
         }
 
         entity.Id = id;
-        _items[index] = entity;
-        return true;
+        var entry = context.Entry(existing);
+        entry.CurrentValues.SetValues(entity);
+        return await context.TrySaveChangesAsync(entry, cancellationToken);
     }
 
     /// <inheritdoc />
-    public bool Delete(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        var index = _items.FindIndex(item => item.Id == id);
-        if (index < 0)
+        var entity = await context.Restaurants.FindAsync([id], cancellationToken);
+        if (entity is null)
         {
             return false;
         }
 
-        _items.RemoveAt(index);
-        return true;
+        var entry = context.Restaurants.Remove(entity);
+        return await context.TrySaveChangesAsync(entry, cancellationToken);
     }
 }

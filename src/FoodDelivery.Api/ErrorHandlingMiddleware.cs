@@ -20,7 +20,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         {
             await next(context);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException || !context.RequestAborted.IsCancellationRequested)
         {
             if (context.Response.HasStarted) throw;
 

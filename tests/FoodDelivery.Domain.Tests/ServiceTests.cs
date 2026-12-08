@@ -1,6 +1,8 @@
 using FoodDelivery.Application;
 using FoodDelivery.Contracts;
 using FoodDelivery.Infrastructure;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace FoodDelivery.Domain.Tests;
@@ -8,8 +10,12 @@ namespace FoodDelivery.Domain.Tests;
 /// <summary>
 /// Проверки сервисов и репозиториев.
 /// </summary>
-public class ServiceTests
+public class ServiceTests : IAsyncLifetime
 {
+    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private readonly FoodDeliveryDbContext _context;
+    private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
+
     private readonly OrderService _orders;
     private readonly OrderItemService _items;
     private readonly AnalyticsService _analytics;
@@ -21,80 +27,96 @@ public class ServiceTests
     /// </summary>
     public ServiceTests()
     {
-        var seed = new DataSeeder();
-        var dataLock = new Lock();
-        var clients = new ClientRepository(seed);
-        var restaurants = new RestaurantRepository(seed);
-        var categories = new CategoryRepository(seed);
-        var dishes = new DishRepository(seed);
-        var orders = new OrderRepository(seed);
-        var orderItems = new OrderItemRepository(seed);
+        _context = new FoodDeliveryDbContext(new DbContextOptionsBuilder<FoodDeliveryDbContext>()
+            .UseSqlite(_connection)
+            .Options);
+        var clients = new ClientRepository(_context);
+        var restaurants = new RestaurantRepository(_context);
+        var categories = new CategoryRepository(_context);
+        var dishes = new DishRepository(_context);
+        var orders = new OrderRepository(_context);
+        var orderItems = new OrderItemRepository(_context);
 
-        _orders = new OrderService(orders, clients, restaurants, orderItems, dataLock);
-        _items = new OrderItemService(orderItems, dishes, orders, dataLock);
-        _analytics = new AnalyticsService(clients, restaurants, categories, dishes, orders, orderItems, dataLock);
-        _clients = new ClientService(clients, orders, dataLock);
-        _dishes = new DishService(dishes, restaurants, categories, orderItems, dataLock);
+        _orders = new OrderService(orders, clients, restaurants, orderItems);
+        _items = new OrderItemService(orderItems, dishes, orders);
+        _analytics = new AnalyticsService(clients, restaurants, categories, dishes, orders, orderItems);
+        _clients = new ClientService(clients, orders);
+        _dishes = new DishService(dishes, restaurants, categories, orderItems);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask InitializeAsync()
+    {
+        await _connection.OpenAsync(TestCancellation);
+        await _context.Database.EnsureCreatedAsync(TestCancellation);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        await _context.DisposeAsync();
+        await _connection.DisposeAsync();
     }
 
     /// <summary>
     /// Проверяет, что создание и удаление заказа отражаются в аналитике.
     /// </summary>
     [Fact]
-    public void OrderChangesAreReflectedInAnalytics()
+    public async Task OrderChangesAreReflectedInAnalytics()
     {
         var order = new OrderDto(0, 2, 1, DateTimeOffset.Parse("2026-02-01T00:00:00Z"),
             DateTimeOffset.Parse("2026-02-01T00:05:00Z"), 5900m);
 
-        var created = _orders.Create(order);
-        Assert.Equal(created.Id, Assert.Single(_analytics.GetFastestOrders()).Id);
-        Assert.Equal(new[] { 1, 2 }, _analytics.GetTopClients().Select(client => client.ClientId));
+        var created = await _orders.CreateAsync(order, TestCancellation);
+        Assert.Equal(created.Id, Assert.Single(await _analytics.GetFastestOrdersAsync(TestCancellation)).Id);
+        Assert.Equal(new[] { 1, 2 }, (await _analytics.GetTopClientsAsync(TestCancellation)).Select(client => client.ClientId));
 
-        _orders.Delete(created.Id);
-        Assert.Equal(new[] { 4, 16 }, _analytics.GetFastestOrders().Select(item => item.Id));
+        await _orders.DeleteAsync(created.Id, TestCancellation);
+        Assert.Equal(new[] { 4, 16 }, (await _analytics.GetFastestOrdersAsync(TestCancellation)).Select(item => item.Id));
     }
 
     /// <summary>
     /// Проверяет защиту связанных сущностей и недопустимых ссылок.
     /// </summary>
     [Fact]
-    public void ServicesRejectInvalidReferencesAndReferencedDeletion()
+    public async Task ServicesRejectInvalidReferencesAndReferencedDeletion()
     {
-        Assert.Throws<EntityConflictException>(() => _clients.Delete(1));
-        Assert.Throws<EntityNotFoundException>(() => _clients.GetById(999));
-        Assert.Throws<ArgumentException>(() => _dishes.Create(new DishDto(0, "Блюдо", 100, 100m, 999, 1)));
+        await Assert.ThrowsAsync<EntityConflictException>(() => _clients.DeleteAsync(1, TestCancellation));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => _clients.GetByIdAsync(999, TestCancellation));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _dishes.CreateAsync(new DishDto(0, "Блюдо", 100, 100m, 999, 1), TestCancellation));
     }
 
     /// <summary>
     /// Проверяет аналитику при отсутствии заказов.
     /// </summary>
     [Fact]
-    public void AnalyticsReturnEmptyResultsWhenThereAreNoOrders()
+    public async Task AnalyticsReturnEmptyResultsWhenThereAreNoOrders()
     {
-        foreach (var item in _items.GetAll()) _items.Delete(item.Id);
-        foreach (var order in _orders.GetAll()) _orders.Delete(order.Id);
+        foreach (var item in await _items.GetAllAsync(TestCancellation)) await _items.DeleteAsync(item.Id, TestCancellation);
+        foreach (var order in await _orders.GetAllAsync(TestCancellation)) await _orders.DeleteAsync(order.Id, TestCancellation);
 
-        Assert.Empty(_analytics.GetFastestOrders());
-        Assert.Empty(_analytics.GetTopClients());
-        Assert.Empty(_analytics.GetTopRestaurants());
+        Assert.Empty(await _analytics.GetFastestOrdersAsync(TestCancellation));
+        Assert.Empty(await _analytics.GetTopClientsAsync(TestCancellation));
+        Assert.Empty(await _analytics.GetTopRestaurantsAsync(TestCancellation));
     }
 
     /// <summary>
     /// Проверяет статистику заказа с блюдами разных категорий.
     /// </summary>
     [Fact]
-    public void CategoryStatisticsCountOrdersOnceInEachCategory()
+    public async Task CategoryStatisticsCountOrdersOnceInEachCategory()
     {
         var start = DateTimeOffset.Parse("2026-02-01T00:00:00Z");
         var end = DateTimeOffset.Parse("2026-05-01T00:00:00Z");
 
-        var statistics = _analytics.GetCategoryStatistics(start, end);
+        var statistics = await _analytics.GetCategoryStatisticsAsync(start, end, TestCancellation);
         var pizza = Assert.Single(statistics, item => item.CategoryId == 1);
         var desserts = Assert.Single(statistics, item => item.CategoryId == 7);
         Assert.Equal(4, pizza.OrderCount);
         Assert.Equal(7300m, pizza.TotalOrderAmount);
         Assert.Equal(1, desserts.OrderCount);
         Assert.Equal(750m, desserts.TotalOrderAmount);
-        Assert.Throws<ArgumentException>(() => _analytics.GetCategoryStatistics(end, start));
+        await Assert.ThrowsAsync<ArgumentException>(() => _analytics.GetCategoryStatisticsAsync(end, start, TestCancellation));
     }
 }

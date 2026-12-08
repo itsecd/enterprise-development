@@ -15,34 +15,43 @@ public class AnalyticsController(AnalyticsService service) : ControllerBase
     /// <summary>
     /// Пять ресторанов с наибольшим количеством заказов.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("top-restaurants")]
-    public ActionResult<IReadOnlyList<RestaurantOrderCountDto>> GetTopRestaurants() => Ok(service.GetTopRestaurants());
+    public async Task<ActionResult<IReadOnlyList<RestaurantOrderCountDto>>> GetTopRestaurants(CancellationToken cancellationToken)
+        => Ok(await service.GetTopRestaurantsAsync(cancellationToken));
 
     /// <summary>
     /// Заказы с минимальным временем доставки.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("fastest-orders")]
-    public ActionResult<IReadOnlyList<OrderDto>> GetFastestOrders() => Ok(service.GetFastestOrders());
+    public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetFastestOrders(CancellationToken cancellationToken)
+        => Ok(await service.GetFastestOrdersAsync(cancellationToken));
 
     /// <summary>
     /// Возвращает клиентов ресторана с идентификатором <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор ресторана.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("restaurants/{id:int}/clients")]
-    public ActionResult<IReadOnlyList<ClientDto>> GetRestaurantClients(int id) => Ok(service.GetRestaurantClients(id));
+    public async Task<ActionResult<IReadOnlyList<ClientDto>>> GetRestaurantClients(int id, CancellationToken cancellationToken)
+        => Ok(await service.GetRestaurantClientsAsync(id, cancellationToken));
 
     /// <summary>
     /// Возвращает статистику по категориям за период от <paramref name="start"/> до <paramref name="end"/>.
     /// </summary>
     /// <param name="start">Начало периода включительно.</param>
     /// <param name="end">Конец периода исключительно.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("category-statistics")]
-    public ActionResult<IReadOnlyList<CategoryStatisticsDto>> GetCategoryStatistics(DateTimeOffset start, DateTimeOffset end)
-        => Ok(service.GetCategoryStatistics(start, end));
+    public async Task<ActionResult<IReadOnlyList<CategoryStatisticsDto>>> GetCategoryStatistics(DateTimeOffset start, DateTimeOffset end, CancellationToken cancellationToken)
+        => Ok(await service.GetCategoryStatisticsAsync(start, end, cancellationToken));
 
     /// <summary>
     /// Клиенты с максимальной суммой заказов.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpGet("top-clients")]
-    public ActionResult<IReadOnlyList<ClientSpendingDto>> GetTopClients() => Ok(service.GetTopClients());
+    public async Task<ActionResult<IReadOnlyList<ClientSpendingDto>>> GetTopClients(CancellationToken cancellationToken)
+        => Ok(await service.GetTopClientsAsync(cancellationToken));
 }

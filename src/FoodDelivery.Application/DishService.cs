@@ -10,52 +10,44 @@ namespace FoodDelivery.Application;
 /// <param name="restaurants">Репозиторий ресторанов.</param>
 /// <param name="categories">Репозиторий категорий блюд.</param>
 /// <param name="orderItems">Репозиторий позиций заказов.</param>
-/// <param name="dataLock">Общая блокировка для операций с данными.</param>
 public class DishService(
     IRepository<Dish> dishes,
     IRepository<Restaurant> restaurants,
     IRepository<DishCategory> categories,
-    IRepository<OrderItem> orderItems,
-    Lock dataLock)
+    IRepository<OrderItem> orderItems)
 {
     /// <summary>
     /// Возвращает список блюд.
     /// </summary>
-    public IReadOnlyList<DishDto> GetAll()
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task<IReadOnlyList<DishDto>> GetAllAsync(CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            return dishes.GetAll().Select(ToDto).ToArray();
-        }
+        return (await dishes.GetAllAsync(cancellationToken)).Select(ToDto).ToArray();
     }
 
     /// <summary>
     /// Возвращает блюдо по идентификатору <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор блюда.</param>
-    public DishDto GetById(int id)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task<DishDto> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            var entity = dishes.GetById(id);
-            if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
-            return ToDto(entity);
-        }
+        var entity = await dishes.GetByIdAsync(id, cancellationToken);
+        if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
+        return ToDto(entity);
     }
 
     /// <summary>
     /// Создаёт блюдо по данным <paramref name="dto"/>.
     /// </summary>
     /// <param name="dto">Данные для создания блюда.</param>
-    public DishDto Create(DishDto dto)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task<DishDto> CreateAsync(DishDto dto, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            Validate(dto);
-            var entity = ToEntity(dto);
-            dishes.Add(entity);
-            return ToDto(entity);
-        }
+        await ValidateAsync(dto, cancellationToken);
+        var entity = ToEntity(dto);
+        var created = await dishes.AddAsync(entity, cancellationToken);
+        return ToDto(created);
     }
 
     /// <summary>
@@ -63,43 +55,41 @@ public class DishService(
     /// </summary>
     /// <param name="id">Идентификатор блюда.</param>
     /// <param name="dto">Новые данные блюда.</param>
-    public void Update(int id, DishDto dto)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task UpdateAsync(int id, DishDto dto, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            if (dishes.GetById(id) is null)
-                throw new EntityNotFoundException("Сущность не найдена.");
-            Validate(dto);
-            dishes.Update(id, ToEntity(dto));
-        }
+        if (!await dishes.AnyAsync(entity => entity.Id == id, cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
+        await ValidateAsync(dto, cancellationToken);
+        if (!await dishes.UpdateAsync(id, ToEntity(dto), cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
     }
 
     /// <summary>
     /// Удаляет блюдо с идентификатором <paramref name="id"/>.
     /// </summary>
     /// <param name="id">Идентификатор блюда.</param>
-    public void Delete(int id)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        lock (dataLock)
-        {
-            if (dishes.GetById(id) is null)
-                throw new EntityNotFoundException("Сущность не найдена.");
+        if (!await dishes.AnyAsync(entity => entity.Id == id, cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
 
-            if (orderItems.GetAll().Any(item => item.DishId == id))
-                throw new EntityConflictException("На сущность есть ссылки.");
+        if (await orderItems.AnyAsync(item => item.DishId == id, cancellationToken))
+            throw new EntityConflictException("На сущность есть ссылки.");
 
-            dishes.Delete(id);
-        }
+        if (!await dishes.DeleteAsync(id, cancellationToken))
+            throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private void Validate(DishDto dto)
+    private async Task ValidateAsync(DishDto dto, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
             throw new ArgumentException("Обязательные текстовые поля должны быть заполнены.");
 
-        if (!(categories.GetById(dto.CategoryId) != null && restaurants.GetById(dto.RestaurantId) != null))
+        if (!await categories.AnyAsync(entity => entity.Id == dto.CategoryId, cancellationToken)
+            || !await restaurants.AnyAsync(entity => entity.Id == dto.RestaurantId, cancellationToken))
             throw new ArgumentException("Связанная сущность не найдена.");
-
     }
 
     private static DishDto ToDto(Dish entity) => new(entity.Id, entity.Name, entity.Weight, entity.Price, entity.CategoryId, entity.RestaurantId);
