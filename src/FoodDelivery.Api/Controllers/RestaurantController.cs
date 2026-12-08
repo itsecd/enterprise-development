@@ -4,22 +4,31 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FoodDelivery.Api.Controllers;
 
-/// <summary>Запросы для работы с ресторанами.</summary>
+/// <summary>
+/// Запросы для работы с ресторанами.
+/// </summary>
+/// <param name="service">Сервис для работы с данными ресторанов.</param>
 [ApiController]
 [Route("api/restaurants")]
 public class RestaurantController(RestaurantService service) : ControllerBase
 {
-    /// <summary>Возвращает список.</summary>
+    /// <summary>
+    /// Возвращает список ресторанов.
+    /// </summary>
     [HttpGet]
     public ActionResult<IReadOnlyList<RestaurantDto>> GetAll() => Ok(service.GetAll());
 
-    /// <summary>Возвращает запись по идентификатору.</summary>
-    /// <param name="id">Идентификатор записи.</param>
+    /// <summary>
+    /// Возвращает ресторан по идентификатору <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор ресторана.</param>
     [HttpGet("{id:int}")]
     public ActionResult<RestaurantDto> GetById(int id) => Ok(service.GetById(id));
 
-    /// <summary>Создаёт запись.</summary>
-    /// <param name="dto">Данные новой записи.</param>
+    /// <summary>
+    /// Создаёт ресторан по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="dto">Данные для создания ресторана.</param>
     [HttpPost]
     public ActionResult<RestaurantDto> Create(RestaurantDto dto)
     {
@@ -27,9 +36,11 @@ public class RestaurantController(RestaurantService service) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Изменяет запись.</summary>
-    /// <param name="id">Идентификатор записи.</param>
-    /// <param name="dto">Новые данные записи.</param>
+    /// <summary>
+    /// Изменяет ресторан с идентификатором <paramref name="id"/> по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор ресторана.</param>
+    /// <param name="dto">Новые данные ресторана.</param>
     [HttpPut("{id:int}")]
     public IActionResult Update(int id, RestaurantDto dto)
     {
@@ -37,8 +48,10 @@ public class RestaurantController(RestaurantService service) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Удаляет запись.</summary>
-    /// <param name="id">Идентификатор записи.</param>
+    /// <summary>
+    /// Удаляет ресторан с идентификатором <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор ресторана.</param>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {

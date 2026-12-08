@@ -4,22 +4,31 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FoodDelivery.Api.Controllers;
 
-/// <summary>Запросы для работы с позициями заказов.</summary>
+/// <summary>
+/// Запросы для работы с позициями заказов.
+/// </summary>
+/// <param name="service">Сервис для работы с данными позиций заказов.</param>
 [ApiController]
 [Route("api/order-items")]
 public class OrderItemController(OrderItemService service) : ControllerBase
 {
-    /// <summary>Возвращает список.</summary>
+    /// <summary>
+    /// Возвращает список позиций заказов.
+    /// </summary>
     [HttpGet]
     public ActionResult<IReadOnlyList<OrderItemDto>> GetAll() => Ok(service.GetAll());
 
-    /// <summary>Возвращает запись по идентификатору.</summary>
-    /// <param name="id">Идентификатор записи.</param>
+    /// <summary>
+    /// Возвращает позицию заказа по идентификатору <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор позиции заказа.</param>
     [HttpGet("{id:int}")]
     public ActionResult<OrderItemDto> GetById(int id) => Ok(service.GetById(id));
 
-    /// <summary>Создаёт запись.</summary>
-    /// <param name="dto">Данные новой записи.</param>
+    /// <summary>
+    /// Создаёт позицию заказа по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="dto">Данные для создания позиции заказа.</param>
     [HttpPost]
     public ActionResult<OrderItemDto> Create(OrderItemDto dto)
     {
@@ -27,9 +36,11 @@ public class OrderItemController(OrderItemService service) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Изменяет запись.</summary>
-    /// <param name="id">Идентификатор записи.</param>
-    /// <param name="dto">Новые данные записи.</param>
+    /// <summary>
+    /// Изменяет позицию заказа с идентификатором <paramref name="id"/> по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор позиции заказа.</param>
+    /// <param name="dto">Новые данные позиции заказа.</param>
     [HttpPut("{id:int}")]
     public IActionResult Update(int id, OrderItemDto dto)
     {
@@ -37,8 +48,10 @@ public class OrderItemController(OrderItemService service) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Удаляет запись.</summary>
-    /// <param name="id">Идентификатор записи.</param>
+    /// <summary>
+    /// Удаляет позицию заказа с идентификатором <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор позиции заказа.</param>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {

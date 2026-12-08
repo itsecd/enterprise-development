@@ -15,7 +15,7 @@ dotnet test
 dotnet run --project src/FoodDelivery.Api --urls http://localhost:5000
 ```
 
-После запуска откройте Swagger UI: http://localhost:5000/swagger. Через него можно просмотреть описание и выполнить запросы к API.
+После запуска [Swagger UI](http://localhost:5000/swagger) позволяет просмотреть описание и выполнить запросы к API. Документ [OpenAPI](http://localhost:5000/openapi/v1.json) генерирует `Microsoft.AspNetCore.OpenApi`.
 
 ## Структура проекта
 

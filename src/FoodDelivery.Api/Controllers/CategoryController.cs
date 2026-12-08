@@ -4,22 +4,31 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FoodDelivery.Api.Controllers;
 
-/// <summary>Запросы для работы с категориями.</summary>
+/// <summary>
+/// Запросы для работы с категориями.
+/// </summary>
+/// <param name="service">Сервис для работы с данными категорий блюд.</param>
 [ApiController]
 [Route("api/categories")]
 public class CategoryController(CategoryService service) : ControllerBase
 {
-    /// <summary>Возвращает список.</summary>
+    /// <summary>
+    /// Возвращает список категорий блюд.
+    /// </summary>
     [HttpGet]
     public ActionResult<IReadOnlyList<CategoryDto>> GetAll() => Ok(service.GetAll());
 
-    /// <summary>Возвращает запись по идентификатору.</summary>
-    /// <param name="id">Идентификатор записи.</param>
+    /// <summary>
+    /// Возвращает категорию блюд по идентификатору <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор категории блюд.</param>
     [HttpGet("{id:int}")]
     public ActionResult<CategoryDto> GetById(int id) => Ok(service.GetById(id));
 
-    /// <summary>Создаёт запись.</summary>
-    /// <param name="dto">Данные новой записи.</param>
+    /// <summary>
+    /// Создаёт категорию блюд по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="dto">Данные для создания категории блюд.</param>
     [HttpPost]
     public ActionResult<CategoryDto> Create(CategoryDto dto)
     {
@@ -27,9 +36,11 @@ public class CategoryController(CategoryService service) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Изменяет запись.</summary>
-    /// <param name="id">Идентификатор записи.</param>
-    /// <param name="dto">Новые данные записи.</param>
+    /// <summary>
+    /// Изменяет категорию блюд с идентификатором <paramref name="id"/> по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор категории блюд.</param>
+    /// <param name="dto">Новые данные категории блюд.</param>
     [HttpPut("{id:int}")]
     public IActionResult Update(int id, CategoryDto dto)
     {
@@ -37,8 +48,10 @@ public class CategoryController(CategoryService service) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Удаляет запись.</summary>
-    /// <param name="id">Идентификатор записи.</param>
+    /// <summary>
+    /// Удаляет категорию блюд с идентификатором <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор категории блюд.</param>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {

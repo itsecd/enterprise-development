@@ -1,12 +1,18 @@
-﻿using FoodDelivery.Application;
+using FoodDelivery.Application;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FoodDelivery.Api;
 
-/// <summary>Обрабатывает ошибки при выполнении запросов.</summary>
+/// <summary>
+/// Обрабатывает ошибки при выполнении запросов.
+/// </summary>
+/// <param name="next">Следующий обработчик запроса.</param>
+/// <param name="logger">Журнал приложения.</param>
 public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandlingMiddleware> logger)
 {
-    /// <summary>Выполняет запрос и возвращает описание ошибки.</summary>
+    /// <summary>
+    /// Выполняет запрос <paramref name="context"/> и возвращает описание ошибки.
+    /// </summary>
     /// <param name="context">Текущий HTTP-запрос.</param>
     public async Task InvokeAsync(HttpContext context)
     {
