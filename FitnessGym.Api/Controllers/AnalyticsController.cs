@@ -1,7 +1,7 @@
-﻿using FitnessGym.Contracts.Dtos;
+using FitnessGym.Contracts.Dtos;
 using FitnessGym.Contracts.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace FitnessGym.Api.Controllers;
 
@@ -11,7 +11,7 @@ namespace FitnessGym.Api.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class AnalyticsController(IAnalyticsService service, ILogger<AnalyticsController> logger) : ControllerBase
+public class AnalyticsController(IAnalyticsService service) : ControllerBase
 {
     /// <summary>
     /// Тренеры со стажем не менее заданного
@@ -19,18 +19,10 @@ public class AnalyticsController(IAnalyticsService service, ILogger<AnalyticsCon
     /// <param name="minExperience">Минимальный стаж (по умолчанию 5 лет)</param>
     [HttpGet("experienced-trainers")]
     [ProducesResponseType(typeof(IReadOnlyList<TrainerDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IReadOnlyList<TrainerDto>>> GetExperiencedTrainers([FromQuery] int minExperience = 5)
     {
-        try
-        {
-            var trainers = await service.GetExperiencedTrainersAsync(minExperience);
-            return Ok(trainers);
-        }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(GetExperiencedTrainers));
-        }
+        var trainers = await service.GetExperiencedTrainersAsync(minExperience);
+        return Ok(trainers);
     }
 
     /// <summary>
@@ -40,18 +32,11 @@ public class AnalyticsController(IAnalyticsService service, ILogger<AnalyticsCon
     /// <param name="moment">Момент времени</param>
     [HttpGet("hall-availability")]
     [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<bool>> IsHallAvailable([FromQuery] string hallName, [FromQuery] DateTime moment)
     {
-        try
-        {
-            var available = await service.IsHallAvailableAsync(hallName, moment);
-            return Ok(available);
-        }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(IsHallAvailable));
-        }
+        var available = await service.IsHallAvailableAsync(hallName, moment);
+        return Ok(available);
     }
 
     /// <summary>
@@ -60,19 +45,11 @@ public class AnalyticsController(IAnalyticsService service, ILogger<AnalyticsCon
     /// <param name="currentDate">Дата проверки (по умолчанию сегодня)</param>
     [HttpGet("expired-subscriptions")]
     [ProducesResponseType(typeof(IReadOnlyList<ClientDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IReadOnlyList<ClientDto>>> GetExpiredSubscriptions([FromQuery] DateOnly? currentDate = null)
     {
-        try
-        {
-            var date = currentDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
-            var clients = await service.GetClientsWithExpiredSubscriptionAsync(date);
-            return Ok(clients);
-        }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(GetExpiredSubscriptions));
-        }
+        var date = currentDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var clients = await service.GetClientsWithExpiredSubscriptionAsync(date);
+        return Ok(clients);
     }
 
     /// <summary>
@@ -83,19 +60,13 @@ public class AnalyticsController(IAnalyticsService service, ILogger<AnalyticsCon
     /// <param name="hallName">Название зала</param>
     [HttpGet("sessions-by-hall")]
     [ProducesResponseType(typeof(IReadOnlyList<TrainingSessionDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IReadOnlyList<TrainingSessionDto>>> GetSessionsForMonthInHall(
-        [FromQuery] int year, [FromQuery] int month, [FromQuery] string hallName)
+        [FromQuery] int year,
+        [FromQuery] int month,
+        [FromQuery] string hallName)
     {
-        try
-        {
-            var sessions = await service.GetSessionsForMonthInHallAsync(year, month, hallName);
-            return Ok(sessions);
-        }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(GetSessionsForMonthInHall));
-        }
+        var sessions = await service.GetSessionsForMonthInHallAsync(year, month, hallName);
+        return Ok(sessions);
     }
 
     /// <summary>
@@ -103,25 +74,9 @@ public class AnalyticsController(IAnalyticsService service, ILogger<AnalyticsCon
     /// </summary>
     [HttpGet("top-5-trainers")]
     [ProducesResponseType(typeof(IReadOnlyList<TrainerPopularityDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IReadOnlyList<TrainerPopularityDto>>> GetTop5PopularTrainers()
     {
-        try
-        {
-            var trainers = await service.GetTop5PopularTrainersAsync();
-            return Ok(trainers);
-        }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(GetTop5PopularTrainers));
-        }
-    }
-
-    private ObjectResult ServerError(Exception exception, string operation)
-    {
-        logger.LogError(exception, "Ошибка при выполнении операции {Operation}", operation);
-        return Problem(
-            statusCode: StatusCodes.Status500InternalServerError,
-            title: "Не удалось обработать запрос.");
+        var trainers = await service.GetTop5PopularTrainersAsync();
+        return Ok(trainers);
     }
 }

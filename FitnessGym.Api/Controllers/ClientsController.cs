@@ -1,7 +1,7 @@
-﻿using FitnessGym.Contracts.Dtos;
+using FitnessGym.Contracts.Dtos;
 using FitnessGym.Contracts.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace FitnessGym.Api.Controllers;
 
@@ -18,18 +18,10 @@ public class ClientsController(IClientService service, ILogger<ClientsController
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ClientDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IReadOnlyList<ClientDto>>> GetAll()
     {
-        try
-        {
-            var clients = await service.GetAllAsync();
-            return Ok(clients);
-        }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(GetAll));
-        }
+        var clients = await service.GetAllAsync();
+        return Ok(clients);
     }
 
     /// <summary>
@@ -39,23 +31,16 @@ public class ClientsController(IClientService service, ILogger<ClientsController
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ClientDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<ClientDto>> GetById(int id)
     {
-        try
+        var client = await service.GetByIdAsync(id);
+        if (client is null)
         {
-            var client = await service.GetByIdAsync(id);
-            if (client is null)
-            {
-                logger.LogWarning("Клиент {ClientId} не найден", id);
-                return NotFound();
-            }
-            return Ok(client);
+            logger.LogWarning("Клиент {ClientId} не найден", id);
+            return NotFound();
         }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(GetById));
-        }
+
+        return Ok(client);
     }
 
     /// <summary>
@@ -65,18 +50,11 @@ public class ClientsController(IClientService service, ILogger<ClientsController
     [HttpPost]
     [ProducesResponseType(typeof(ClientDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ClientDto>> Create([FromBody] ClientEditDto request)
     {
-        try
-        {
-            var client = await service.CreateAsync(request);
-            return CreatedAtAction(nameof(GetById), new { id = client.Id }, client);
-        }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(Create));
-        }
+        var client = await service.CreateAsync(request);
+        return CreatedAtAction(nameof(GetById), new { id = client.Id }, client);
     }
 
     /// <summary>
@@ -88,23 +66,17 @@ public class ClientsController(IClientService service, ILogger<ClientsController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(int id, [FromBody] ClientEditDto request)
     {
-        try
+        var updated = await service.UpdateAsync(id, request);
+        if (!updated)
         {
-            var updated = await service.UpdateAsync(id, request);
-            if (!updated)
-            {
-                logger.LogWarning("Клиент {ClientId} для обновления не найден", id);
-                return NotFound();
-            }
-            return NoContent();
+            logger.LogWarning("Клиент {ClientId} для обновления не найден", id);
+            return NotFound();
         }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(Update));
-        }
+
+        return NoContent();
     }
 
     /// <summary>
@@ -114,30 +86,15 @@ public class ClientsController(IClientService service, ILogger<ClientsController
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Delete(int id)
     {
-        try
+        var deleted = await service.DeleteAsync(id);
+        if (!deleted)
         {
-            var deleted = await service.DeleteAsync(id);
-            if (!deleted)
-            {
-                logger.LogWarning("Клиент {ClientId} для удаления не найден", id);
-                return NotFound();
-            }
-            return NoContent();
+            logger.LogWarning("Клиент {ClientId} для удаления не найден", id);
+            return NotFound();
         }
-        catch (Exception exception)
-        {
-            return ServerError(exception, nameof(Delete));
-        }
-    }
 
-    private ObjectResult ServerError(Exception exception, string operation)
-    {
-        logger.LogError(exception, "Ошибка при выполнении операции {Operation}", operation);
-        return Problem(
-            statusCode: StatusCodes.Status500InternalServerError,
-            title: "Не удалось обработать запрос.");
+        return NoContent();
     }
 }
