@@ -30,7 +30,7 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetAll_ReturnsCategories()
     {
-        Assert.NotEmpty(await _service.GetAllAsync());
+        Assert.NotEmpty(await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_ExistingCategory_ReturnsCategory()
     {
-        Assert.NotNull(await _service.GetByIdAsync(1));
+        Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -48,7 +48,7 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_UnknownCategory_ReturnsNull()
     {
-        Assert.Null(await _service.GetByIdAsync(999));
+        Assert.Null(await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -58,10 +58,11 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
     public async Task Create_ValidCategory_AddsCategory()
     {
         var created = await _service.CreateAsync(
-            new CreateCategoryDto("Тестовая категория"));
+            new CreateCategoryDto("Тестовая категория"),
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(await _service.GetByIdAsync(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -73,11 +74,12 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
         Assert.True(
             await _service.UpdateAsync(
                 1,
-                new UpdateCategoryDto("Обновлённая категория")));
+                new UpdateCategoryDto("Обновлённая категория"),
+                cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(
             "Обновлённая категория",
-            (await _service.GetByIdAsync(1))?.Name);
+            (await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken))?.Name);
     }
 
     /// <summary>
@@ -87,7 +89,7 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
     public async Task Delete_CategoryWithDishes_ThrowsInvalidOperationException()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _service.DeleteAsync(1));
+            () => _service.DeleteAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -97,9 +99,10 @@ public class CategoryServiceTests : IClassFixture<TestRepositoriesFixture>
     public async Task Delete_NewCategory_RemovesCategory()
     {
         var created = await _service.CreateAsync(
-            new CreateCategoryDto("Категория для удаления"));
+            new CreateCategoryDto("Категория для удаления"),
+            cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(await _service.DeleteAsync(created.Id));
-        Assert.Null(await _service.GetByIdAsync(created.Id));
+        Assert.True(await _service.DeleteAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 }

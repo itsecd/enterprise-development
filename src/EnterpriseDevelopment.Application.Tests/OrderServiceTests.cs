@@ -36,7 +36,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetAll_ReturnsOrders()
     {
-        Assert.NotEmpty(await _service.GetAllAsync());
+        Assert.NotEmpty(await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -45,7 +45,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_ExistingOrder_ReturnsOrder()
     {
-        Assert.NotNull(await _service.GetByIdAsync(1));
+        Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_UnknownOrder_ReturnsNull()
     {
-        Assert.Null(await _service.GetByIdAsync(999));
+        Assert.Null(await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -72,10 +72,11 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
             .First(d => d.RestaurantId == 1).Id;
 
         var created = await _service.CreateAsync(new CreateOrderDto(
-            1, 1, new List<int> { dishId }, createdAt, deliveredAt));
+            1, 1, new List<int> { dishId }, createdAt, deliveredAt),
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(await _service.GetByIdAsync(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Single(created.DishIds);
         Assert.Equal(TimeSpan.FromMinutes(35), created.DeliveryTime);
     }
@@ -95,12 +96,13 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
             .First(d => d.RestaurantId == 1).Id;
 
         var result = await _service.UpdateAsync(1, new UpdateOrderDto(
-            1, 1, new List<int> { dishId }, createdAt, deliveredAt));
+            1, 1, new List<int> { dishId }, createdAt, deliveredAt),
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result);
         Assert.Equal(
             TimeSpan.FromMinutes(45),
-            (await _service.GetByIdAsync(1))?.DeliveryTime);
+            (await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken))?.DeliveryTime);
     }
 
     /// <summary>
@@ -109,8 +111,8 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task Delete_ExistingOrder_RemovesOrder()
     {
-        Assert.True(await _service.DeleteAsync(1));
-        Assert.Null(await _service.GetByIdAsync(1));
+        Assert.True(await _service.DeleteAsync(1, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -119,7 +121,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task Delete_UnknownOrder_ReturnsFalse()
     {
-        Assert.False(await _service.DeleteAsync(999));
+        Assert.False(await _service.DeleteAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -138,6 +140,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _service.CreateAsync(new CreateOrderDto(
                 999, 1, new List<int> { dishId },
-                createdAt, createdAt.AddMinutes(30))));
+                createdAt, createdAt.AddMinutes(30)),
+                cancellationToken: TestContext.Current.CancellationToken));
     }
 }

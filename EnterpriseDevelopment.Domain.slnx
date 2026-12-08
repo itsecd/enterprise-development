@@ -12,4 +12,5 @@
   <Project Path="tests/EnterpriseDevelopment.Api.Tests/EnterpriseDevelopment.Api.Tests.csproj" />
   <Project Path="tests/EnterpriseDevelopment.Domain.Tests/EnterpriseDevelopment.Domain.Tests.csproj" Id="10f23614-4ea1-4cfb-9463-e612a9f20f21" />
   <Project Path="tests/EnterpriseDevelopment.Generator.Tests/EnterpriseDevelopment.Generator.Tests.csproj" />
+  <Project Path="tests/EnterpriseDevelopment.Integration.Tests/EnterpriseDevelopment.Integration.Tests.csproj" />
 </Solution>

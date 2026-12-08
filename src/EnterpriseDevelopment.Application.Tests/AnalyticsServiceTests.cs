@@ -29,7 +29,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetTopRestaurants_ReturnsFiveRestaurantsInDescendingOrder()
     {
-        var result = await _service.GetTopRestaurantsAsync();
+        var result = await _service.GetTopRestaurantsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(5, result.Count);
 
@@ -47,7 +47,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetFastestOrders_ReturnsAllOrdersWithMinimumDeliveryTime()
     {
-        var result = await _service.GetFastestOrdersAsync();
+        var result = await _service.GetFastestOrdersAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, result.Count);
 
@@ -64,7 +64,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetRestaurantClients_ReturnsUniqueClients()
     {
-        var result = await _service.GetRestaurantClientsAsync(1);
+        var result = await _service.GetRestaurantClientsAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(3, result.Count);
 
@@ -86,7 +86,8 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
             2026, 12, 31, 23, 59, 59, TimeSpan.Zero);
 
         var result = await _service.GetCategoryStatisticsAsync(
-            startDate, endDate);
+            startDate, endDate,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(5, result.Count);
 
@@ -100,7 +101,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetTopClients_ReturnsClientWithHighestSpending()
     {
-        var result = await _service.GetTopClientsAsync();
+        var result = await _service.GetTopClientsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var client = Assert.Single(result);
 
@@ -115,7 +116,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     public async Task GetRestaurantClients_UnknownRestaurant_ThrowsKeyNotFoundException()
     {
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            _service.GetRestaurantClientsAsync(999));
+            _service.GetRestaurantClientsAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -131,7 +132,8 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
             2099, 12, 31, 23, 59, 59, TimeSpan.Zero);
 
         var result = await _service.GetCategoryStatisticsAsync(
-            startDate, endDate);
+            startDate, endDate,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(result);
     }

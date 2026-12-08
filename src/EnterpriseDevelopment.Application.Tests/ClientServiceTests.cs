@@ -30,7 +30,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetAll_ReturnsClients()
     {
-        Assert.NotEmpty(await _service.GetAllAsync());
+        Assert.NotEmpty(await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_ExistingClient_ReturnsClient()
     {
-        Assert.NotNull(await _service.GetByIdAsync(1));
+        Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -48,7 +48,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_UnknownClient_ReturnsNull()
     {
-        Assert.Null(await _service.GetByIdAsync(999));
+        Assert.Null(await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -62,10 +62,10 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
             "+79990000000",
             "Самара, ул. Тестовая, 1");
 
-        var created = await _service.CreateAsync(client);
+        var created = await _service.CreateAsync(client, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(await _service.GetByIdAsync(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -79,8 +79,8 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
             "+79990000001",
             "Самара, ул. Тестовая, 2");
 
-        Assert.True(await _service.UpdateAsync(1, updated));
-        Assert.Equal("Новое имя", (await _service.GetByIdAsync(1))?.FullName);
+        Assert.True(await _service.UpdateAsync(1, updated, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal("Новое имя", (await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken))?.FullName);
     }
 
     /// <summary>
@@ -89,7 +89,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task Delete_ClientWithOrders_ReturnsFalse()
     {
-        Assert.False(await _service.DeleteAsync(1));
+        Assert.False(await _service.DeleteAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -102,9 +102,10 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
             new CreateClientDto(
                 "Для удаления",
                 "+79990000002",
-                "Самара"));
+                "Самара"),
+            cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(await _service.DeleteAsync(created.Id));
-        Assert.Null(await _service.GetByIdAsync(created.Id));
+        Assert.True(await _service.DeleteAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 }

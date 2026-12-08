@@ -31,7 +31,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetAll_ReturnsRestaurants()
     {
-        var result = await _service.GetAllAsync();
+        var result = await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(result);
     }
@@ -42,7 +42,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_ExistingRestaurant_ReturnsRestaurant()
     {
-        var restaurant = await _service.GetByIdAsync(1);
+        var restaurant = await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(restaurant);
         Assert.Equal(1, restaurant.Id);
@@ -54,7 +54,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_UnknownRestaurant_ReturnsNull()
     {
-        var restaurant = await _service.GetByIdAsync(999);
+        var restaurant = await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(restaurant);
     }
@@ -65,7 +65,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task Delete_UnknownRestaurant_ReturnsFalse()
     {
-        var result = await _service.DeleteAsync(999);
+        var result = await _service.DeleteAsync(999, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(result);
     }
@@ -76,10 +76,10 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task Delete_RestaurantWithOrders_ReturnsFalse()
     {
-        var result = await _service.DeleteAsync(1);
+        var result = await _service.DeleteAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(result);
-        Assert.NotNull(await _service.GetByIdAsync(1));
+        Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -95,10 +95,10 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
             new TimeOnly(9, 0),
             new TimeOnly(22, 0));
 
-        var created = await _service.CreateAsync(restaurant);
+        var created = await _service.CreateAsync(restaurant, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(await _service.GetByIdAsync(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("Новый ресторан", created.Name);
     }
 
@@ -108,7 +108,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task Update_ExistingRestaurant_ChangesName()
     {
-        var restaurant = await _service.GetByIdAsync(1);
+        var restaurant = await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(restaurant);
 
@@ -119,12 +119,12 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
             restaurant.OpeningTime,
             restaurant.ClosingTime);
 
-        var result = await _service.UpdateAsync(1, updated);
+        var result = await _service.UpdateAsync(1, updated, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result);
         Assert.Equal(
             "Обновлённый ресторан",
-            (await _service.GetByIdAsync(1))?.Name);
+            (await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken))?.Name);
     }
 
     /// <summary>
@@ -140,11 +140,11 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
             new TimeOnly(9, 0),
             new TimeOnly(22, 0));
 
-        var created = await _service.CreateAsync(restaurant);
+        var created = await _service.CreateAsync(restaurant, cancellationToken: TestContext.Current.CancellationToken);
 
-        var result = await _service.DeleteAsync(created.Id);
+        var result = await _service.DeleteAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result);
-        Assert.Null(await _service.GetByIdAsync(created.Id));
+        Assert.Null(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 }

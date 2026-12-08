@@ -1,13 +1,23 @@
+using Microsoft.Extensions.Configuration;
+
 var builder = DistributedApplication.CreateBuilder(args);
+var integrationTesting = builder.Configuration.GetValue<bool>("IntegrationTesting");
 
 // PostgreSQL
-var postgres = builder.AddPostgres("postgres")
-    .WithDataVolume("fooddeliverydb-lab4-data");
+var postgres = builder.AddPostgres("postgres");
+if (integrationTesting)
+{
+    postgres.WithContainerRuntimeArgs("--tmpfs", "/var/lib/postgresql");
+}
+else
+{
+    postgres.WithDataVolume("fooddeliverydb-lab4-data");
+}
 
 // База данных службы доставки еды
 var database = postgres.AddDatabase(
     "fooddeliverydb",
-    databaseName: "fooddeliverydb_lab4");
+    databaseName: integrationTesting ? "fooddeliverydb_test" : "fooddeliverydb_lab4");
 
 var kafka = builder.AddKafka("kafka");
 

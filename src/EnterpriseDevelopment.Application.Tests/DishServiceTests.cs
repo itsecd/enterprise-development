@@ -35,7 +35,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetAll_ReturnsDishes()
     {
-        Assert.NotEmpty(await _service.GetAllAsync());
+        Assert.NotEmpty(await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_ExistingDish_ReturnsDish()
     {
-        Assert.NotNull(await _service.GetByIdAsync(1));
+        Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     [Fact]
     public async Task GetById_UnknownDish_ReturnsNull()
     {
-        Assert.Null(await _service.GetByIdAsync(999));
+        Assert.Null(await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -63,10 +63,11 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     public async Task Create_ValidDish_AddsDish()
     {
         var created = await _service.CreateAsync(
-            new CreateDishDto("Тестовая пицца", 400, 500m, 1, 1));
+            new CreateDishDto("Тестовая пицца", 400, 500m, 1, 1),
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(created.Id > 0);
-        Assert.NotNull(await _service.GetByIdAsync(created.Id));
+        Assert.NotNull(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal(1, created.CategoryId);
         Assert.Equal(1, created.RestaurantId);
     }
@@ -80,8 +81,8 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
         var updated = new UpdateDishDto(
             "Обновлённое блюдо", 350, 450m, 1, 1);
 
-        Assert.True(await _service.UpdateAsync(1, updated));
-        Assert.Equal("Обновлённое блюдо", (await _service.GetByIdAsync(1))?.Name);
+        Assert.True(await _service.UpdateAsync(1, updated, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal("Обновлённое блюдо", (await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken))?.Name);
     }
 
     /// <summary>
@@ -103,7 +104,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
             .First().Id;
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => service.DeleteAsync(dishId));
+            () => service.DeleteAsync(dishId, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -113,9 +114,10 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     public async Task Delete_NewDish_RemovesDish()
     {
         var created = await _service.CreateAsync(
-            new CreateDishDto("Блюдо для удаления", 200, 250m, 1, 1));
+            new CreateDishDto("Блюдо для удаления", 200, 250m, 1, 1),
+            cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(await _service.DeleteAsync(created.Id));
-        Assert.Null(await _service.GetByIdAsync(created.Id));
+        Assert.True(await _service.DeleteAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await _service.GetByIdAsync(created.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 }
