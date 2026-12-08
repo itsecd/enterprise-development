@@ -39,7 +39,7 @@ public class KafkaOrderConsumer(
             {
                 var result = await RetryAsync(
                     () => Task.FromResult(consumer.Consume(stoppingToken)),
-                    IsTransientKafkaError, "чтение из Kafka", stoppingToken);
+                    IsTransientKafkaReadError, "чтение из Kafka", stoppingToken);
 
                 if (result.IsPartitionEOF)
                 {
@@ -147,6 +147,13 @@ public class KafkaOrderConsumer(
                 await Task.Delay(settings.RetryDelayMilliseconds, cancellationToken);
             }
         }
+    }
+
+    private static bool IsTransientKafkaReadError(Exception exception)
+    {
+        return IsTransientKafkaError(exception) ||
+            exception is ConsumeException { Error.IsFatal: false, Error.Code:
+                ErrorCode.UnknownTopicOrPart or ErrorCode.Local_UnknownTopic or ErrorCode.LeaderNotAvailable };
     }
 
     private static bool IsTransientKafkaError(Exception exception)

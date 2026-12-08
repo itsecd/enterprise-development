@@ -67,13 +67,33 @@ if (kafkaSection.GetValue<bool>(nameof(KafkaConsumerOptions.Enabled)))
             GroupId = options.GroupId,
             AutoOffsetReset = AutoOffsetReset.Earliest,
             EnableAutoCommit = false,
-            EnableAutoOffsetStore = false
+            EnableAutoOffsetStore = false,
+            AllowAutoCreateTopics = true
         };
 
         return new ConsumerBuilder<Ignore, string>(config).Build();
     });
 
     builder.Services.AddHostedService<KafkaOrderConsumer>();
+    builder.Services.AddOptions<CatalogPublicationOptions>()
+        .Bind(kafkaSection.GetRequiredSection("Catalog"))
+        .Validate(options => !string.IsNullOrWhiteSpace(options.Topic) && options.IntervalMilliseconds > 0,
+            "Укажите топик каталога и положительный интервал публикации")
+        .ValidateOnStart();
+
+    builder.Services.AddSingleton<IProducer<Null, string>>(services =>
+    {
+        var options = services.GetRequiredService<IOptions<KafkaConsumerOptions>>().Value;
+        return new ProducerBuilder<Null, string>(new ProducerConfig
+        {
+            BootstrapServers = options.BootstrapServers,
+            Acks = Acks.All,
+            EnableIdempotence = true,
+            MessageTimeoutMs = 10000
+        }).Build();
+    });
+
+    builder.Services.AddHostedService<CatalogPublisher>();
 }
 
 var app = builder.Build();

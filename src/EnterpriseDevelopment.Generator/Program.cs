@@ -32,4 +32,25 @@ builder.Services
 builder.AddKafkaProducer<Null, string>(connectionName: "kafka");
 builder.Services.AddSingleton<KafkaOrderProducer>();
 
+var catalogSection = builder.Configuration.GetRequiredSection("Kafka:Catalog");
+builder.Services.AddOptions<CatalogSubscriptionOptions>()
+    .Bind(catalogSection)
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Topic) &&
+        !string.IsNullOrWhiteSpace(options.GroupIdPrefix) &&
+        options.WaitTimeoutSeconds > 0 && options.RetryDelayMilliseconds > 0,
+        "Укажите топик каталога, префикс группы, положительное время ожидания и задержку повторов")
+    .ValidateOnStart();
+
+builder.AddKafkaConsumer<Ignore, string>("kafka", configureSettings: settings =>
+{
+    settings.DisableHealthChecks = true;
+    settings.Config.GroupId = $"{catalogSection[nameof(CatalogSubscriptionOptions.GroupIdPrefix)]}-{Guid.NewGuid():N}";
+    settings.Config.AutoOffsetReset = AutoOffsetReset.Latest;
+    settings.Config.EnableAutoCommit = false;
+    settings.Config.AllowAutoCreateTopics = true;
+});
+
+builder.Services.AddSingleton<KafkaCatalogReader>();
+builder.Services.AddHostedService<OrderGenerationWorker>();
+
 await builder.Build().RunAsync();

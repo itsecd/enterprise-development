@@ -10,11 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Kafka" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\EnterpriseDevelopment.Api\EnterpriseDevelopment.Api.csproj" />
+    <ProjectReference Include="..\EnterpriseDevelopment.Generator\EnterpriseDevelopment.Generator.csproj" />
   </ItemGroup>
 
 </Project>
