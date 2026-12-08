@@ -5,46 +5,39 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitnessGym.Infrastructure.EFCore.Repositories;
 
-public class ClientRepository : IClientRepository
+public class ClientRepository(FitnessGymDbContext context) : IClientRepository
 {
-    private readonly FitnessGymDbContext _context;
-
-    public ClientRepository(FitnessGymDbContext context)
-    {
-        _context = context;
-    }
-
     public async Task<IReadOnlyList<Client>> GetAllAsync()
     {
-        return await _context.Clients.ToListAsync();
+        return await context.Clients.ToListAsync();
     }
 
     public async Task<Client?> GetByIdAsync(int id)
     {
-        return await _context.Clients.FindAsync(id);
+        return await context.Clients.FindAsync(id);
     }
 
     public async Task<Client> AddAsync(Client entity)
     {
-        await _context.Clients.AddAsync(entity);
-        await _context.SaveChangesAsync();
+        await context.Clients.AddAsync(entity);
+        await context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<bool> UpdateAsync(Client entity)
     {
-        _context.Clients.Update(entity);
-        var result = await _context.SaveChangesAsync();
+        context.Clients.Update(entity);
+        var result = await context.SaveChangesAsync();
         return result > 0;
     }
 
     public async Task<bool> DeleteAsync(int id)
     {
-        var client = await _context.Clients.FindAsync(id);
+        var client = await context.Clients.FindAsync(id);
         if (client is null) return false;
 
-        _context.Clients.Remove(client);
-        var result = await _context.SaveChangesAsync();
+        context.Clients.Remove(client);
+        var result = await context.SaveChangesAsync();
         return result > 0;
     }
 }

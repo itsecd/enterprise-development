@@ -5,46 +5,39 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitnessGym.Infrastructure.EFCore.Repositories;
 
-public class TrainerRepository : ITrainerRepository
+public class TrainerRepository(FitnessGymDbContext context) : ITrainerRepository
 {
-    private readonly FitnessGymDbContext _context;
-
-    public TrainerRepository(FitnessGymDbContext context)
-    {
-        _context = context;
-    }
-
     public async Task<IReadOnlyList<Trainer>> GetAllAsync()
     {
-        return await _context.Trainers.ToListAsync();
+        return await context.Trainers.ToListAsync();
     }
 
     public async Task<Trainer?> GetByIdAsync(int id)
     {
-        return await _context.Trainers.FindAsync(id);
+        return await context.Trainers.FindAsync(id);
     }
 
     public async Task<Trainer> AddAsync(Trainer entity)
     {
-        await _context.Trainers.AddAsync(entity);
-        await _context.SaveChangesAsync();
+        await context.Trainers.AddAsync(entity);
+        await context.SaveChangesAsync();
         return entity;
     }
 
     public async Task<bool> UpdateAsync(Trainer entity)
     {
-        _context.Trainers.Update(entity);
-        var result = await _context.SaveChangesAsync();
+        context.Trainers.Update(entity);
+        var result = await context.SaveChangesAsync();
         return result > 0;
     }
 
     public async Task<bool> DeleteAsync(int id)
     {
-        var trainer = await _context.Trainers.FindAsync(id);
+        var trainer = await context.Trainers.FindAsync(id);
         if (trainer is null) return false;
 
-        _context.Trainers.Remove(trainer);
-        var result = await _context.SaveChangesAsync();
+        context.Trainers.Remove(trainer);
+        var result = await context.SaveChangesAsync();
         return result > 0;
     }
 }

@@ -4,13 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitnessGym.Infrastructure.EFCore.Data;
 
-public class FitnessGymDbContext : DbContext
+public class FitnessGymDbContext(DbContextOptions<FitnessGymDbContext> options) : DbContext(options)
 {
-    public FitnessGymDbContext(DbContextOptions<FitnessGymDbContext> options)
-        : base(options)
-    {
-    }
-
     public DbSet<Client> Clients { get; set; }
     public DbSet<Trainer> Trainers { get; set; }
     public DbSet<Specialization> Specializations { get; set; }
