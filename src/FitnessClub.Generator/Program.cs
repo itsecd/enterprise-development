@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using RabbitMQ.Client;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.AddServiceDefaults();
 
 var broker = builder.Configuration.GetConnectionString("rabbitmq")
     ?? throw new InvalidOperationException("Set ConnectionStrings__rabbitmq.");

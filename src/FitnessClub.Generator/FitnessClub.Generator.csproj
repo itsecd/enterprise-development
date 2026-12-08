@@ -10,5 +10,6 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
     <ProjectReference Include="../FitnessClub.Contracts/FitnessClub.Contracts.csproj" />
+    <ProjectReference Include="../FitnessClub.ServiceDefaults/FitnessClub.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>
