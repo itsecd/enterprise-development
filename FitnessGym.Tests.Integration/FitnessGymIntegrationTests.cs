@@ -26,7 +26,7 @@ public class FitnessGymIntegrationTests(AppHostFixture fixture) : IClassFixture<
     [Fact]
     public async Task HealthEndpoint_ReturnsOk()
     {
-        using var client = fixture.App.CreateHttpClient(ApiResource, "https");
+        using var client = CreateApiClient();
 
         using var response = await client.GetAsync(
             "/health",
@@ -43,7 +43,7 @@ public class FitnessGymIntegrationTests(AppHostFixture fixture) : IClassFixture<
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        using var client = fixture.App.CreateHttpClient(ApiResource, "https");
+        using var client = CreateApiClient();
 
         using var loginResponse = await client.PostAsJsonAsync(
             "/api/auth/login",
@@ -62,7 +62,7 @@ public class FitnessGymIntegrationTests(AppHostFixture fixture) : IClassFixture<
         using var authorizedResponse = await client.GetAsync("/api/clients", cancellationToken);
         Assert.Equal(HttpStatusCode.OK, authorizedResponse.StatusCode);
 
-        using var anonymousClient = fixture.App.CreateHttpClient(ApiResource, "https");
+        using var anonymousClient = CreateApiClient();
         using var anonymousResponse = await anonymousClient.GetAsync("/api/clients", cancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
@@ -159,9 +159,23 @@ public class FitnessGymIntegrationTests(AppHostFixture fixture) : IClassFixture<
         Assert.Equal(sessionsBefore, sessionsAfter);
     }
 
+    private HttpClient CreateApiClient()
+    {
+        var endpoint = fixture.App.GetEndpoint(ApiResource, "https");
+
+        return new HttpClient(new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback =
+                HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+        })
+        {
+            BaseAddress = endpoint
+        };
+    }
+
     private SessionImportGrpc.SessionImportGrpcClient CreateGrpcClient()
     {
-        var httpClient = fixture.App.CreateHttpClient(ApiResource, "https");
+        var httpClient = CreateApiClient();
         var channel = GrpcChannel.ForAddress(
             httpClient.BaseAddress!,
             new GrpcChannelOptions { HttpClient = httpClient });

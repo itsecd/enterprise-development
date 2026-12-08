@@ -15,9 +15,18 @@ var fitnessGymDb = mysql.AddDatabase("fitnessgymdb");
 
 var api = builder.AddProject<Projects.FitnessGym_Api>("fitnessgym-api")
     .WithUrl("/scalar/v1", "Scalar")
-    .WithHttpHealthCheck("/health")
     .WithReference(fitnessGymDb)
     .WaitFor(fitnessGymDb);
+
+if (isIntegrationTesting)
+{
+    // В тестах сертификат разработчика не является доверенным, поэтому проверка идёт по HTTP
+    api.WithHttpHealthCheck("/health", endpointName: "http");
+}
+else
+{
+    api.WithHttpHealthCheck("/health");
+}
 
 if (!isIntegrationTesting)
 {
