@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 {
     [DbContext(typeof(FitnessGymDbContext))]
-    [Migration("20261208133913_InitialCreate")]
+    [Migration("20261208134844_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -452,6 +452,37 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             StartsTraining = new DateTime(2026, 4, 28, 18, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 110
                         });
+                });
+
+            modelBuilder.Entity("FitnessGym.Domain.Entities.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id")
+                        .HasName("pk_users");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_username");
+
+                    b.ToTable("users", (string)null);
                 });
 
             modelBuilder.Entity("FitnessGym.Domain.Entities.Client", b =>

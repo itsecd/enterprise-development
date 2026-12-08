@@ -10,6 +10,7 @@ public class FitnessGymDbContext(DbContextOptions<FitnessGymDbContext> options) 
     public DbSet<Trainer> Trainers { get; set; }
     public DbSet<Specialization> Specializations { get; set; }
     public DbSet<TrainingSession> TrainingSessions { get; set; }
+    public DbSet<User> Users { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
