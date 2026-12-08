@@ -198,6 +198,11 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 });
 
             migrationBuilder.InsertData(
+                table: "users",
+                columns: new[] { "id", "password_hash", "username" },
+                values: new object[] { 1, "AQAAAAEAAYagAAAAEEKtzNr7O60VN+CzeY0pQZqpn0LxdVPC7cTL8gt3czTrqdDVsnDarYkqrVeQkumz5g==", "admin" });
+
+            migrationBuilder.InsertData(
                 table: "clients",
                 columns: new[] { "id", "phone", "subscription_end", "subscription_start" },
                 values: new object[,]

@@ -29,5 +29,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasIndex(u => u.Username)
             .IsUnique()
             .HasDatabaseName("ix_users_username");
+
+        builder.HasData(new User
+        {
+            Id = 1,
+            Username = "admin",
+            PasswordHash = "AQAAAAEAAYagAAAAEEKtzNr7O60VN+CzeY0pQZqpn0LxdVPC7cTL8gt3czTrqdDVsnDarYkqrVeQkumz5g=="
+        });
     }
 }

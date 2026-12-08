@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 {
     [DbContext(typeof(FitnessGymDbContext))]
-    [Migration("20261208134844_InitialCreate")]
+    [Migration("20261208134938_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -483,6 +483,14 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                         .HasDatabaseName("ix_users_username");
 
                     b.ToTable("users", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            PasswordHash = "AQAAAAEAAYagAAAAEEKtzNr7O60VN+CzeY0pQZqpn0LxdVPC7cTL8gt3czTrqdDVsnDarYkqrVeQkumz5g==",
+                            Username = "admin"
+                        });
                 });
 
             modelBuilder.Entity("FitnessGym.Domain.Entities.Client", b =>
