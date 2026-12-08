@@ -4,6 +4,7 @@
     <Project Path="src/VetClinic.Application/VetClinic.Application.csproj" />
     <Project Path="src/VetClinic.Contracts/VetClinic.Contracts.csproj" />
     <Project Path="src/VetClinic.Domain/VetClinic.Domain.csproj" />
+    <Project Path="src/VetClinic.Generator/VetClinic.Generator.csproj" />
     <Project Path="src/VetClinic.Infrastructure.Postgres/VetClinic.Infrastructure.Postgres.csproj" />
     <Project Path="src/VetClinic.ServiceDefaults/VetClinic.ServiceDefaults.csproj" />
     <Project Path="src/VetClinic.AppHost/VetClinic.AppHost.csproj" />

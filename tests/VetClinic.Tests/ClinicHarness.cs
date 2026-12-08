@@ -39,6 +39,14 @@ internal sealed class ClinicHarness : IDisposable
             new BreedRepository(_db),
             clock,
             NullLogger<AppointmentService>.Instance);
+        Import = new AppointmentImportService(
+            Owners,
+            Pets,
+            Veterinarians,
+            Appointments,
+            new ProcessedContractRepository(_db),
+            new ClinicTransaction(_db),
+            NullLogger<AppointmentImportService>.Instance);
     }
 
     public BreedService Breeds { get; }
@@ -52,6 +60,8 @@ internal sealed class ClinicHarness : IDisposable
     public VeterinarianService Veterinarians { get; }
 
     public AppointmentService Appointments { get; }
+
+    public AppointmentImportService Import { get; }
 
     public void Dispose()
     {

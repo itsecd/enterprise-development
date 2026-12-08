@@ -4,14 +4,9 @@ using Aspire.Hosting.Testing;
 
 namespace VetClinic.Tests;
 
-[CollectionDefinition("Aspire")]
-public sealed class AspireCollection : ICollectionFixture<VetClinicAppFixture>
-{
-}
-
 public sealed class VetClinicAppFixture : IAsyncLifetime
 {
-    private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan _startupTimeout = TimeSpan.FromMinutes(5);
 
     private DistributedApplication? _app;
 
@@ -19,7 +14,10 @@ public sealed class VetClinicAppFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        using var timeout = new CancellationTokenSource(StartupTimeout);
+        using var timeout = new CancellationTokenSource(_startupTimeout);
+
+        // Интеграционные тесты API проверяют seed, а не работу генератора.
+        Environment.SetEnvironmentVariable("Generation__Enabled", "false");
 
         var appHost = await DistributedApplicationTestingBuilder
             .CreateAsync<Projects.VetClinic_AppHost>(timeout.Token);

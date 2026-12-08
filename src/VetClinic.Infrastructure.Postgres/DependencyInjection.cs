@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IPetRepository, PetRepository>();
         services.AddScoped<IVeterinarianRepository, VeterinarianRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        services.AddScoped<IProcessedContractRepository, ProcessedContractRepository>();
+        services.AddScoped<IClinicTransaction, ClinicTransaction>();
 
         return services;
     }

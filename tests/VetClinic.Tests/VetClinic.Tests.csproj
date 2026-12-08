@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\src\VetClinic.Domain\VetClinic.Domain.csproj" />
     <ProjectReference Include="..\..\src\VetClinic.Application\VetClinic.Application.csproj" />
     <ProjectReference Include="..\..\src\VetClinic.Infrastructure.Postgres\VetClinic.Infrastructure.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\VetClinic.Generator\VetClinic.Generator.csproj" />
     <ProjectReference Include="..\..\src\VetClinic.Contracts\VetClinic.Contracts.csproj" />
     <ProjectReference Include="..\..\src\VetClinic.AppHost\VetClinic.AppHost.csproj" />
   </ItemGroup>

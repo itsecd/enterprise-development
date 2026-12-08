@@ -20,6 +20,8 @@ public sealed class VetClinicDbContext(DbContextOptions<VetClinicDbContext> opti
 
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
+    public DbSet<ProcessedContract> ProcessedContracts => Set<ProcessedContract>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(VetClinicDbContext).Assembly);

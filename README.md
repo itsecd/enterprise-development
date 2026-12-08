@@ -160,6 +160,40 @@ dotnet ef database update \
 
 При обычном запуске сервера `MigrateClinicDatabaseAsync` применяет миграции автоматически и несколько раз повторяет попытку, пока PostgreSQL поднимается.
 
+## Лабораторная 4
+
+Добавлен отдельный сервис генерации контрактов и обмен через Kafka.
+
+- `VetClinic.Generator` — консольное приложение на .NET 10. Оно использует Bogus и Confluent.Kafka и ссылается только на общую библиотеку контрактов и ServiceDefaults, без ссылок на API, Application или Infrastructure.
+- `AppointmentContract` и связанные с ним `OwnerContract`, `PetContract`, `VeterinarianContract` лежат в `VetClinic.Contracts/Messages`.
+- Генератор создаёт владельца, питомца, врача и запись на приём, сериализует контракт в JSON и отправляет его в топик `vetclinic.appointments`.
+- Если Kafka недоступна, генератор повторяет отправку с экспоненциальной задержкой. Консьюмер в API тоже переподключается к брокеру с задержкой.
+- API читает топик в `AppointmentConsumer`, а `AppointmentImportService` сохраняет владельца, питомца, врача и приём в одной транзакции Serializable.
+- Таблица `processed_contracts` хранит `ExternalId` уже обработанных контрактов. Поэтому повторная доставка сообщения не создаёт дубликаты.
+- Некорректные сообщения отправляются в топик `vetclinic.appointments.invalid`, чтобы не блокировать очередь.
+- Aspire AppHost запускает PostgreSQL, Kafka и генератор; API ждёт готовности базы и брокера.
+
+Запуск:
+
+```
+dotnet run --project src/VetClinic.AppHost --launch-profile http
+```
+
+Через несколько секунд после старта в API начнут появляться новые владельцы, питомцы, врачи и приёмы: генератор отправляет один контракт примерно раз в 5 секунд.
+
+Проверить:
+
+```
+curl http://localhost:5081/api/appointments
+curl http://localhost:5081/api/owners
+```
+
+Kafka в AppHost слушает хост-порт `19092`. Генератор можно отключить переменной `Generation__Enabled=false`, если нужно оставить только API и брокер.
+
+### Тесты
+
+Юнит-тесты репозиториев работают на SQLite в памяти. Интеграционные тесты API запускают AppHost через `DistributedApplicationTestingBuilder`, поднимают PostgreSQL и Kafka, но отключают генератор, чтобы проверять стабильный seed. В тестах 58 проверок: пять аналитических запросов, CRUD, импорт контракта, правила предметной области и коды ответов API.
+
 ## Сборка и тесты
 
 Нужен .NET SDK 10 и Docker для интеграционных тестов.
@@ -171,6 +205,4 @@ dotnet test --solution VetClinic.slnx --configuration Release --no-build
 
 Ключ `--solution` нужен, потому что тесты запускаются через Microsoft Testing Platform.
 
-Юнит-тесты репозиториев работают на SQLite в памяти. Интеграционные тесты API запускают AppHost через `DistributedApplicationTestingBuilder`, поднимают PostgreSQL в контейнере и проверяют миграции, CRUD и аналитические запросы на реальной базе. В тестах 56 проверок: пять аналитических запросов, CRUD, правила предметной области и коды ответов API.
-
-Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Tests` — тесты.
+Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Generator` — генератор контрактов, `VetClinic.Tests` — тесты.

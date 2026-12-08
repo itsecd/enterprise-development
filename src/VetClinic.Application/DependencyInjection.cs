@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IPetService, PetService>();
         services.AddScoped<IVeterinarianService, VeterinarianService>();
         services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<AppointmentImportService>();
         return services;
     }
 }

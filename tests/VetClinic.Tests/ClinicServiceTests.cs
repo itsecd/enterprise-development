@@ -1,4 +1,5 @@
 using VetClinic.Contracts.Appointments;
+using VetClinic.Contracts.Messages;
 using VetClinic.Contracts.Breeds;
 using VetClinic.Contracts.Owners;
 using VetClinic.Contracts.Pets;
@@ -6,6 +7,7 @@ using VetClinic.Contracts.Specializations;
 using VetClinic.Contracts.Veterinarians;
 using VetClinic.Domain.Enums;
 using VetClinic.Domain.Exceptions;
+using VetClinic.Generator;
 
 namespace VetClinic.Tests;
 
@@ -262,6 +264,45 @@ public class ClinicServiceTests
                 Species = AnimalSpecies.Cat
             },
             Cancel));
+    }
+
+    [Fact]
+    public async Task ImportContract_CreatesRelatedEntitiesAndIsIdempotent()
+    {
+        using var clinic = new ClinicHarness();
+        var before = (await clinic.Appointments.GetAllAsync(Cancel)).Count;
+        var contract = new AppointmentContract(
+            Guid.NewGuid(),
+            new OwnerContract("Иванов Иван Иванович", "+7 900 555-44-33", "ул. Тестовая, 1"),
+            new PetContract("Барсик", AnimalSpecies.Cat, 1, new DateOnly(2022, 1, 1), 5.2),
+            new VeterinarianContract("45 99999999", "Петров Пётр Петрович", 1, 1985, 10),
+            new DateTime(2026, 12, 20, 10, 0, 0),
+            "101",
+            true);
+
+        var first = await clinic.Import.ImportAsync(contract, Cancel);
+        var second = await clinic.Import.ImportAsync(contract, Cancel);
+        var after = (await clinic.Appointments.GetAllAsync(Cancel)).Count;
+
+        Assert.True(first);
+        Assert.False(second);
+        Assert.Equal(before + 1, after);
+
+        var owners = await clinic.Owners.GetAllAsync(Cancel);
+        var owner = Assert.Single(owners, item => item.PhoneNumber == contract.Owner.PhoneNumber);
+        var pet = Assert.Single(await clinic.Pets.GetByOwnerAsync(owner.Id, Cancel));
+        Assert.Equal(contract.Pet.Name, pet.Name);
+    }
+
+    [Fact]
+    public async Task GeneratedContract_ImportsSuccessfully()
+    {
+        using var clinic = new ClinicHarness();
+        var contract = new AppointmentGenerator(42).Generate();
+
+        var imported = await clinic.Import.ImportAsync(contract, Cancel);
+
+        Assert.True(imported);
     }
 
     [Fact]

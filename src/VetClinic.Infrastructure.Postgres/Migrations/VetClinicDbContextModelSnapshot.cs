@@ -17,7 +17,7 @@ namespace VetClinic.Infrastructure.Postgres.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -775,6 +775,23 @@ namespace VetClinic.Infrastructure.Postgres.Migrations
                             OwnerId = 12,
                             Weight = 6.2999999999999998
                         });
+                });
+
+            modelBuilder.Entity("VetClinic.Domain.Entities.ProcessedContract", b =>
+                {
+                    b.Property<Guid>("ExternalId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("external_id");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("timestamp")
+                        .HasColumnName("processed_at");
+
+                    b.HasKey("ExternalId")
+                        .HasName("pk_processed_contracts");
+
+                    b.ToTable("processed_contracts", (string)null);
                 });
 
             modelBuilder.Entity("VetClinic.Domain.Entities.Specialization", b =>
