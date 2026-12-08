@@ -1,0 +1,35 @@
+name: Tests
+on:
+  push:
+    branches: [ main, lab2, lab4 ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+      - name: Test
+        run: dotnet test FitnessGym.Tests/FitnessGym.Tests.csproj --no-build --verbosity normal --configuration Release
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore
+      - name: Test
+        run: dotnet test FitnessGym.Tests.Integration/FitnessGym.Tests.Integration.csproj --verbosity normal --configuration Release
