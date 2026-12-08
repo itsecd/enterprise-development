@@ -18,6 +18,11 @@ public class TrainingSessionConfiguration : IEntityTypeConfiguration<TrainingSes
             .HasName("pk_training_sessions");
 
         builder
+            .Property(s => s.HallName)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        builder
             .HasOne(s => s.Client)
             .WithMany()
             .HasForeignKey("ClientId")

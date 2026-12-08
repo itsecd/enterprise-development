@@ -16,5 +16,23 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
         builder
             .HasKey(p => p.Id)
             .HasName("pk_persons");
+
+        builder
+            .Property(p => p.PassportNumber)
+            .HasMaxLength(20);
+
+        builder
+            .Property(p => p.FullName)
+            .HasMaxLength(200);
+
+        builder
+            .Property(p => p.Gender)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+
+        builder
+            .HasIndex(p => p.PassportNumber)
+            .IsUnique()
+            .HasDatabaseName("ix_persons_passport_number");
     }
 }

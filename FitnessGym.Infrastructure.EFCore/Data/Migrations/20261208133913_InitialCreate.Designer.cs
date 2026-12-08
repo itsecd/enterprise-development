@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 {
     [DbContext(typeof(FitnessGymDbContext))]
-    [Migration("20261208133429_InitialCreate")]
+    [Migration("20261208133913_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -40,20 +40,28 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 
                     b.Property<string>("FullName")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
                         .HasColumnName("full_name");
 
-                    b.Property<int>("Gender")
-                        .HasColumnType("int")
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
                         .HasColumnName("gender");
 
                     b.Property<string>("PassportNumber")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
                         .HasColumnName("passport_number");
 
                     b.HasKey("Id")
                         .HasName("pk_persons");
+
+                    b.HasIndex("PassportNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_persons_passport_number");
 
                     b.ToTable("persons", (string)null);
 
@@ -71,11 +79,16 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
                         .HasColumnName("name");
 
                     b.HasKey("Id")
                         .HasName("pk_specializations");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_specializations_name");
 
                     b.ToTable("specializations", (string)null);
 
@@ -149,8 +162,10 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                         .HasColumnType("datetime(6)")
                         .HasColumnName("ends_training");
 
-                    b.Property<int>("HallName")
-                        .HasColumnType("int")
+                    b.Property<string>("HallName")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
                         .HasColumnName("hall_name");
 
                     b.Property<bool>("IsTrial")
@@ -182,7 +197,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 1,
                             ClientId = 6,
                             EndsTraining = new DateTime(2026, 5, 6, 11, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 0,
+                            HallName = "Gym",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 6, 10, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 101
@@ -192,7 +207,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 2,
                             ClientId = 7,
                             EndsTraining = new DateTime(2026, 5, 13, 13, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 0,
+                            HallName = "Gym",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 13, 12, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 102
@@ -202,7 +217,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 3,
                             ClientId = 8,
                             EndsTraining = new DateTime(2026, 5, 21, 19, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 0,
+                            HallName = "Gym",
                             IsTrial = true,
                             StartsTraining = new DateTime(2026, 5, 21, 18, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 103
@@ -212,7 +227,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 4,
                             ClientId = 9,
                             EndsTraining = new DateTime(2026, 4, 7, 12, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 0,
+                            HallName = "Gym",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 4, 7, 11, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 101
@@ -222,7 +237,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 5,
                             ClientId = 10,
                             EndsTraining = new DateTime(2026, 6, 8, 16, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 0,
+                            HallName = "Gym",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 6, 8, 15, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 101
@@ -232,7 +247,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 6,
                             ClientId = 9,
                             EndsTraining = new DateTime(2026, 5, 15, 12, 20, 0, 0, DateTimeKind.Utc),
-                            HallName = 1,
+                            HallName = "YogaRoom",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 15, 11, 20, 0, 0, DateTimeKind.Utc),
                             TrainerId = 104
@@ -242,7 +257,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 7,
                             ClientId = 1,
                             EndsTraining = new DateTime(2026, 5, 15, 11, 45, 0, 0, DateTimeKind.Utc),
-                            HallName = 2,
+                            HallName = "Ring",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 15, 10, 30, 0, 0, DateTimeKind.Utc),
                             TrainerId = 105
@@ -252,7 +267,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 8,
                             ClientId = 6,
                             EndsTraining = new DateTime(2026, 5, 4, 10, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 3,
+                            HallName = "Pool",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 4, 9, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 101
@@ -262,7 +277,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 9,
                             ClientId = 7,
                             EndsTraining = new DateTime(2026, 5, 9, 15, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 1,
+                            HallName = "YogaRoom",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 9, 14, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 102
@@ -272,7 +287,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 10,
                             ClientId = 8,
                             EndsTraining = new DateTime(2026, 4, 12, 17, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 5,
+                            HallName = "DanceHall",
                             IsTrial = true,
                             StartsTraining = new DateTime(2026, 4, 12, 16, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 103
@@ -282,7 +297,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 11,
                             ClientId = 9,
                             EndsTraining = new DateTime(2026, 5, 18, 20, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 3,
+                            HallName = "Pool",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 18, 19, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 101
@@ -292,7 +307,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 12,
                             ClientId = 10,
                             EndsTraining = new DateTime(2026, 4, 23, 8, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 2,
+                            HallName = "Ring",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 4, 23, 7, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 102
@@ -302,7 +317,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 13,
                             ClientId = 6,
                             EndsTraining = new DateTime(2026, 5, 25, 12, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 3,
+                            HallName = "Pool",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 25, 11, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 103
@@ -312,7 +327,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 14,
                             ClientId = 7,
                             EndsTraining = new DateTime(2026, 4, 15, 21, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 4,
+                            HallName = "CardioZone",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 4, 15, 20, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 101
@@ -322,7 +337,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 15,
                             ClientId = 8,
                             EndsTraining = new DateTime(2026, 6, 5, 13, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 3,
+                            HallName = "Pool",
                             IsTrial = true,
                             StartsTraining = new DateTime(2026, 6, 5, 12, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 102
@@ -332,7 +347,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 16,
                             ClientId = 9,
                             EndsTraining = new DateTime(2026, 6, 11, 18, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 2,
+                            HallName = "Ring",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 6, 11, 17, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 103
@@ -342,7 +357,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 17,
                             ClientId = 10,
                             EndsTraining = new DateTime(2026, 5, 20, 9, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 4,
+                            HallName = "CardioZone",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 20, 8, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 104
@@ -352,7 +367,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 18,
                             ClientId = 6,
                             EndsTraining = new DateTime(2026, 5, 27, 14, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 5,
+                            HallName = "DanceHall",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 27, 13, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 101
@@ -362,7 +377,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 19,
                             ClientId = 7,
                             EndsTraining = new DateTime(2026, 5, 3, 11, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 1,
+                            HallName = "YogaRoom",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 3, 10, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 102
@@ -372,7 +387,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 20,
                             ClientId = 8,
                             EndsTraining = new DateTime(2026, 4, 19, 16, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 0,
+                            HallName = "Gym",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 4, 19, 15, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 104
@@ -382,7 +397,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 21,
                             ClientId = 9,
                             EndsTraining = new DateTime(2026, 6, 14, 19, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 1,
+                            HallName = "YogaRoom",
                             IsTrial = true,
                             StartsTraining = new DateTime(2026, 6, 14, 18, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 105
@@ -392,7 +407,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 22,
                             ClientId = 10,
                             EndsTraining = new DateTime(2026, 5, 22, 8, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 3,
+                            HallName = "Pool",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 22, 7, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 106
@@ -402,7 +417,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 23,
                             ClientId = 6,
                             EndsTraining = new DateTime(2026, 4, 9, 17, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 5,
+                            HallName = "DanceHall",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 4, 9, 16, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 107
@@ -412,7 +427,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 24,
                             ClientId = 7,
                             EndsTraining = new DateTime(2026, 5, 15, 21, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 4,
+                            HallName = "CardioZone",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 5, 15, 20, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 108
@@ -422,7 +437,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 25,
                             ClientId = 8,
                             EndsTraining = new DateTime(2026, 6, 25, 10, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 0,
+                            HallName = "Gym",
                             IsTrial = true,
                             StartsTraining = new DateTime(2026, 6, 25, 9, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 109
@@ -432,7 +447,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 26,
                             ClientId = 9,
                             EndsTraining = new DateTime(2026, 4, 28, 19, 0, 0, 0, DateTimeKind.Unspecified),
-                            HallName = 3,
+                            HallName = "Pool",
                             IsTrial = false,
                             StartsTraining = new DateTime(2026, 4, 28, 18, 0, 0, 0, DateTimeKind.Unspecified),
                             TrainerId = 110
@@ -445,7 +460,8 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
 
                     b.Property<string>("Phone")
                         .IsRequired()
-                        .HasColumnType("longtext")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
                         .HasColumnName("phone");
 
                     b.Property<DateOnly>("SubscriptionEnd")
@@ -464,7 +480,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 1,
                             BirthDate = new DateOnly(1988, 3, 14),
                             FullName = "Гусев Роман Валерьевич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5101 111001",
                             Phone = "+7 (900) 200-10-01",
                             SubscriptionEnd = new DateOnly(2026, 4, 30),
@@ -475,7 +491,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 2,
                             BirthDate = new DateOnly(1995, 7, 22),
                             FullName = "Ершова Полина Дмитриевна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5102 111002",
                             Phone = "+7 (900) 200-10-02",
                             SubscriptionEnd = new DateOnly(2026, 5, 12),
@@ -486,7 +502,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 3,
                             BirthDate = new DateOnly(1979, 11, 5),
                             FullName = "Медведев Артур Игоревич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5103 111003",
                             Phone = "+7 (900) 200-10-03",
                             SubscriptionEnd = new DateOnly(2026, 4, 5),
@@ -497,7 +513,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 4,
                             BirthDate = new DateOnly(1992, 1, 30),
                             FullName = "Соколова Виктория Андреевна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5104 111004",
                             Phone = "+7 (900) 200-10-04",
                             SubscriptionEnd = new DateOnly(2026, 5, 8),
@@ -508,7 +524,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 5,
                             BirthDate = new DateOnly(2000, 9, 9),
                             FullName = "Фролов Никита Сергеевич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5105 111005",
                             Phone = "+7 (900) 200-10-05",
                             SubscriptionEnd = new DateOnly(2026, 5, 14),
@@ -519,7 +535,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 6,
                             BirthDate = new DateOnly(1985, 5, 18),
                             FullName = "Афанасьев Владислав Игоревич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5106 111006",
                             Phone = "+7 (900) 200-10-06",
                             SubscriptionEnd = new DateOnly(2026, 7, 14),
@@ -530,7 +546,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 7,
                             BirthDate = new DateOnly(1998, 12, 3),
                             FullName = "Григорьева Валерия Павловна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5107 111007",
                             Phone = "+7 (900) 200-10-07",
                             SubscriptionEnd = new DateOnly(2026, 7, 29),
@@ -541,7 +557,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 8,
                             BirthDate = new DateOnly(1990, 6, 25),
                             FullName = "Комарова Дарья Алексеевна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5108 111008",
                             Phone = "+7 (900) 200-10-08",
                             SubscriptionEnd = new DateOnly(2026, 6, 14),
@@ -552,7 +568,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 9,
                             BirthDate = new DateOnly(1983, 8, 11),
                             FullName = "Степанов Егор Олегович",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5109 111009",
                             Phone = "+7 (900) 200-10-09",
                             SubscriptionEnd = new DateOnly(2026, 9, 12),
@@ -563,7 +579,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 10,
                             BirthDate = new DateOnly(2002, 2, 17),
                             FullName = "Филиппова Алёна Максимовна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5110 111010",
                             Phone = "+7 (900) 200-10-10",
                             SubscriptionEnd = new DateOnly(2026, 11, 11),
@@ -574,7 +590,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 11,
                             BirthDate = new DateOnly(2003, 4, 20),
                             FullName = "Данилов Кирилл Андреевич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5111 111011",
                             Phone = "+7 (900) 200-10-11",
                             SubscriptionEnd = new DateOnly(2026, 8, 23),
@@ -585,7 +601,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 12,
                             BirthDate = new DateOnly(1996, 10, 8),
                             FullName = "Никитина София Романовна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5112 111012",
                             Phone = "+7 (900) 200-10-12",
                             SubscriptionEnd = new DateOnly(2026, 9, 2),
@@ -616,7 +632,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 101,
                             BirthDate = new DateOnly(1991, 4, 2),
                             FullName = "Тарасов Андрей Викторович",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5201 222001",
                             ExperienceYears = 4,
                             SpecializationId = 5
@@ -626,7 +642,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 102,
                             BirthDate = new DateOnly(1987, 9, 19),
                             FullName = "Громова Елена Сергеевна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5202 222002",
                             ExperienceYears = 6,
                             SpecializationId = 6
@@ -636,7 +652,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 103,
                             BirthDate = new DateOnly(1999, 12, 14),
                             FullName = "Белов Максим Олегович",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5203 222003",
                             ExperienceYears = 3,
                             SpecializationId = 9
@@ -646,7 +662,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 104,
                             BirthDate = new DateOnly(1982, 2, 8),
                             FullName = "Орлова Наталья Ивановна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5204 222004",
                             ExperienceYears = 9,
                             SpecializationId = 7
@@ -656,7 +672,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 105,
                             BirthDate = new DateOnly(1978, 7, 21),
                             FullName = "Крылов Дмитрий Андреевич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5205 222005",
                             ExperienceYears = 11,
                             SpecializationId = 4
@@ -666,7 +682,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 106,
                             BirthDate = new DateOnly(1993, 5, 16),
                             FullName = "Соловьёва Анна Михайловна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5206 222006",
                             ExperienceYears = 5,
                             SpecializationId = 8
@@ -676,7 +692,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 107,
                             BirthDate = new DateOnly(1986, 11, 30),
                             FullName = "Николаев Артём Павлович",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5207 222007",
                             ExperienceYears = 8,
                             SpecializationId = 9
@@ -686,7 +702,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 108,
                             BirthDate = new DateOnly(1989, 8, 25),
                             FullName = "Романова Екатерина Дмитриевна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5208 222008",
                             ExperienceYears = 7,
                             SpecializationId = 10
@@ -696,7 +712,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 109,
                             BirthDate = new DateOnly(2001, 1, 7),
                             FullName = "Виноградов Сергей Николаевич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5209 222009",
                             ExperienceYears = 2,
                             SpecializationId = 2
@@ -706,7 +722,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 110,
                             BirthDate = new DateOnly(1994, 6, 12),
                             FullName = "Полякова Марина Владимировна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5210 222010",
                             ExperienceYears = 5,
                             SpecializationId = 1
@@ -716,7 +732,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 111,
                             BirthDate = new DateOnly(1975, 3, 4),
                             FullName = "Тихонов Игорь Алексеевич",
-                            Gender = 0,
+                            Gender = "Male",
                             PassportNumber = "5211 222011",
                             ExperienceYears = 13,
                             SpecializationId = 3
@@ -726,7 +742,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                             Id = 112,
                             BirthDate = new DateOnly(1984, 10, 23),
                             FullName = "Киселёва Ольга Андреевна",
-                            Gender = 1,
+                            Gender = "Female",
                             PassportNumber = "5212 222012",
                             ExperienceYears = 6,
                             SpecializationId = 5
@@ -776,7 +792,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                     b.HasOne("FitnessGym.Domain.Entities.Specialization", "Specialization")
                         .WithMany()
                         .HasForeignKey("SpecializationId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_trainers_specializations_specialization_id");
 

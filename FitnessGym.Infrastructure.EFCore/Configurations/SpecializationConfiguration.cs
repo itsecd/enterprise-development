@@ -16,5 +16,14 @@ public class SpecializationConfiguration : IEntityTypeConfiguration<Specializati
         builder
             .HasKey(s => s.Id)
             .HasName("pk_specializations");
+
+        builder
+            .Property(s => s.Name)
+            .HasMaxLength(100);
+
+        builder
+            .HasIndex(s => s.Name)
+            .IsUnique()
+            .HasDatabaseName("ix_specializations_name");
     }
 }

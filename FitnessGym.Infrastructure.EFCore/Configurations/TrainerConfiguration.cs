@@ -17,6 +17,7 @@ public class TrainerConfiguration : IEntityTypeConfiguration<Trainer>
             .HasOne(t => t.Specialization)
             .WithMany()
             .HasForeignKey("SpecializationId")
-            .HasConstraintName("fk_trainers_specializations_specialization_id");
+            .HasConstraintName("fk_trainers_specializations_specialization_id")
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

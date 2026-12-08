@@ -23,11 +23,12 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 {
                     id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    passport_number = table.Column<string>(type: "longtext", nullable: false)
+                    passport_number = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    full_name = table.Column<string>(type: "longtext", nullable: false)
+                    full_name = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    gender = table.Column<int>(type: "int", nullable: false),
+                    gender = table.Column<string>(type: "varchar(10)", maxLength: 10, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
                     birth_date = table.Column<DateOnly>(type: "date", nullable: false)
                 },
                 constraints: table =>
@@ -42,7 +43,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 {
                     id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    name = table.Column<string>(type: "longtext", nullable: false)
+                    name = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
@@ -56,7 +57,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 columns: table => new
                 {
                     id = table.Column<int>(type: "int", nullable: false),
-                    phone = table.Column<string>(type: "longtext", nullable: false)
+                    phone = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     subscription_start = table.Column<DateOnly>(type: "date", nullable: false),
                     subscription_end = table.Column<DateOnly>(type: "date", nullable: false)
@@ -95,7 +96,7 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                         column: x => x.specialization_id,
                         principalTable: "specializations",
                         principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
@@ -109,7 +110,8 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                     trainer_id = table.Column<int>(type: "int", nullable: false),
                     starts_training = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     ends_training = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    hall_name = table.Column<int>(type: "int", nullable: false),
+                    hall_name = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
                     is_trial = table.Column<bool>(type: "tinyint(1)", nullable: false)
                 },
                 constraints: table =>
@@ -135,30 +137,30 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 columns: new[] { "id", "birth_date", "full_name", "gender", "passport_number" },
                 values: new object[,]
                 {
-                    { 1, new DateOnly(1988, 3, 14), "Гусев Роман Валерьевич", 0, "5101 111001" },
-                    { 2, new DateOnly(1995, 7, 22), "Ершова Полина Дмитриевна", 1, "5102 111002" },
-                    { 3, new DateOnly(1979, 11, 5), "Медведев Артур Игоревич", 0, "5103 111003" },
-                    { 4, new DateOnly(1992, 1, 30), "Соколова Виктория Андреевна", 1, "5104 111004" },
-                    { 5, new DateOnly(2000, 9, 9), "Фролов Никита Сергеевич", 0, "5105 111005" },
-                    { 6, new DateOnly(1985, 5, 18), "Афанасьев Владислав Игоревич", 0, "5106 111006" },
-                    { 7, new DateOnly(1998, 12, 3), "Григорьева Валерия Павловна", 1, "5107 111007" },
-                    { 8, new DateOnly(1990, 6, 25), "Комарова Дарья Алексеевна", 1, "5108 111008" },
-                    { 9, new DateOnly(1983, 8, 11), "Степанов Егор Олегович", 0, "5109 111009" },
-                    { 10, new DateOnly(2002, 2, 17), "Филиппова Алёна Максимовна", 1, "5110 111010" },
-                    { 11, new DateOnly(2003, 4, 20), "Данилов Кирилл Андреевич", 0, "5111 111011" },
-                    { 12, new DateOnly(1996, 10, 8), "Никитина София Романовна", 1, "5112 111012" },
-                    { 101, new DateOnly(1991, 4, 2), "Тарасов Андрей Викторович", 0, "5201 222001" },
-                    { 102, new DateOnly(1987, 9, 19), "Громова Елена Сергеевна", 1, "5202 222002" },
-                    { 103, new DateOnly(1999, 12, 14), "Белов Максим Олегович", 0, "5203 222003" },
-                    { 104, new DateOnly(1982, 2, 8), "Орлова Наталья Ивановна", 1, "5204 222004" },
-                    { 105, new DateOnly(1978, 7, 21), "Крылов Дмитрий Андреевич", 0, "5205 222005" },
-                    { 106, new DateOnly(1993, 5, 16), "Соловьёва Анна Михайловна", 1, "5206 222006" },
-                    { 107, new DateOnly(1986, 11, 30), "Николаев Артём Павлович", 0, "5207 222007" },
-                    { 108, new DateOnly(1989, 8, 25), "Романова Екатерина Дмитриевна", 1, "5208 222008" },
-                    { 109, new DateOnly(2001, 1, 7), "Виноградов Сергей Николаевич", 0, "5209 222009" },
-                    { 110, new DateOnly(1994, 6, 12), "Полякова Марина Владимировна", 1, "5210 222010" },
-                    { 111, new DateOnly(1975, 3, 4), "Тихонов Игорь Алексеевич", 0, "5211 222011" },
-                    { 112, new DateOnly(1984, 10, 23), "Киселёва Ольга Андреевна", 1, "5212 222012" }
+                    { 1, new DateOnly(1988, 3, 14), "Гусев Роман Валерьевич", "Male", "5101 111001" },
+                    { 2, new DateOnly(1995, 7, 22), "Ершова Полина Дмитриевна", "Female", "5102 111002" },
+                    { 3, new DateOnly(1979, 11, 5), "Медведев Артур Игоревич", "Male", "5103 111003" },
+                    { 4, new DateOnly(1992, 1, 30), "Соколова Виктория Андреевна", "Female", "5104 111004" },
+                    { 5, new DateOnly(2000, 9, 9), "Фролов Никита Сергеевич", "Male", "5105 111005" },
+                    { 6, new DateOnly(1985, 5, 18), "Афанасьев Владислав Игоревич", "Male", "5106 111006" },
+                    { 7, new DateOnly(1998, 12, 3), "Григорьева Валерия Павловна", "Female", "5107 111007" },
+                    { 8, new DateOnly(1990, 6, 25), "Комарова Дарья Алексеевна", "Female", "5108 111008" },
+                    { 9, new DateOnly(1983, 8, 11), "Степанов Егор Олегович", "Male", "5109 111009" },
+                    { 10, new DateOnly(2002, 2, 17), "Филиппова Алёна Максимовна", "Female", "5110 111010" },
+                    { 11, new DateOnly(2003, 4, 20), "Данилов Кирилл Андреевич", "Male", "5111 111011" },
+                    { 12, new DateOnly(1996, 10, 8), "Никитина София Романовна", "Female", "5112 111012" },
+                    { 101, new DateOnly(1991, 4, 2), "Тарасов Андрей Викторович", "Male", "5201 222001" },
+                    { 102, new DateOnly(1987, 9, 19), "Громова Елена Сергеевна", "Female", "5202 222002" },
+                    { 103, new DateOnly(1999, 12, 14), "Белов Максим Олегович", "Male", "5203 222003" },
+                    { 104, new DateOnly(1982, 2, 8), "Орлова Наталья Ивановна", "Female", "5204 222004" },
+                    { 105, new DateOnly(1978, 7, 21), "Крылов Дмитрий Андреевич", "Male", "5205 222005" },
+                    { 106, new DateOnly(1993, 5, 16), "Соловьёва Анна Михайловна", "Female", "5206 222006" },
+                    { 107, new DateOnly(1986, 11, 30), "Николаев Артём Павлович", "Male", "5207 222007" },
+                    { 108, new DateOnly(1989, 8, 25), "Романова Екатерина Дмитриевна", "Female", "5208 222008" },
+                    { 109, new DateOnly(2001, 1, 7), "Виноградов Сергей Николаевич", "Male", "5209 222009" },
+                    { 110, new DateOnly(1994, 6, 12), "Полякова Марина Владимировна", "Female", "5210 222010" },
+                    { 111, new DateOnly(1975, 3, 4), "Тихонов Игорь Алексеевич", "Male", "5211 222011" },
+                    { 112, new DateOnly(1984, 10, 23), "Киселёва Ольга Андреевна", "Female", "5212 222012" }
                 });
 
             migrationBuilder.InsertData(
@@ -221,33 +223,45 @@ namespace FitnessGym.Infrastructure.EFCore.Data.Migrations
                 columns: new[] { "id", "client_id", "ends_training", "hall_name", "is_trial", "starts_training", "trainer_id" },
                 values: new object[,]
                 {
-                    { 1, 6, new DateTime(2026, 5, 6, 11, 0, 0, 0, DateTimeKind.Unspecified), 0, false, new DateTime(2026, 5, 6, 10, 0, 0, 0, DateTimeKind.Unspecified), 101 },
-                    { 2, 7, new DateTime(2026, 5, 13, 13, 0, 0, 0, DateTimeKind.Unspecified), 0, false, new DateTime(2026, 5, 13, 12, 0, 0, 0, DateTimeKind.Unspecified), 102 },
-                    { 3, 8, new DateTime(2026, 5, 21, 19, 0, 0, 0, DateTimeKind.Unspecified), 0, true, new DateTime(2026, 5, 21, 18, 0, 0, 0, DateTimeKind.Unspecified), 103 },
-                    { 4, 9, new DateTime(2026, 4, 7, 12, 0, 0, 0, DateTimeKind.Unspecified), 0, false, new DateTime(2026, 4, 7, 11, 0, 0, 0, DateTimeKind.Unspecified), 101 },
-                    { 5, 10, new DateTime(2026, 6, 8, 16, 0, 0, 0, DateTimeKind.Unspecified), 0, false, new DateTime(2026, 6, 8, 15, 0, 0, 0, DateTimeKind.Unspecified), 101 },
-                    { 6, 9, new DateTime(2026, 5, 15, 12, 20, 0, 0, DateTimeKind.Utc), 1, false, new DateTime(2026, 5, 15, 11, 20, 0, 0, DateTimeKind.Utc), 104 },
-                    { 7, 1, new DateTime(2026, 5, 15, 11, 45, 0, 0, DateTimeKind.Utc), 2, false, new DateTime(2026, 5, 15, 10, 30, 0, 0, DateTimeKind.Utc), 105 },
-                    { 8, 6, new DateTime(2026, 5, 4, 10, 0, 0, 0, DateTimeKind.Unspecified), 3, false, new DateTime(2026, 5, 4, 9, 0, 0, 0, DateTimeKind.Unspecified), 101 },
-                    { 9, 7, new DateTime(2026, 5, 9, 15, 0, 0, 0, DateTimeKind.Unspecified), 1, false, new DateTime(2026, 5, 9, 14, 0, 0, 0, DateTimeKind.Unspecified), 102 },
-                    { 10, 8, new DateTime(2026, 4, 12, 17, 0, 0, 0, DateTimeKind.Unspecified), 5, true, new DateTime(2026, 4, 12, 16, 0, 0, 0, DateTimeKind.Unspecified), 103 },
-                    { 11, 9, new DateTime(2026, 5, 18, 20, 0, 0, 0, DateTimeKind.Unspecified), 3, false, new DateTime(2026, 5, 18, 19, 0, 0, 0, DateTimeKind.Unspecified), 101 },
-                    { 12, 10, new DateTime(2026, 4, 23, 8, 0, 0, 0, DateTimeKind.Unspecified), 2, false, new DateTime(2026, 4, 23, 7, 0, 0, 0, DateTimeKind.Unspecified), 102 },
-                    { 13, 6, new DateTime(2026, 5, 25, 12, 0, 0, 0, DateTimeKind.Unspecified), 3, false, new DateTime(2026, 5, 25, 11, 0, 0, 0, DateTimeKind.Unspecified), 103 },
-                    { 14, 7, new DateTime(2026, 4, 15, 21, 0, 0, 0, DateTimeKind.Unspecified), 4, false, new DateTime(2026, 4, 15, 20, 0, 0, 0, DateTimeKind.Unspecified), 101 },
-                    { 15, 8, new DateTime(2026, 6, 5, 13, 0, 0, 0, DateTimeKind.Unspecified), 3, true, new DateTime(2026, 6, 5, 12, 0, 0, 0, DateTimeKind.Unspecified), 102 },
-                    { 16, 9, new DateTime(2026, 6, 11, 18, 0, 0, 0, DateTimeKind.Unspecified), 2, false, new DateTime(2026, 6, 11, 17, 0, 0, 0, DateTimeKind.Unspecified), 103 },
-                    { 17, 10, new DateTime(2026, 5, 20, 9, 0, 0, 0, DateTimeKind.Unspecified), 4, false, new DateTime(2026, 5, 20, 8, 0, 0, 0, DateTimeKind.Unspecified), 104 },
-                    { 18, 6, new DateTime(2026, 5, 27, 14, 0, 0, 0, DateTimeKind.Unspecified), 5, false, new DateTime(2026, 5, 27, 13, 0, 0, 0, DateTimeKind.Unspecified), 101 },
-                    { 19, 7, new DateTime(2026, 5, 3, 11, 0, 0, 0, DateTimeKind.Unspecified), 1, false, new DateTime(2026, 5, 3, 10, 0, 0, 0, DateTimeKind.Unspecified), 102 },
-                    { 20, 8, new DateTime(2026, 4, 19, 16, 0, 0, 0, DateTimeKind.Unspecified), 0, false, new DateTime(2026, 4, 19, 15, 0, 0, 0, DateTimeKind.Unspecified), 104 },
-                    { 21, 9, new DateTime(2026, 6, 14, 19, 0, 0, 0, DateTimeKind.Unspecified), 1, true, new DateTime(2026, 6, 14, 18, 0, 0, 0, DateTimeKind.Unspecified), 105 },
-                    { 22, 10, new DateTime(2026, 5, 22, 8, 0, 0, 0, DateTimeKind.Unspecified), 3, false, new DateTime(2026, 5, 22, 7, 0, 0, 0, DateTimeKind.Unspecified), 106 },
-                    { 23, 6, new DateTime(2026, 4, 9, 17, 0, 0, 0, DateTimeKind.Unspecified), 5, false, new DateTime(2026, 4, 9, 16, 0, 0, 0, DateTimeKind.Unspecified), 107 },
-                    { 24, 7, new DateTime(2026, 5, 15, 21, 0, 0, 0, DateTimeKind.Unspecified), 4, false, new DateTime(2026, 5, 15, 20, 0, 0, 0, DateTimeKind.Unspecified), 108 },
-                    { 25, 8, new DateTime(2026, 6, 25, 10, 0, 0, 0, DateTimeKind.Unspecified), 0, true, new DateTime(2026, 6, 25, 9, 0, 0, 0, DateTimeKind.Unspecified), 109 },
-                    { 26, 9, new DateTime(2026, 4, 28, 19, 0, 0, 0, DateTimeKind.Unspecified), 3, false, new DateTime(2026, 4, 28, 18, 0, 0, 0, DateTimeKind.Unspecified), 110 }
+                    { 1, 6, new DateTime(2026, 5, 6, 11, 0, 0, 0, DateTimeKind.Unspecified), "Gym", false, new DateTime(2026, 5, 6, 10, 0, 0, 0, DateTimeKind.Unspecified), 101 },
+                    { 2, 7, new DateTime(2026, 5, 13, 13, 0, 0, 0, DateTimeKind.Unspecified), "Gym", false, new DateTime(2026, 5, 13, 12, 0, 0, 0, DateTimeKind.Unspecified), 102 },
+                    { 3, 8, new DateTime(2026, 5, 21, 19, 0, 0, 0, DateTimeKind.Unspecified), "Gym", true, new DateTime(2026, 5, 21, 18, 0, 0, 0, DateTimeKind.Unspecified), 103 },
+                    { 4, 9, new DateTime(2026, 4, 7, 12, 0, 0, 0, DateTimeKind.Unspecified), "Gym", false, new DateTime(2026, 4, 7, 11, 0, 0, 0, DateTimeKind.Unspecified), 101 },
+                    { 5, 10, new DateTime(2026, 6, 8, 16, 0, 0, 0, DateTimeKind.Unspecified), "Gym", false, new DateTime(2026, 6, 8, 15, 0, 0, 0, DateTimeKind.Unspecified), 101 },
+                    { 6, 9, new DateTime(2026, 5, 15, 12, 20, 0, 0, DateTimeKind.Utc), "YogaRoom", false, new DateTime(2026, 5, 15, 11, 20, 0, 0, DateTimeKind.Utc), 104 },
+                    { 7, 1, new DateTime(2026, 5, 15, 11, 45, 0, 0, DateTimeKind.Utc), "Ring", false, new DateTime(2026, 5, 15, 10, 30, 0, 0, DateTimeKind.Utc), 105 },
+                    { 8, 6, new DateTime(2026, 5, 4, 10, 0, 0, 0, DateTimeKind.Unspecified), "Pool", false, new DateTime(2026, 5, 4, 9, 0, 0, 0, DateTimeKind.Unspecified), 101 },
+                    { 9, 7, new DateTime(2026, 5, 9, 15, 0, 0, 0, DateTimeKind.Unspecified), "YogaRoom", false, new DateTime(2026, 5, 9, 14, 0, 0, 0, DateTimeKind.Unspecified), 102 },
+                    { 10, 8, new DateTime(2026, 4, 12, 17, 0, 0, 0, DateTimeKind.Unspecified), "DanceHall", true, new DateTime(2026, 4, 12, 16, 0, 0, 0, DateTimeKind.Unspecified), 103 },
+                    { 11, 9, new DateTime(2026, 5, 18, 20, 0, 0, 0, DateTimeKind.Unspecified), "Pool", false, new DateTime(2026, 5, 18, 19, 0, 0, 0, DateTimeKind.Unspecified), 101 },
+                    { 12, 10, new DateTime(2026, 4, 23, 8, 0, 0, 0, DateTimeKind.Unspecified), "Ring", false, new DateTime(2026, 4, 23, 7, 0, 0, 0, DateTimeKind.Unspecified), 102 },
+                    { 13, 6, new DateTime(2026, 5, 25, 12, 0, 0, 0, DateTimeKind.Unspecified), "Pool", false, new DateTime(2026, 5, 25, 11, 0, 0, 0, DateTimeKind.Unspecified), 103 },
+                    { 14, 7, new DateTime(2026, 4, 15, 21, 0, 0, 0, DateTimeKind.Unspecified), "CardioZone", false, new DateTime(2026, 4, 15, 20, 0, 0, 0, DateTimeKind.Unspecified), 101 },
+                    { 15, 8, new DateTime(2026, 6, 5, 13, 0, 0, 0, DateTimeKind.Unspecified), "Pool", true, new DateTime(2026, 6, 5, 12, 0, 0, 0, DateTimeKind.Unspecified), 102 },
+                    { 16, 9, new DateTime(2026, 6, 11, 18, 0, 0, 0, DateTimeKind.Unspecified), "Ring", false, new DateTime(2026, 6, 11, 17, 0, 0, 0, DateTimeKind.Unspecified), 103 },
+                    { 17, 10, new DateTime(2026, 5, 20, 9, 0, 0, 0, DateTimeKind.Unspecified), "CardioZone", false, new DateTime(2026, 5, 20, 8, 0, 0, 0, DateTimeKind.Unspecified), 104 },
+                    { 18, 6, new DateTime(2026, 5, 27, 14, 0, 0, 0, DateTimeKind.Unspecified), "DanceHall", false, new DateTime(2026, 5, 27, 13, 0, 0, 0, DateTimeKind.Unspecified), 101 },
+                    { 19, 7, new DateTime(2026, 5, 3, 11, 0, 0, 0, DateTimeKind.Unspecified), "YogaRoom", false, new DateTime(2026, 5, 3, 10, 0, 0, 0, DateTimeKind.Unspecified), 102 },
+                    { 20, 8, new DateTime(2026, 4, 19, 16, 0, 0, 0, DateTimeKind.Unspecified), "Gym", false, new DateTime(2026, 4, 19, 15, 0, 0, 0, DateTimeKind.Unspecified), 104 },
+                    { 21, 9, new DateTime(2026, 6, 14, 19, 0, 0, 0, DateTimeKind.Unspecified), "YogaRoom", true, new DateTime(2026, 6, 14, 18, 0, 0, 0, DateTimeKind.Unspecified), 105 },
+                    { 22, 10, new DateTime(2026, 5, 22, 8, 0, 0, 0, DateTimeKind.Unspecified), "Pool", false, new DateTime(2026, 5, 22, 7, 0, 0, 0, DateTimeKind.Unspecified), 106 },
+                    { 23, 6, new DateTime(2026, 4, 9, 17, 0, 0, 0, DateTimeKind.Unspecified), "DanceHall", false, new DateTime(2026, 4, 9, 16, 0, 0, 0, DateTimeKind.Unspecified), 107 },
+                    { 24, 7, new DateTime(2026, 5, 15, 21, 0, 0, 0, DateTimeKind.Unspecified), "CardioZone", false, new DateTime(2026, 5, 15, 20, 0, 0, 0, DateTimeKind.Unspecified), 108 },
+                    { 25, 8, new DateTime(2026, 6, 25, 10, 0, 0, 0, DateTimeKind.Unspecified), "Gym", true, new DateTime(2026, 6, 25, 9, 0, 0, 0, DateTimeKind.Unspecified), 109 },
+                    { 26, 9, new DateTime(2026, 4, 28, 19, 0, 0, 0, DateTimeKind.Unspecified), "Pool", false, new DateTime(2026, 4, 28, 18, 0, 0, 0, DateTimeKind.Unspecified), 110 }
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_persons_passport_number",
+                table: "persons",
+                column: "passport_number",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_specializations_name",
+                table: "specializations",
+                column: "name",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ix_trainers_specialization_id",

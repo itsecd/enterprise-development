@@ -12,5 +12,9 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
     public void Configure(EntityTypeBuilder<Client> builder)
     {
         builder.ToTable("clients");
+
+        builder
+            .Property(c => c.Phone)
+            .HasMaxLength(20);
     }
 }
