@@ -4,6 +4,7 @@ using FitnessGym.Contracts.Interfaces;
 using FitnessGym.Domain.Interfaces;
 using FitnessGym.Infrastructure.EFCore.Data;
 using FitnessGym.Infrastructure.EFCore.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -39,19 +40,22 @@ builder.Services.AddOpenApi(options =>
             Description = "Введите JWT токен"
         });
 
-        foreach (var pathItem in document.Paths.Values)
-        {
-            if (pathItem.Operations == null) continue;
+        return Task.CompletedTask;
+    });
 
-            foreach (var operation in pathItem.Operations.Values)
-            {
-                operation.Security ??= new List<OpenApiSecurityRequirement>();
-                operation.Security.Add(new OpenApiSecurityRequirement
-                {
-                    [new OpenApiSecuritySchemeReference("Bearer")] = new List<string>()
-                });
-            }
-        }
+    options.AddOperationTransformer((operation, context, cancellationToken) =>
+    {
+        var allowsAnonymous = context.Description.ActionDescriptor.EndpointMetadata
+            .OfType<IAllowAnonymous>()
+            .Any();
+
+        if (allowsAnonymous) return Task.CompletedTask;
+
+        operation.Security ??= new List<OpenApiSecurityRequirement>();
+        operation.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer")] = new List<string>()
+        });
 
         return Task.CompletedTask;
     });

@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using System.Text;
 using FitnessGym.Contracts.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 
@@ -10,6 +11,7 @@ namespace FitnessGym.Api.Controllers;
 /// <summary>
 /// Аутентификация пользователей
 /// </summary>
+[AllowAnonymous]
 [ApiController]
 [Route("api/[controller]")]
 public class AuthController(IConfiguration configuration) : ControllerBase
