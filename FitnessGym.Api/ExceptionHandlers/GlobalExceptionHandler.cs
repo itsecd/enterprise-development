@@ -1,6 +1,7 @@
 ﻿using FitnessGym.Application.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FitnessGym.Api.ExceptionHandlers;
 
@@ -21,6 +22,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             NotFoundException => StatusCodes.Status404NotFound,
             BadRequestException => StatusCodes.Status400BadRequest,
             ValidationException => StatusCodes.Status400BadRequest,
+            DbUpdateException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 
@@ -35,9 +37,12 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
                 NotFoundException => "Ресурс не найден",
                 BadRequestException => "Некорректный запрос",
                 ValidationException => "Ошибка валидации",
+                DbUpdateException => "Конфликт данных",
                 _ => "Внутренняя ошибка сервера"
             },
-            Detail = exception.Message,
+            Detail = exception is DbUpdateException
+                ? "Нарушено ограничение целостности данных"
+                : exception.Message,
             Instance = httpContext.Request.Path
         };
 
