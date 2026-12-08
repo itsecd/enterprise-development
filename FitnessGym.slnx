@@ -19,4 +19,5 @@
   <Project Path="FitnessGym.Infrastructure.InMemory/FitnessGym.Infrastructure.InMemory.csproj" />
   <Project Path="FitnessGym.ServiceDefaults/FitnessGym.ServiceDefaults.csproj" />
   <Project Path="FitnessGym.Tests/FitnessGym.Tests.csproj" Id="e5b977fa-3e08-4e36-8b6b-44940c56e500" />
+  <Project Path="FitnessGym.Tests.Integration/FitnessGym.Tests.Integration.csproj" />
 </Solution>
