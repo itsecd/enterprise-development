@@ -1,4 +1,5 @@
 using FitnessGym.Api.ExceptionHandlers;
+using FitnessGym.Api.Grpc;
 using FitnessGym.Application.Authentication;
 using FitnessGym.Application.Services;
 using FitnessGym.Contracts.Interfaces;
@@ -28,6 +29,8 @@ builder.Services.AddControllers()
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddGrpc();
 
 builder.Services.AddOpenApi(options =>
 {
@@ -84,6 +87,7 @@ builder.Services.AddScoped<ISpecializationService, SpecializationService>();
 builder.Services.AddScoped<ITrainingSessionService, TrainingSessionService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ISessionImportService, SessionImportService>();
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
@@ -135,5 +139,6 @@ app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGrpcService<SessionImportGrpcService>();
 
 app.Run();
