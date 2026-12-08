@@ -1,5 +1,7 @@
 using FoodDelivery.Api;
 using FoodDelivery.Application;
+using FoodDelivery.Domain;
+using FoodDelivery.Domain.Entities;
 using FoodDelivery.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,7 +10,16 @@ builder.Logging.AddConsole();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<IFoodDeliveryRepository, FoodDeliveryRepository>();
+
+builder.Services.AddSingleton<DataSeeder>();
+builder.Services.AddSingleton<Lock>();
+builder.Services.AddSingleton<IRepository<Client>, ClientRepository>();
+builder.Services.AddSingleton<IRepository<Restaurant>, RestaurantRepository>();
+builder.Services.AddSingleton<IRepository<DishCategory>, CategoryRepository>();
+builder.Services.AddSingleton<IRepository<Dish>, DishRepository>();
+builder.Services.AddSingleton<IRepository<Order>, OrderRepository>();
+builder.Services.AddSingleton<IRepository<OrderItem>, OrderItemRepository>();
+
 builder.Services.AddScoped<ClientService>();
 builder.Services.AddScoped<RestaurantService>();
 builder.Services.AddScoped<CategoryService>();

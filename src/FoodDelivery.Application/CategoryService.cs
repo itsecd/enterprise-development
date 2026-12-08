@@ -1,67 +1,90 @@
-﻿using FoodDelivery.Contracts;
+using FoodDelivery.Contracts;
 using FoodDelivery.Domain.Entities;
 
 namespace FoodDelivery.Application;
 
-/// <summary>Работа с категориями.</summary>
-public class CategoryService(IFoodDeliveryRepository repository)
+/// <summary>
+/// Работа с категориями.
+/// </summary>
+/// <param name="categories">Репозиторий категорий блюд.</param>
+/// <param name="dishes">Репозиторий блюд.</param>
+/// <param name="dataLock">Общая блокировка для операций с данными.</param>
+public class CategoryService(
+    IRepository<DishCategory> categories,
+    IRepository<Dish> dishes,
+    Lock dataLock)
 {
-    /// <summary>Получает список.</summary>
+    /// <summary>
+    /// Возвращает список категорий блюд.
+    /// </summary>
     public IReadOnlyList<CategoryDto> GetAll()
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            return repository.Categories.GetAll().Select(ToDto).ToArray();
+            return categories.GetAll().Select(ToDto).ToArray();
         }
     }
 
-    /// <summary>Находит запись по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает категорию блюд по идентификатору <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор категории блюд.</param>
     public CategoryDto GetById(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            var entity = repository.Categories.GetById(id);
+            var entity = categories.GetById(id);
             if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
             return ToDto(entity);
         }
     }
 
-    /// <summary>Добавляет запись.</summary>
+    /// <summary>
+    /// Создаёт категорию блюд по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="dto">Данные для создания категории блюд.</param>
     public CategoryDto Create(CategoryDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
             Validate(dto);
             var entity = ToEntity(dto);
-            repository.Categories.Add(entity);
+            categories.Add(entity);
             return ToDto(entity);
         }
     }
 
-    /// <summary>Изменяет запись.</summary>
+    /// <summary>
+    /// Изменяет категорию блюд с идентификатором <paramref name="id"/> по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор категории блюд.</param>
+    /// <param name="dto">Новые данные категории блюд.</param>
     public void Update(int id, CategoryDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.Categories.GetById(id) is null)
+            if (categories.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
             Validate(dto);
-            repository.Categories.Update(id, ToEntity(dto));
+            categories.Update(id, ToEntity(dto));
         }
     }
 
-    /// <summary>Удаляет запись.</summary>
+    /// <summary>
+    /// Удаляет категорию блюд с идентификатором <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор категории блюд.</param>
     public void Delete(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.Categories.GetById(id) is null)
+            if (categories.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
 
-            if (repository.Dishes.GetAll().Any(dish => dish.CategoryId == id))
+            if (dishes.GetAll().Any(dish => dish.CategoryId == id))
                 throw new EntityConflictException("На сущность есть ссылки.");
 
-            repository.Categories.Delete(id);
+            categories.Delete(id);
         }
     }
 

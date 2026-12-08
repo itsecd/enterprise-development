@@ -1,67 +1,92 @@
-﻿using FoodDelivery.Contracts;
+using FoodDelivery.Contracts;
 using FoodDelivery.Domain.Entities;
 
 namespace FoodDelivery.Application;
 
-/// <summary>Работа с ресторанами.</summary>
-public class RestaurantService(IFoodDeliveryRepository repository)
+/// <summary>
+/// Работа с ресторанами.
+/// </summary>
+/// <param name="restaurants">Репозиторий ресторанов.</param>
+/// <param name="dishes">Репозиторий блюд.</param>
+/// <param name="orders">Репозиторий заказов.</param>
+/// <param name="dataLock">Общая блокировка для операций с данными.</param>
+public class RestaurantService(
+    IRepository<Restaurant> restaurants,
+    IRepository<Dish> dishes,
+    IRepository<Order> orders,
+    Lock dataLock)
 {
-    /// <summary>Получает список.</summary>
+    /// <summary>
+    /// Возвращает список ресторанов.
+    /// </summary>
     public IReadOnlyList<RestaurantDto> GetAll()
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            return repository.Restaurants.GetAll().Select(ToDto).ToArray();
+            return restaurants.GetAll().Select(ToDto).ToArray();
         }
     }
 
-    /// <summary>Находит запись по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает ресторан по идентификатору <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор ресторана.</param>
     public RestaurantDto GetById(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            var entity = repository.Restaurants.GetById(id);
+            var entity = restaurants.GetById(id);
             if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
             return ToDto(entity);
         }
     }
 
-    /// <summary>Добавляет запись.</summary>
+    /// <summary>
+    /// Создаёт ресторан по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="dto">Данные для создания ресторана.</param>
     public RestaurantDto Create(RestaurantDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
             Validate(dto);
             var entity = ToEntity(dto);
-            repository.Restaurants.Add(entity);
+            restaurants.Add(entity);
             return ToDto(entity);
         }
     }
 
-    /// <summary>Изменяет запись.</summary>
+    /// <summary>
+    /// Изменяет ресторан с идентификатором <paramref name="id"/> по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор ресторана.</param>
+    /// <param name="dto">Новые данные ресторана.</param>
     public void Update(int id, RestaurantDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.Restaurants.GetById(id) is null)
+            if (restaurants.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
             Validate(dto);
-            repository.Restaurants.Update(id, ToEntity(dto));
+            restaurants.Update(id, ToEntity(dto));
         }
     }
 
-    /// <summary>Удаляет запись.</summary>
+    /// <summary>
+    /// Удаляет ресторан с идентификатором <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор ресторана.</param>
     public void Delete(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.Restaurants.GetById(id) is null)
+            if (restaurants.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
 
-            if (repository.Orders.GetAll().Any(order => order.RestaurantId == id) || repository.Dishes.GetAll().Any(dish => dish.RestaurantId == id))
+            if (orders.GetAll().Any(order => order.RestaurantId == id) || dishes.GetAll().Any(dish => dish.RestaurantId == id))
                 throw new EntityConflictException("На сущность есть ссылки.");
 
-            repository.Restaurants.Delete(id);
+            restaurants.Delete(id);
         }
     }
 

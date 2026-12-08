@@ -1,70 +1,95 @@
-﻿using FoodDelivery.Contracts;
+using FoodDelivery.Contracts;
 using FoodDelivery.Domain.Entities;
 
 namespace FoodDelivery.Application;
 
-/// <summary>Работа с позициями заказов.</summary>
-public class OrderItemService(IFoodDeliveryRepository repository)
+/// <summary>
+/// Работа с позициями заказов.
+/// </summary>
+/// <param name="orderItems">Репозиторий позиций заказов.</param>
+/// <param name="dishes">Репозиторий блюд.</param>
+/// <param name="orders">Репозиторий заказов.</param>
+/// <param name="dataLock">Общая блокировка для операций с данными.</param>
+public class OrderItemService(
+    IRepository<OrderItem> orderItems,
+    IRepository<Dish> dishes,
+    IRepository<Order> orders,
+    Lock dataLock)
 {
-    /// <summary>Получает список.</summary>
+    /// <summary>
+    /// Возвращает список позиций заказов.
+    /// </summary>
     public IReadOnlyList<OrderItemDto> GetAll()
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            return repository.OrderItems.GetAll().Select(ToDto).ToArray();
+            return orderItems.GetAll().Select(ToDto).ToArray();
         }
     }
 
-    /// <summary>Находит запись по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает позицию заказа по идентификатору <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор позиции заказа.</param>
     public OrderItemDto GetById(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            var entity = repository.OrderItems.GetById(id);
+            var entity = orderItems.GetById(id);
             if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
             return ToDto(entity);
         }
     }
 
-    /// <summary>Добавляет запись.</summary>
+    /// <summary>
+    /// Создаёт позицию заказа по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="dto">Данные для создания позиции заказа.</param>
     public OrderItemDto Create(OrderItemDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
             Validate(dto);
             var entity = ToEntity(dto);
-            repository.OrderItems.Add(entity);
+            orderItems.Add(entity);
             return ToDto(entity);
         }
     }
 
-    /// <summary>Изменяет запись.</summary>
+    /// <summary>
+    /// Изменяет позицию заказа с идентификатором <paramref name="id"/> по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор позиции заказа.</param>
+    /// <param name="dto">Новые данные позиции заказа.</param>
     public void Update(int id, OrderItemDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.OrderItems.GetById(id) is null)
+            if (orderItems.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
             Validate(dto);
-            repository.OrderItems.Update(id, ToEntity(dto));
+            orderItems.Update(id, ToEntity(dto));
         }
     }
 
-    /// <summary>Удаляет запись.</summary>
+    /// <summary>
+    /// Удаляет позицию заказа с идентификатором <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор позиции заказа.</param>
     public void Delete(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.OrderItems.GetById(id) is null)
+            if (orderItems.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
 
-            repository.OrderItems.Delete(id);
+            orderItems.Delete(id);
         }
     }
 
     private void Validate(OrderItemDto dto)
     {
-        if (!(repository.Orders.GetById(dto.OrderId) != null && repository.Dishes.GetById(dto.DishId) != null))
+        if (!(orders.GetById(dto.OrderId) != null && dishes.GetById(dto.DishId) != null))
             throw new ArgumentException("Связанная сущность не найдена.");
 
     }

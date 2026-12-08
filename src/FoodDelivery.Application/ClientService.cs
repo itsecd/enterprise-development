@@ -1,67 +1,90 @@
-﻿using FoodDelivery.Contracts;
+using FoodDelivery.Contracts;
 using FoodDelivery.Domain.Entities;
 
 namespace FoodDelivery.Application;
 
-/// <summary>Работа с клиентами.</summary>
-public class ClientService(IFoodDeliveryRepository repository)
+/// <summary>
+/// Работа с клиентами.
+/// </summary>
+/// <param name="clients">Репозиторий клиентов.</param>
+/// <param name="orders">Репозиторий заказов.</param>
+/// <param name="dataLock">Общая блокировка для операций с данными.</param>
+public class ClientService(
+    IRepository<Client> clients,
+    IRepository<Order> orders,
+    Lock dataLock)
 {
-    /// <summary>Получает список.</summary>
+    /// <summary>
+    /// Возвращает список клиентов.
+    /// </summary>
     public IReadOnlyList<ClientDto> GetAll()
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            return repository.Clients.GetAll().Select(ToDto).ToArray();
+            return clients.GetAll().Select(ToDto).ToArray();
         }
     }
 
-    /// <summary>Находит запись по идентификатору.</summary>
+    /// <summary>
+    /// Возвращает клиента по идентификатору <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор клиента.</param>
     public ClientDto GetById(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            var entity = repository.Clients.GetById(id);
+            var entity = clients.GetById(id);
             if (entity is null) throw new EntityNotFoundException("Сущность не найдена.");
             return ToDto(entity);
         }
     }
 
-    /// <summary>Добавляет запись.</summary>
+    /// <summary>
+    /// Создаёт клиента по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="dto">Данные для создания клиента.</param>
     public ClientDto Create(ClientDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
             Validate(dto);
             var entity = ToEntity(dto);
-            repository.Clients.Add(entity);
+            clients.Add(entity);
             return ToDto(entity);
         }
     }
 
-    /// <summary>Изменяет запись.</summary>
+    /// <summary>
+    /// Изменяет клиента с идентификатором <paramref name="id"/> по данным <paramref name="dto"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор клиента.</param>
+    /// <param name="dto">Новые данные клиента.</param>
     public void Update(int id, ClientDto dto)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.Clients.GetById(id) is null)
+            if (clients.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
             Validate(dto);
-            repository.Clients.Update(id, ToEntity(dto));
+            clients.Update(id, ToEntity(dto));
         }
     }
 
-    /// <summary>Удаляет запись.</summary>
+    /// <summary>
+    /// Удаляет клиента с идентификатором <paramref name="id"/>.
+    /// </summary>
+    /// <param name="id">Идентификатор клиента.</param>
     public void Delete(int id)
     {
-        lock (repository.SyncRoot)
+        lock (dataLock)
         {
-            if (repository.Clients.GetById(id) is null)
+            if (clients.GetById(id) is null)
                 throw new EntityNotFoundException("Сущность не найдена.");
 
-            if (repository.Orders.GetAll().Any(order => order.ClientId == id))
+            if (orders.GetAll().Any(order => order.ClientId == id))
                 throw new EntityConflictException("На сущность есть ссылки.");
 
-            repository.Clients.Delete(id);
+            clients.Delete(id);
         }
     }
 
