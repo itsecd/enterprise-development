@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/FoodDelivery.Api/FoodDelivery.Api.csproj" />
+    <Project Path="src/FoodDelivery.AppHost/FoodDelivery.AppHost.csproj" />
     <Project Path="src/FoodDelivery.Application/FoodDelivery.Application.csproj" />
     <Project Path="src/FoodDelivery.Contracts/FoodDelivery.Contracts.csproj" />
     <Project Path="src/FoodDelivery.Domain/FoodDelivery.Domain.csproj" />
