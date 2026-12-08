@@ -9,6 +9,9 @@ using EnterpriseDevelopment.Application.Interfaces;
 using EnterpriseDevelopment.Application.Repositories;
 using EnterpriseDevelopment.Application.Services;
 using Microsoft.Extensions.Options;
+using System.Text;
+
+Console.OutputEncoding = Encoding.UTF8;
 
 var builder = WebApplication.CreateBuilder(args);
 

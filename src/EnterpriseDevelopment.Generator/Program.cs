@@ -1,6 +1,9 @@
 using Confluent.Kafka;
 using EnterpriseDevelopment.Generator.Options;
 using EnterpriseDevelopment.Generator.Services;
+using System.Text;
+
+Console.OutputEncoding = Encoding.UTF8;
 
 var builder = Host.CreateApplicationBuilder(args);
 
