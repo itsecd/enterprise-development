@@ -1,29 +1,46 @@
-# Лабораторная работа №2
+# Лабораторная работа №3
 
 ## Вариант 25 — служба доставки еды
 
-Серверное приложение на .NET 10 предоставляет REST API для работы с сущностями из первой лабораторной работы и аналитическими запросами. Данные хранятся в памяти и при перезапуске восстанавливаются из `DataSeeder`.
+REST API на .NET 10 хранит данные в PostgreSQL через EF Core и Npgsql. Репозитории выполняют запросы, а сервисы и контроллеры передают токен отмены HTTP-запроса по всей цепочке.
 
-## Запуск
+## Запуск через Aspire
 
-Необходим .NET SDK 10.
+Нужны .NET SDK 10 и запущенный Docker или Podman. Для Podman задайте переменную окружения `ASPIRE_CONTAINER_RUNTIME=podman`. Для HTTPS-панели Aspire на локальной машине можно добавить доверие к сертификату командой `dotnet dev-certs https --trust`.
 
 ```bash
-dotnet restore
-dotnet build
-dotnet test
-dotnet run --project src/FoodDelivery.Api --urls http://localhost:5000
+dotnet run --project src/FoodDelivery.AppHost
 ```
 
-После запуска [Swagger UI](http://localhost:5000/swagger) позволяет просмотреть описание и выполнить запросы к API. Документ [OpenAPI](http://localhost:5000/openapi/v1.json) генерирует `Microsoft.AspNetCore.OpenApi`.
+В панели Aspire откройте ресурс `food-delivery-api`. По адресу ресурса доступны `/swagger` и документ `/openapi/v1.json`. AppHost запускает PostgreSQL с постоянным томом, передаёт API строку подключения и ждёт готовности базы.
+
+## Миграции и отдельный запуск API
+
+Миграция `InitialCreate` создаёт таблицы, внешние ключи и индексы. `SeedInitialData` заполняет таблицы данными из второй лабораторной. При запуске API применяет обе миграции к пустой базе и затем применяет только новые миграции.
+
+Для запуска API с уже запущенным PostgreSQL задайте `ConnectionStrings__FoodDelivery` со строкой подключения Npgsql. Если строка отсутствует или пуста, API завершится с ошибкой. Команда запуска:
+
+```bash
+dotnet run --project src/FoodDelivery.Api
+```
+
+Для просмотра миграций и генерации SQL без подключения к БД:
+
+```bash
+dotnet tool restore
+dotnet ef migrations script --idempotent --project src/FoodDelivery.Infrastructure --startup-project src/FoodDelivery.Infrastructure
+```
+
+`dotnet test` запускает тесты. Тесты сервисов используют отдельную временную БД SQLite для каждого теста.
 
 ## Структура проекта
 
-- `FoodDelivery.Domain` — сущности и начальные данные;
-- `FoodDelivery.Contracts` — DTO для запросов и ответов API;
-- `FoodDelivery.Application` — сервисы, аналитика и интерфейсы репозиториев;
-- `FoodDelivery.Infrastructure` — репозитории с хранением данных в памяти;
+- `FoodDelivery.Domain` — сущности и начальные данные.
+- `FoodDelivery.Contracts` — DTO для запросов и ответов API.
+- `FoodDelivery.Application` — сервисы, аналитика и интерфейсы репозиториев.
+- `FoodDelivery.Infrastructure` — репозитории PostgreSQL, контекст EF Core и миграции.
 - `FoodDelivery.Api` — контроллеры, обработка ошибок и логирование запросов.
+- `FoodDelivery.AppHost` — запуск PostgreSQL и API через Aspire.
 
 ## CRUD
 
