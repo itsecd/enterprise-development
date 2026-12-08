@@ -14,6 +14,8 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -105,6 +107,8 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+app.MapDefaultEndpoints();
 
 app.UseExceptionHandler();
 
