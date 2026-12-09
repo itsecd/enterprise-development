@@ -1,0 +1,17 @@
+@page "/breeds"
+
+<EntityPage TItem="BreedDto" TForm="BreedForm" TRequest="BreedCreateUpdateDto"
+            Title="Породы" Description="Породы по видам животных"
+            Path="api/breeds" Columns="VetTables.Breeds" GetId="item => item.Id"
+            ToForm="FromDto" ToRequest="ToDto">
+    <Editor Context="form">
+        <label>Название <InputText @bind-Value="form.Name" /></label>
+        <label>Вид <InputSelect @bind-Value="form.Species"><SpeciesOptions /></InputSelect></label>
+    </Editor>
+</EntityPage>
+
+@code {
+    private static BreedForm FromDto(BreedDto breed) => new() { Name = breed.Name, Species = breed.Species };
+
+    private static BreedCreateUpdateDto ToDto(BreedForm form) => new(form.Species, form.Name);
+}

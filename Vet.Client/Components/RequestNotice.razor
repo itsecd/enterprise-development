@@ -1,0 +1,18 @@
+@if (IsBusy)
+{
+    <p class="notice" role="status">Загрузка…</p>
+}
+@if (Error is not null)
+{
+    <p class="notice error" role="alert">@Error</p>
+}
+
+@code {
+    /// <summary>Признак выполнения запроса</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Текст ошибки запроса</summary>
+    [Parameter]
+    public string? Error { get; set; }
+}

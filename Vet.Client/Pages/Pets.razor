@@ -1,0 +1,69 @@
+@page "/pets"
+@inject VetApiClient Api
+
+<EntityPage TItem="PetDto" TForm="PetForm" TRequest="PetCreateUpdateDto"
+            Title="Питомцы" Description="Карточки питомцев и история приёмов"
+            Path="api/pets" Columns="VetTables.Pets" GetId="item => item.Id"
+            ToForm="FromDto" ToRequest="ToDto" LoadOptions="LoadOptionsAsync">
+    <Editor Context="form">
+        <label>Кличка <InputText @bind-Value="form.Name" /></label>
+        <label>
+            Вид
+            <InputSelect @bind-Value="form.Species" @bind-Value:after="() => form.BreedId = 0">
+                <SpeciesOptions />
+            </InputSelect>
+        </label>
+        <label>
+            Порода
+            <InputSelect @bind-Value="form.BreedId">
+                <option value="0">Выберите породу</option>
+                @foreach (var breed in _breeds.Where(item => item.Species == form.Species))
+                {
+                    <option value="@breed.Id">@breed.Name</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            Владелец
+            <InputSelect @bind-Value="form.OwnerId">
+                <option value="0">Выберите владельца</option>
+                @foreach (var owner in _owners)
+                {
+                    <option value="@owner.Id">@owner.FullName · №@owner.Id</option>
+                }
+            </InputSelect>
+        </label>
+        <label>Дата рождения <InputDate @bind-Value="form.BirthDate" /></label>
+        <label>Вес, кг <InputNumber @bind-Value="form.BodyWeight" step="any" /></label>
+    </Editor>
+    <RelatedLinks Context="pet">
+        <a class="button" href="@($"/pets/{pet.Id}/appointments")">Приёмы питомца</a>
+    </RelatedLinks>
+</EntityPage>
+
+@code {
+    private BreedDto[] _breeds = [];
+    private OwnerDto[] _owners = [];
+
+    private async Task LoadOptionsAsync()
+    {
+        var breeds = Api.GetAsync<BreedDto[]>("api/breeds");
+        var owners = Api.GetAsync<OwnerDto[]>("api/owners");
+        await Task.WhenAll(breeds, owners);
+        _breeds = (await breeds).OrderBy(item => item.Name).ToArray();
+        _owners = (await owners).OrderBy(item => item.FullName).ToArray();
+    }
+
+    private static PetForm FromDto(PetDto pet) => new()
+    {
+        Name = pet.Name,
+        Species = pet.Species,
+        BreedId = pet.Breed.Id,
+        BirthDate = pet.BirthDate,
+        BodyWeight = pet.BodyWeight,
+        OwnerId = pet.Owner.Id
+    };
+
+    private static PetCreateUpdateDto ToDto(PetForm form) =>
+        new(form.Name, form.Species, form.BreedId, form.BirthDate, form.BodyWeight, form.OwnerId);
+}

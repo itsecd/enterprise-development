@@ -1,0 +1,47 @@
+@page "/veterinarians"
+@inject VetApiClient Api
+
+<EntityPage TItem="VeterinarianDto" TForm="VeterinarianForm" TRequest="VeterinarianCreateUpdateDto"
+            Title="Ветеринары" Description="Карточки врачей и их приёмы"
+            Path="api/veterinarians" Columns="VetTables.Veterinarians" GetId="item => item.Id"
+            ToForm="FromDto" ToRequest="ToDto" LoadOptions="LoadOptionsAsync">
+    <Editor Context="form">
+        <label>ФИО <InputText @bind-Value="form.FullName" /></label>
+        <label>Номер паспорта <InputText @bind-Value="form.PassportNumber" /></label>
+        <label>
+            Специализация
+            <InputSelect @bind-Value="form.SpecializationId">
+                <option value="0">Выберите специализацию</option>
+                @foreach (var item in _specializations)
+                {
+                    <option value="@item.Id">@item.Name</option>
+                }
+            </InputSelect>
+        </label>
+        <label>Год рождения <InputNumber @bind-Value="form.BirthYear" /></label>
+        <label>Стаж, лет <InputNumber @bind-Value="form.WorkExperience" /></label>
+    </Editor>
+    <RelatedLinks Context="vet">
+        <a class="button" href="@($"/veterinarians/{vet.Id}/appointments")">Приёмы ветеринара</a>
+    </RelatedLinks>
+</EntityPage>
+
+@code {
+    private SpecializationDto[] _specializations = [];
+
+    private async Task LoadOptionsAsync() =>
+        _specializations = (await Api.GetAsync<SpecializationDto[]>("api/specializations"))
+            .OrderBy(item => item.Name).ToArray();
+
+    private static VeterinarianForm FromDto(VeterinarianDto vet) => new()
+    {
+        FullName = vet.FullName,
+        PassportNumber = vet.PassportNumber,
+        SpecializationId = vet.Specialization.Id,
+        BirthYear = vet.BirthYear,
+        WorkExperience = vet.WorkExperience
+    };
+
+    private static VeterinarianCreateUpdateDto ToDto(VeterinarianForm form) =>
+        new(form.PassportNumber, form.FullName, form.SpecializationId, form.BirthYear, form.WorkExperience);
+}

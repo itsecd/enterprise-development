@@ -1,0 +1,151 @@
+@page "/analytics"
+@inject VetApiClient Api
+@inject ILogger<Analytics> Logger
+
+<PageTitle>Аналитика · Vet</PageTitle>
+<header class="page-header">
+    <div>
+        <h1>Аналитика</h1>
+        <p>Выберите отчёт и укажите параметры запроса</p>
+    </div>
+</header>
+
+<form class="panel editor" @onsubmit="RunReportAsync" @onsubmit:preventDefault>
+    <fieldset class="form-grid" disabled="@_request.IsBusy">
+        <label class="wide-field">
+            Отчёт
+            <select @bind="_report" @bind:after="SelectReportAsync">
+                <option value="@Report.VeterinariansBySpecies">Ветеринары по виду животного</option>
+                <option value="@Report.PetsByVeterinarian">Питомцы ветеринара</option>
+                <option value="@Report.RepeatsByBreed">Повторные приёмы по породе</option>
+                <option value="@Report.OwnersWithMultiplePets">Владельцы с несколькими питомцами</option>
+                <option value="@Report.AppointmentsByRoom">Приёмы в кабинете за месяц</option>
+            </select>
+        </label>
+        @switch (_report)
+        {
+            case Report.VeterinariansBySpecies:
+                <label>Вид <select @bind="_species"><SpeciesOptions /></select></label>
+                break;
+            case Report.PetsByVeterinarian:
+                <label>
+                    Ветеринар
+                    <select @bind="_veterinarianId" required>
+                        <option value="">Выберите ветеринара</option>
+                        @foreach (var vet in _veterinarians)
+                        {
+                            <option value="@vet.Id">@vet.FullName</option>
+                        }
+                    </select>
+                </label>
+                break;
+            case Report.RepeatsByBreed:
+                <label>
+                    Порода
+                    <select @bind="_breedId" required>
+                        <option value="">Выберите породу</option>
+                        @foreach (var breed in _breeds)
+                        {
+                            <option value="@breed.Id">@breed.Name · @VetTables.SpeciesName(breed.Species)</option>
+                        }
+                    </select>
+                </label>
+                break;
+            case Report.AppointmentsByRoom:
+                <label>Кабинет <input type="number" min="1" required @bind="_room" /></label>
+                <label>Год <input type="number" min="2000" max="2100" required @bind="_year" /></label>
+                <label>Месяц <input type="number" min="1" max="12" required @bind="_month" /></label>
+                break;
+        }
+        <div class="actions">
+            <button type="submit" class="primary">Показать результат</button>
+            @if (_optionsFailed)
+            {
+                <button type="button" @onclick="SelectReportAsync">Загрузить варианты снова</button>
+            }
+        </div>
+    </fieldset>
+</form>
+
+<RequestNotice IsBusy="_request.IsBusy" Error="@_request.Error" />
+
+@if (_result is not null)
+{
+    <h2 class="section-title">Результат</h2>
+    @switch (_result)
+    {
+        case VeterinarianDto[] veterinarians:
+            <ResultTable Items="veterinarians" Columns="VetTables.Veterinarians" Title="Подходящие ветеринары" />
+            break;
+        case PetDto[] pets:
+            <ResultTable Items="pets" Columns="VetTables.Pets" Title="Питомцы ветеринара" />
+            break;
+        case RepeatAppointmentsCountDto count:
+            <p class="notice">Повторных приёмов: <strong>@count.RepeatAppointmentsCount</strong></p>
+            break;
+        case OwnerDto[] owners:
+            <ResultTable Items="owners" Columns="VetTables.Owners" Title="Владельцы с несколькими питомцами" />
+            break;
+        case AppointmentDto[] appointments:
+            <ResultTable Items="appointments" Columns="VetTables.Appointments" Title="Приёмы в кабинете" />
+            break;
+    }
+}
+
+@code {
+    private const string AnalyticsPath = "api/analytics";
+    private readonly RequestState _request = new();
+    private Report _report;
+    private Species _species = Species.Cat;
+    private int? _veterinarianId;
+    private int? _breedId;
+    private int _room = 1;
+    private int _year = DateTime.Today.Year;
+    private int _month = DateTime.Today.Month;
+    private VeterinarianDto[] _veterinarians = [];
+    private BreedDto[] _breeds = [];
+    private object? _result;
+    private bool _optionsFailed;
+
+    private async Task SelectReportAsync()
+    {
+        _result = null;
+        _optionsFailed = !await _request.RunAsync(async () =>
+        {
+            switch (_report)
+            {
+                case Report.PetsByVeterinarian:
+                    _veterinarians = (await Api.GetAsync<VeterinarianDto[]>("api/veterinarians"))
+                        .OrderBy(item => item.FullName).ToArray();
+                    break;
+                case Report.RepeatsByBreed:
+                    _breeds = (await Api.GetAsync<BreedDto[]>("api/breeds"))
+                        .OrderBy(item => item.Name).ToArray();
+                    break;
+            }
+        }, Logger);
+    }
+
+    private Task RunReportAsync() => _request.RunAsync(async () =>
+    {
+        _result = null;
+        _result = _report switch
+        {
+            Report.VeterinariansBySpecies => await Api.GetAsync<VeterinarianDto[]>($"{AnalyticsPath}/veterinarians-by-species?species={(int)_species}"),
+            Report.PetsByVeterinarian when _veterinarianId is int id => await Api.GetAsync<PetDto[]>($"{AnalyticsPath}/pets-by-veterinarian/{id}"),
+            Report.RepeatsByBreed when _breedId is int id => await Api.GetAsync<RepeatAppointmentsCountDto>($"{AnalyticsPath}/repeat-appointments-count/by-breed/{id}"),
+            Report.OwnersWithMultiplePets => await Api.GetAsync<OwnerDto[]>($"{AnalyticsPath}/owners-with-multiple-pets"),
+            Report.AppointmentsByRoom => await Api.GetAsync<AppointmentDto[]>($"{AnalyticsPath}/appointments-by-room?roomNumber={_room}&year={_year}&month={_month}"),
+            _ => null
+        };
+    }, Logger);
+
+    private enum Report
+    {
+        VeterinariansBySpecies,
+        PetsByVeterinarian,
+        RepeatsByBreed,
+        OwnersWithMultiplePets,
+        AppointmentsByRoom
+    }
+}

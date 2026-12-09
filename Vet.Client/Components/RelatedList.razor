@@ -1,0 +1,32 @@
+@typeparam TItem
+@inject VetApiClient Api
+@inject ILogger<RelatedList<TItem>> Logger
+
+<PageTitle>@Title · Vet</PageTitle>
+<header class="page-header">
+    <div>
+        <a href="@BackLink">← @BackTitle</a>
+        <h1>@Title</h1>
+    </div>
+    <button type="button" @onclick="LoadAsync" disabled="@_request.IsBusy">Обновить</button>
+</header>
+<RequestNotice IsBusy="_request.IsBusy" Error="@_request.Error" />
+@if (_items is not null)
+{
+    <ResultTable Items="_items" Columns="Columns" Title="@Title" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string BackLink { get; set; } = "";
+    [Parameter, EditorRequired] public string BackTitle { get; set; } = "";
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<TableColumn<TItem>> Columns { get; set; } = [];
+
+    private readonly RequestState _request = new();
+    private TItem[]? _items;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => _request.RunAsync(async () => _items = await Api.GetAsync<TItem[]>(Path), Logger);
+}
