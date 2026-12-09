@@ -6,11 +6,13 @@ on:
       - main
       - lab1
       - lab2
+      - lab3
   pull_request:
     branches:
       - main
       - lab1
       - lab2
+      - lab3
 
 jobs:
   test:
