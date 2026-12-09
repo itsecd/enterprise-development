@@ -7,9 +7,16 @@ using Vet.Infrastructure.Kafka;
 using Vet.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
+var clientOrigin = builder.Configuration["Client:Origin"];
 
 builder.AddServiceDefaults();
 builder.Services.AddControllers();
+if (!string.IsNullOrWhiteSpace(clientOrigin))
+{
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(clientOrigin).AllowAnyHeader().AllowAnyMethod()));
+}
+
 builder.Services.AddSwaggerGen(options =>
 {
     var apiXmlFilename = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
@@ -68,6 +75,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+if (!string.IsNullOrWhiteSpace(clientOrigin))
+{
+    app.UseCors();
+}
+
 app.MapControllers();
 app.MapDefaultEndpoints();
 

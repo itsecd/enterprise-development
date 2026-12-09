@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Vet.Api\Vet.Api.csproj" />
+    <ProjectReference Include="..\Vet.Client\Vet.Client.csproj" />
     <ProjectReference Include="..\Vet.Generator.Kafka\Vet.Generator.Kafka.csproj" />
   </ItemGroup>
 
