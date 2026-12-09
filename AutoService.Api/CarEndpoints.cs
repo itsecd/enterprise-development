@@ -15,9 +15,9 @@ internal static class CarEndpoints
         var routes = api.MapGroup("/cars").WithTags("Cars");
         routes.MapGet("", ListAsync);
         routes.MapGet("/{id:int}", GetAsync).Produces<CarResponse>().Produces(StatusCodes.Status404NotFound);
-        routes.MapPost("", CreateAsync).Produces<CarResponse>(StatusCodes.Status201Created)
+        routes.MapPost("", CreateAsync).ValidateBody<CreateCarInput>().Produces<CarResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem().Produces(StatusCodes.Status409Conflict);
-        routes.MapPut("/{id:int}", UpdateAsync).Produces(StatusCodes.Status204NoContent)
+        routes.MapPut("/{id:int}", UpdateAsync).ValidateBody<UpdateCarInput>().Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem().Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);
         routes.MapDelete("/{id:int}", DeleteAsync).Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);

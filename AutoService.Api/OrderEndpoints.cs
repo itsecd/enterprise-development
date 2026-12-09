@@ -20,10 +20,10 @@ internal static class OrderEndpoints
             await db.Orders.AsNoTracking().OrderBy(order => order.Id).Select(_projection).ToListAsync(ct));
         routes.MapGet("/{id:int}", GetAsync).Produces<OrderResponse>().Produces(StatusCodes.Status404NotFound);
         routes.MapPost("", (OrderInput input, AutoServiceDbContext db, CancellationToken ct) =>
-            SaveAsync(null, input, db, ct)).Produces<OrderResponse>(StatusCodes.Status201Created)
+            SaveAsync(null, input, db, ct)).ValidateBody<OrderInput>().Produces<OrderResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem().Produces(StatusCodes.Status409Conflict);
         routes.MapPut("/{id:int}", (int id, OrderInput input, AutoServiceDbContext db, CancellationToken ct) =>
-            SaveAsync(id, input, db, ct)).Produces(StatusCodes.Status204NoContent)
+            SaveAsync(id, input, db, ct)).ValidateBody<OrderInput>().Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem().Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);
         routes.MapDelete("/{id:int}", DeleteAsync).Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);

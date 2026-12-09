@@ -23,6 +23,7 @@ internal static class CatalogEndpoints
         clients.MapPost("", (ClientInput input, AutoServiceDbContext db, CancellationToken ct) =>
             CreateAsync(db, new Client { Id = 0, FullName = input.FullName.Trim(), Phone = input.Phone?.Trim() },
                 clientResponse, "/api/clients", ct))
+            .ValidateBody<ClientInput>()
             .Produces<ClientResponse>(StatusCodes.Status201Created).ProducesValidationProblem()
             .Produces(StatusCodes.Status409Conflict);
         clients.MapPut("/{id:int}", (int id, ClientInput input, AutoServiceDbContext db, CancellationToken ct) =>
@@ -30,7 +31,7 @@ internal static class CatalogEndpoints
             {
                 client.FullName = input.FullName.Trim();
                 client.Phone = input.Phone?.Trim();
-            }, ct)).Produces(StatusCodes.Status204NoContent).ProducesValidationProblem()
+            }, ct)).ValidateBody<ClientInput>().Produces(StatusCodes.Status204NoContent).ProducesValidationProblem()
             .Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);
 
         var mechanicResponse = _mechanicProjection.Compile();
@@ -44,6 +45,7 @@ internal static class CatalogEndpoints
                 Specialization = input.Specialization,
                 Experience = input.Experience
             }, mechanicResponse, "/api/mechanics", ct))
+            .ValidateBody<MechanicInput>()
             .Produces<MechanicResponse>(StatusCodes.Status201Created).ProducesValidationProblem()
             .Produces(StatusCodes.Status409Conflict);
         mechanics.MapPut("/{id:int}", (int id, MechanicInput input, AutoServiceDbContext db, CancellationToken ct) =>
@@ -53,7 +55,7 @@ internal static class CatalogEndpoints
                 mechanic.FullName = input.FullName.Trim();
                 mechanic.Specialization = input.Specialization;
                 mechanic.Experience = input.Experience;
-            }, ct)).Produces(StatusCodes.Status204NoContent).ProducesValidationProblem()
+            }, ct)).ValidateBody<MechanicInput>().Produces(StatusCodes.Status204NoContent).ProducesValidationProblem()
             .Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);
 
         var workTypeResponse = _workTypeProjection.Compile();
@@ -67,6 +69,7 @@ internal static class CatalogEndpoints
                 Cost = input.Cost,
                 Duration = TimeSpan.FromMinutes(input.DurationMinutes)
             }, workTypeResponse, "/api/work-types", ct))
+            .ValidateBody<WorkTypeInput>()
             .Produces<WorkTypeResponse>(StatusCodes.Status201Created).ProducesValidationProblem()
             .Produces(StatusCodes.Status409Conflict);
         workTypes.MapPut("/{id:int}", (int id, WorkTypeInput input, AutoServiceDbContext db, CancellationToken ct) =>
@@ -76,7 +79,7 @@ internal static class CatalogEndpoints
                 workType.Category = input.Category;
                 workType.Cost = input.Cost;
                 workType.Duration = TimeSpan.FromMinutes(input.DurationMinutes);
-            }, ct)).Produces(StatusCodes.Status204NoContent).ProducesValidationProblem()
+            }, ct)).ValidateBody<WorkTypeInput>().Produces(StatusCodes.Status204NoContent).ProducesValidationProblem()
             .Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status409Conflict);
     }
 

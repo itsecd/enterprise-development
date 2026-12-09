@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
-builder.Services.AddValidation();
 builder.AddSqlServerDbContext<AutoServiceDbContext>("autoservice");
 
 var app = builder.Build();
