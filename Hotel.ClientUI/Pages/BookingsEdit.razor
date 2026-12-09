@@ -1,0 +1,177 @@
+﻿@page "/bookings/edit"
+@page "/bookings/edit/{Id:int}"
+@using Hotel.Application.Contracts.Booking
+@using Hotel.Application.Contracts.Client
+@using Hotel.Application.Contracts.Room
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>@(Id == 0 ? "Оформление брони" : "Редактирование брони")</h3>
+
+@if (model == null)
+{
+    <p><em>Загрузка...</em></p>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="@Save">
+        <DataAnnotationsValidator />
+        
+        @if (!string.IsNullOrEmpty(serverError))
+        {
+            <div class="alert alert-danger">@serverError</div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label">Клиент</label>
+            <InputSelect @bind-Value="model.ClientId" class="form-select">
+                <option value="" disabled selected></option>
+                @if (clients != null)
+                {
+                    @foreach (var c in clients)
+                    {
+                        <option value="@c.Id">@c.Surname @c.Name (@c.PassportNumber)</option>
+                    }
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => model.ClientId)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Номер</label>
+            <InputSelect @bind-Value="model.RoomId" class="form-select">
+                <option value="" disabled selected></option>
+                @if (rooms != null)
+                {
+                    @foreach (var r in rooms)
+                    {
+                        <option value="@r.Id">Номер @r.Number (Этаж @r.Floor, Катоегория @r.RoomType.Category)</option>
+                    }
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => model.RoomId)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Дата заезда</label>
+            <InputDate @bind-Value="model.CheckInDate" class="form-control" />
+            <ValidationMessage For="@(() => model.CheckInDate)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Длительность заезда (дней)</label>
+            <InputNumber @bind-Value="model.DaysOfStay" class="form-control" />
+            <ValidationMessage For="@(() => model.DaysOfStay)" />
+        </div>
+
+        <button type="submit" class="btn btn-success">Сохранить</button>
+        <button type="button" class="btn btn-secondary ms-2" @onclick="Back">Отмена</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private class BookingFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Выберите клиента")]
+        public int? ClientId { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Выберите номер")]
+        public int? RoomId { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите дату")]
+        public DateOnly? CheckInDate { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите дни")]
+        [System.ComponentModel.DataAnnotations.Range(1, 365, ErrorMessage = "От 1 до 365 дней")]
+        public int? DaysOfStay { get; set; }
+    }
+
+    private BookingFormModel? model;
+    private List<ClientResponseDto>? clients;
+    private List<RoomResponseDto>? rooms;
+    private string? serverError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        model = new BookingFormModel();
+
+        var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+        {
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+        };
+
+        clients = await Http.GetFromJsonAsync<List<ClientResponseDto>>("api/clients", options);
+        rooms = await Http.GetFromJsonAsync<List<RoomResponseDto>>("api/rooms", options);
+
+        if (Id != 0)
+        {
+            try
+            {
+                var response = await Http.GetFromJsonAsync<BookingResponseDto>($"api/bookings/{Id}", options);
+                if (response != null)
+                {
+                    model.ClientId = response.Client.Id;
+                    model.RoomId = response.Room.Id;
+                    model.CheckInDate = response.CheckInDate;
+                    model.DaysOfStay = (int?)response.DaysOfStay;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ошибка загрузки: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task Save()
+    {
+        serverError = null;
+        
+        var dto = new BookingCreateUpdateDto(
+            model!.ClientId,
+            model.RoomId,
+            model.CheckInDate,
+            (uint?)model.DaysOfStay
+        );
+
+        try
+        {
+            HttpResponseMessage response;
+            if (Id == 0) response = await Http.PostAsJsonAsync("api/bookings", dto);
+            else response = await Http.PutAsJsonAsync($"api/bookings/{Id}", dto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Back();
+            }
+            else
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+            
+                try 
+                {
+                    var problem = System.Text.Json.JsonDocument.Parse(errorText);
+                    if (problem.RootElement.TryGetProperty("detail", out var detail))
+                        serverError = detail.GetString();
+                    else if (problem.RootElement.TryGetProperty("message", out var msg))
+                        serverError = msg.GetString();
+                }
+                catch
+                {
+                    serverError = errorText;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            serverError = $"Сетевая ошибка: {ex.Message}";
+        }
+    }
+
+    private void Back()
+    {
+        Navigation.NavigateTo("/bookings");
+    }
+}

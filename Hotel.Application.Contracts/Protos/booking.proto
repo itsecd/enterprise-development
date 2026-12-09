@@ -1,0 +1,24 @@
+﻿syntax = "proto3";
+
+option csharp_namespace = "Hotel.Application.Contracts.Protos";
+
+package booking;
+
+service BookingGeneratorService
+{
+    rpc GenerateBookings (stream CreateBookingGrpcRequest) returns (BookingGenerationSummary);
+}
+
+message CreateBookingGrpcRequest
+{
+    int32 client_id = 1;
+    int32 room_id = 2;
+    string check_in_date = 3;
+    uint32 days_of_stay = 4;
+}
+
+message BookingGenerationSummary
+{
+  int32 created_count = 1;
+  string message = 2;
+}

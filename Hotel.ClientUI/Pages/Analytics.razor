@@ -1,0 +1,239 @@
+﻿@page "/analytics"
+@using Hotel.Application.Contracts.Analytic
+@using Hotel.Application.Contracts.Booking
+@using Hotel.Application.Contracts.Client
+@using Hotel.Domain.Shared.Enums
+@inject HttpClient Http
+
+<h3>Аналитика</h3>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <button class="nav-link @(activeTab == "top5rooms" ? "active" : "")" @onclick='() => SetTab("top5rooms")'>Топ-5 номеров</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(activeTab == "current" ? "active" : "")" @onclick='() => SetTab("current")'>Текущие брони</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(activeTab == "top5clients" ? "active" : "")" @onclick='() => SetTab("top5clients")'>Топ-5 клиентов</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(activeTab == "allrooms" ? "active" : "")" @onclick='() => SetTab("allrooms")'>Все номера</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(activeTab == "bycategory" ? "active" : "")" @onclick='() => SetTab("bycategory")'>Клиенты по категории</button>
+    </li>
+</ul>
+
+<div>
+    @if (isLoading)
+    {
+        <p><em>Загрузка данных...</em></p>
+    }
+    else
+    {
+        @switch (activeTab)
+        {
+            case "top5rooms":
+                <h4>5 самых популярных номеров</h4>
+                <table class="table table-striped">
+                    <thead>
+                        <tr><th>Номер комнаты</th><th>Количество бронирований</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (top5Rooms != null)
+                        {
+                            @foreach (var item in top5Rooms)
+                            {
+                                <tr><td>@item.RoomNumber</td><td>@item.BookingCount</td></tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "current":
+                <h4>Активные бронирования на сегодня</h4>
+                <table class="table table-striped">
+                    <thead>
+                        <tr><th>Номер</th><th>Клиент</th><th>Дата заезда</th><th>Стоимость</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (currentBookings != null)
+                        {
+                            @foreach (var item in currentBookings)
+                            {
+                                <tr>
+                                    <td>@item.Room.Number</td>
+                                    <td>@item.Client.Surname @item.Client.Name</td>
+                                    <td>@item.CheckInDate</td>
+                                    <td>@item.TotalPrice ₽</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "top5clients":
+                <h4>Топ-5 клиентов по тратам</h4>
+                <table class="table table-striped">
+                    <thead>
+                        <tr><th>Клиент</th><th>Сумма</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (top5Clients != null)
+                        {
+                            @foreach (var item in top5Clients)
+                            {
+                                <tr>
+                                    <td>@item.Client.Surname @item.Client.Name (@item.Client.PassportNumber)</td>
+                                    <td>@item.TotalSpent ₽</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "allrooms":
+                <h4>Количество бронирований по всем номерам</h4>
+                <table class="table table-striped">
+                    <thead>
+                        <tr><th>Номер комнаты</th><th>Количество броней</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (allRooms != null)
+                        {
+                            @foreach (var item in allRooms)
+                            {
+                                <tr><td>@item.RoomNumber</td><td>@item.BookingCount</td></tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "bycategory":
+                <h4>Клиенты, проживавшие в номерах выбранной категории</h4>
+                
+                <div class="mb-3 d-flex align-items-center">
+                    <label class="me-2">Категория:</label>
+                    <select @bind="selectedCategory" class="form-select w-auto me-2">
+                        @foreach (var category in Enum.GetValues<RoomCategory>())
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                    <button class="btn btn-primary" @onclick="LoadClientsByCategory">Найти</button>
+                </div>
+
+                @if (clientsByCategory != null)
+                {
+                    <table class="table table-striped">
+                        <thead>
+                            <tr><th>ФИО</th><th>Паспорт</th><th>Гражданство</th></tr>
+                        </thead>
+                        <tbody>
+                            @if (!clientsByCategory.Clients.Any())
+                            {
+                                <tr><td colspan="3">Нет клиентов для этой категории.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var client in clientsByCategory.Clients)
+                                {
+                                    <tr>
+                                        <td>@client.Surname @client.Name @client.Patronymic</td>
+                                        <td>@client.PassportNumber</td>
+                                        <td>@client.Citizenship</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                }
+                break;
+        }
+    }
+</div>
+
+@code {
+    private string activeTab = "top5rooms";
+    private bool isLoading = false;
+
+    private List<RoomBookingCountDto>? top5Rooms;
+    private List<BookingResponseDto>? currentBookings;
+    private List<ClientTotalSpentDto>? top5Clients;
+    private List<RoomBookingCountDto>? allRooms;
+    
+    private RoomCategory selectedCategory = RoomCategory.Economy;
+    private ClientsByRoomTypeDto? clientsByCategory;
+
+    private readonly System.Text.Json.JsonSerializerOptions _options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData("top5rooms");
+    }
+
+    private async Task SetTab(string tabName)
+    {
+        activeTab = tabName;
+        await LoadData(tabName);
+    }
+
+    private async Task LoadData(string tabName)
+    {
+        isLoading = true;
+        try
+        {
+            switch (tabName)
+            {
+                case "top5rooms" when top5Rooms == null:
+                    top5Rooms = await Http.GetFromJsonAsync<List<RoomBookingCountDto>>("api/analytics/top5-rooms", _options);
+                    break;
+                case "current" when currentBookings == null:
+                    currentBookings = await Http.GetFromJsonAsync<List<BookingResponseDto>>("api/analytics/current-bookings", _options);
+                    break;
+                case "top5clients" when top5Clients == null:
+                    top5Clients = await Http.GetFromJsonAsync<List<ClientTotalSpentDto>>("api/analytics/top5-clients", _options);
+                    break;
+                case "allrooms" when allRooms == null:
+                    allRooms = await Http.GetFromJsonAsync<List<RoomBookingCountDto>>("api/analytics/rooms-booking-count", _options);
+                    break;
+                case "bycategory": break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка загрузки аналитики: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadClientsByCategory()
+    {
+        isLoading = true;
+        clientsByCategory = null;
+        try
+        {
+            var url = $"api/analytics/clients-by-room-type/{selectedCategory}";
+            clientsByCategory = await Http.GetFromJsonAsync<ClientsByRoomTypeDto>(url, _options);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка загрузки клиентов: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

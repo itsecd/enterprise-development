@@ -1,0 +1,162 @@
+﻿@page "/clients/edit"
+@page "/clients/edit/{Id:int}"
+@using Hotel.Application.Contracts.Client
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>@(Id == 0 ? "Добавление клиента" : "Редактирование клиента")</h3>
+
+@if (model == null)
+{
+    <p><em>Загрузка...</em></p>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="@Save">
+        <DataAnnotationsValidator />
+        @if (!string.IsNullOrEmpty(serverError))
+        {
+            <div class="alert alert-danger">@serverError</div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label">Имя</label>
+            <InputText @bind-Value="model.Name" class="form-control" />
+            <ValidationMessage For="@(() => model.Name)" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Фамилия</label>
+            <InputText @bind-Value="model.Surname" class="form-control" />
+            <ValidationMessage For="@(() => model.Surname)" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Отчество (при наличии)</label>
+            <InputText @bind-Value="model.Patronymic" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Паспорт</label>
+            <InputText @bind-Value="model.PassportNumber" class="form-control" />
+            <ValidationMessage For="@(() => model.PassportNumber)" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Дата рождения</label>
+            <InputDate @bind-Value="model.BirthDate" class="form-control" />
+            <ValidationMessage For="@(() => model.BirthDate)" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Гражданство</label>
+            <InputText @bind-Value="model.Citizenship" class="form-control" />
+            <ValidationMessage For="@(() => model.Citizenship)" />
+        </div>
+
+        <button type="submit" class="btn btn-success">Сохранить</button>
+        <button type="button" class="btn btn-secondary ms-2" @onclick="Back">Отмена</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private class ClientFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите имя")]
+        public string? Name { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите фамилию")]
+        public string? Surname { get; set; }
+
+        public string? Patronymic { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите номер паспорта")]
+        public string? PassportNumber { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите дату рождения")]
+        public DateOnly? BirthDate { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите гражданство")]
+        public string? Citizenship { get; set; }
+    }
+
+    private ClientFormModel? model;
+    private string? serverError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        model = new ClientFormModel();
+
+        if (Id != 0)
+        {
+            try
+            {
+                var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+                var response = await Http.GetFromJsonAsync<ClientResponseDto>($"api/clients/{Id}", options);
+
+                if (response != null)
+                {
+                    model.Name = response.Name;
+                    model.Surname = response.Surname;
+                    model.Patronymic = response.Patronymic;
+                    model.PassportNumber = response.PassportNumber;
+                    model.BirthDate = response.BirthDate;
+                    model.Citizenship = response.Citizenship;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ошибка загрузки: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task Save()
+    {
+        serverError = null;
+
+        var dto = new ClientCreateUpdateDto(
+            model!.Name,
+            model.Surname,
+            model.Patronymic,
+            model.PassportNumber,
+            model.BirthDate,
+            model.Citizenship
+        );
+
+        try
+        {
+            HttpResponseMessage response;
+            if (Id == 0) response = await Http.PostAsJsonAsync("api/clients", dto);
+            else response = await Http.PutAsJsonAsync($"api/clients/{Id}", dto);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Back();
+            }
+            else
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+            
+                try 
+                {
+                    var problem = System.Text.Json.JsonDocument.Parse(errorText);
+                    if (problem.RootElement.TryGetProperty("detail", out var detail))
+                        serverError = detail.GetString();
+                    else if (problem.RootElement.TryGetProperty("message", out var msg))
+                        serverError = msg.GetString();
+                }
+                catch
+                {
+                    serverError = errorText;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка отправки: {ex.Message}");
+        }
+    }
+
+    private void Back()
+    {
+        Navigation.NavigateTo("/clients");
+    }
+}

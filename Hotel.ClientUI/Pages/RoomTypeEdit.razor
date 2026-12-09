@@ -1,0 +1,190 @@
+﻿@page "/roomtypes/edit"
+@page "/roomtypes/edit/{Id:int}"
+@using Hotel.Application.Contracts.RoomType
+@using Hotel.Domain.Shared.Enums
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>@(Id == 0 ? "Добавление клиента" : "Редактирование клиента")</h3>
+
+@if (model == null)
+{
+    <p><em>Загрузка...</em></p>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="@Save">
+        <DataAnnotationsValidator />
+        @if (!string.IsNullOrEmpty(serverError))
+        {
+            <div class="alert alert-danger">@serverError</div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label">Площадь</label>
+            <InputNumber @bind-Value="model.Area" class="form-control" />
+            <ValidationMessage For="@(() => model.Area)" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Колличество кроватей</label>
+            <InputNumber @bind-Value="model.Beds" class="form-control" />
+            <ValidationMessage For="@(() => model.Beds)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Наличие ванной</label>
+            <InputSelect @bind-Value="model.HasBath" class="form-select">
+                <option value=true>Есть</option>
+                <option value=false>Нету</option>
+            </InputSelect>
+            <ValidationMessage For="@(() => model.HasBath)" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Наличие душа</label>
+            <InputSelect @bind-Value="model.HasShower" class="form-select">
+                <option value=true>Есть</option>
+                <option value=false>Нету</option>
+            </InputSelect>
+            <ValidationMessage For="@(() => model.HasShower)" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">Стоимость за сутки</label>
+            <InputNumber @bind-Value="model.DayPrice" class="form-control" />
+            <ValidationMessage For="@(() => model.DayPrice)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Категория</label>
+            <InputSelect @bind-Value="model.Category" class="form-select">
+                <option value="" disabled selected></option>
+                @foreach (var category in Enum.GetValues<RoomCategory>())
+                {
+                    <option value="@category">@category</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => model.Category)" />
+        </div>
+
+        <button type="submit" class="btn btn-success">Сохранить</button>
+        <button type="button" class="btn btn-secondary ms-2" @onclick="Back">Отмена</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private class RoomTypeFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите площадь")]
+        [System.ComponentModel.DataAnnotations.Range(15, 100, ErrorMessage = "От 15 до 100 квадратов")]
+        public double? Area { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите кол-во кроватей")]
+        [System.ComponentModel.DataAnnotations.Range(1, 5, ErrorMessage = "От 1 до 5 кроватей")]
+        public int? Beds { get; set; }
+
+        public bool? HasBath { get; set; } = false;
+        public bool? HasShower{ get; set; } = false;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите стоимость")]
+        [System.ComponentModel.DataAnnotations.Range(1200, double.MaxValue, ErrorMessage = "Не менее 1200")]
+        public double? DayPrice{ get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Укажите категорию")]
+        public RoomCategory? Category{ get; set; }
+    }
+
+    private RoomTypeFormModel? model;
+    private string? serverError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        model = new RoomTypeFormModel();
+        
+        var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+        {
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+        };
+
+        if (Id != 0)
+        {
+            try
+            {
+                var response = await Http.GetFromJsonAsync<RoomTypeResponseDto>($"api/roomtypes/{Id}", options);
+
+                if (response != null)
+                {
+                    model.Area = response.Area;
+                    model.Beds = (int?)response.Beds;
+                    model.HasBath = response.HasBath;
+                    model.HasShower = response.HasShower;
+                    model.DayPrice = response.DayPrice;
+                    model.Category = response.Category;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ошибка загрузки: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task Save()
+    {
+        serverError = null;
+
+        var dto = new RoomTypeCreateUpdateDto(
+            model!.Area,
+            (uint?)model.Beds,
+            model.HasBath,
+            model.HasShower,
+            model.DayPrice,
+            model.Category
+        );
+
+        try
+        {
+            HttpResponseMessage response;
+            if (Id == 0)
+            {
+                response = await Http.PostAsJsonAsync("api/roomtypes", dto);
+            }
+            else
+            {
+                response = await Http.PutAsJsonAsync($"api/roomtypes/{Id}", dto);
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                Back();
+            }
+            else
+            {
+                var errorText = await response.Content.ReadAsStringAsync();
+            
+                try 
+                {
+                    var problem = System.Text.Json.JsonDocument.Parse(errorText);
+                    if (problem.RootElement.TryGetProperty("detail", out var detail))
+                        serverError = detail.GetString();
+                    else if (problem.RootElement.TryGetProperty("message", out var msg))
+                        serverError = msg.GetString();
+                }
+                catch
+                {
+                    serverError = errorText;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка отправки: {ex.Message}");
+        }
+    }
+
+    private void Back()
+    {
+        Navigation.NavigateTo("/roomtypes");
+    }
+}

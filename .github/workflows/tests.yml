@@ -1,0 +1,39 @@
+name: UnitTests
+
+on:
+  push:
+    branches: [main, "lab*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  Test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v7
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Trust HTTPS development certificate
+        run: |
+          export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs"
+          echo "SSL_CERT_DIR=$SSL_CERT_DIR" >> "$GITHUB_ENV"
+          dotnet dev-certs https --trust
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Run unit tests
+        run: dotnet test --project Tests/Hotel.Tests/Hotel.Tests.csproj --no-build --verbosity normal
+
+      - name: Run integration tests
+        run: dotnet test --project Tests/Hotel.IntegrationTests/Hotel.IntegrationTests.csproj --no-build --verbosity normal

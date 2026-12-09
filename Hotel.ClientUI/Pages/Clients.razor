@@ -1,0 +1,98 @@
+﻿@page "/clients"
+@page "/clients/{HighlightId:int}"
+@using Hotel.Application.Contracts.Client
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>Клиенты</h3>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="CreateNew">Добавить клиента</button>
+</div>
+
+@if (clients == null)
+{
+    <p><em>Загрузка данных...</em></p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Дата рождения</th>
+                <th>Гражданство</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var client in clients)
+            {
+                <tr class="@(client.Id == HighlightId ? "table-warning" : "")">
+                    <td>@client.Id</td>
+                    <td>@client.Surname @client.Name @client.Patronymic</td>
+                    <td>@client.BirthDate</td>
+                    <td>@client.Citizenship</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-2" @onclick="() => Edit(client.Id)">Изменить</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => Delete(client.Id)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter] public int? HighlightId { get; set; }
+
+    private List<ClientResponseDto>? clients;
+
+    private readonly System.Text.Json.JsonSerializerOptions _options = new(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadClients();
+    }
+
+    private async Task LoadClients()
+    {
+        try
+        {
+            clients = await Http.GetFromJsonAsync<List<ClientResponseDto>>("api/clients", _options);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Loading error: {ex.Message}");
+        }
+    }
+
+    private void CreateNew()
+    {
+        Navigation.NavigateTo("/clients/edit");
+    }
+
+    private void Edit(int id)
+    {
+        Navigation.NavigateTo($"/clients/edit/{id}");
+    }
+
+    private async Task Delete(int id)
+    {
+        var confirm = await JSRuntime.InvokeAsync<bool>("confirm", "Вы уверены, что хотите удалить клиента?");
+        if (confirm)
+        {
+            var response = await Http.DeleteAsync($"api/clients/{id}");
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadClients();
+            }
+        }
+    }
+
+    [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
+}
