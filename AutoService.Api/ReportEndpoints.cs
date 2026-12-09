@@ -68,8 +68,9 @@ internal static class ReportEndpoints
             .Where(orders => orders.Count > 1);
 
         var repeats = await counts.Join(db.Clients, count => count.ClientId, client => client.Id,
-                (count, client) => new RepeatClientResponse(client.Id, client.FullName, count.Count))
-            .OrderBy(client => client.ClientId)
+                (count, client) => new { client.Id, client.FullName, count.Count })
+            .OrderBy(client => client.Id)
+            .Select(client => new RepeatClientResponse(client.Id, client.FullName, client.Count))
             .ToListAsync(ct);
 
         return Results.Ok(repeats);
