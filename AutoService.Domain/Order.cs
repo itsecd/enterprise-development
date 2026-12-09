@@ -3,6 +3,8 @@ namespace AutoService.Domain;
 /// <summary>Заказ на обслуживание автомобиля клиента.</summary>
 public class Order
 {
+    private List<WorkType> _workTypes = [];
+
     /// <summary>Уникальный идентификатор заказа.</summary>
     public required int Id { get; init; }
 
@@ -16,7 +18,11 @@ public class Order
     public required Mechanic Mechanic { get; set; }
 
     /// <summary>Виды работ, включённые в заказ.</summary>
-    public IReadOnlyList<WorkType> WorkTypes { get; set; } = [];
+    public IReadOnlyList<WorkType> WorkTypes
+    {
+        get => _workTypes;
+        set => _workTypes = [.. value];
+    }
 
     /// <summary>Дата и время приёма автомобиля.</summary>
     public required DateTime ReceiptDate { get; set; }

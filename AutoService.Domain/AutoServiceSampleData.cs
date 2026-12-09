@@ -7,17 +7,17 @@ public static class AutoServiceSampleData
     /// <returns>Хранилище с согласованными связями между сущностями.</returns>
     public static AutoServiceDataContext Create()
     {
-        var vesta = CreateCar(1, "А101АА163", "Lada", "Vesta", 2021);
-        var rapid = CreateCar(2, "В202ВВ163", "Škoda", "Rapid", 2019);
-        var rio = CreateCar(3, "Е303ЕЕ163", "Kia", "Rio", 2018);
-        var solaris = CreateCar(4, "К404КК163", "Hyundai", "Solaris", 2020);
-        var polo = CreateCar(5, "М505ММ163", "Volkswagen", "Polo", 2017);
-        var logan = CreateCar(6, "Н606НН163", "Renault", "Logan", 2016);
-        var focus = CreateCar(7, "О707ОО163", "Ford", "Focus", 2015);
-        var corolla = CreateCar(8, "Р808РР163", "Toyota", "Corolla", 2022);
-        var granta = CreateCar(9, "С909СС163", "Lada", "Granta", 2023);
-        var octavia = CreateCar(10, "Т110ТТ163", "Škoda", "Octavia", 2020);
-        var creta = CreateCar(11, "У211УУ163", "Hyundai", "Creta", 2021);
+        var vesta = CreateCar(1, 1, "А101АА163", "Lada", "Vesta", 2021);
+        var rapid = CreateCar(2, 1, "В202ВВ163", "Škoda", "Rapid", 2019);
+        var rio = CreateCar(3, 2, "Е303ЕЕ163", "Kia", "Rio", 2018);
+        var solaris = CreateCar(4, 3, "К404КК163", "Hyundai", "Solaris", 2020);
+        var polo = CreateCar(5, 4, "М505ММ163", "Volkswagen", "Polo", 2017);
+        var logan = CreateCar(6, 5, "Н606НН163", "Renault", "Logan", 2016);
+        var focus = CreateCar(7, 6, "О707ОО163", "Ford", "Focus", 2015);
+        var corolla = CreateCar(8, 7, "Р808РР163", "Toyota", "Corolla", 2022);
+        var granta = CreateCar(9, 8, "С909СС163", "Lada", "Granta", 2023);
+        var octavia = CreateCar(10, 9, "Т110ТТ163", "Škoda", "Octavia", 2020);
+        var creta = CreateCar(11, 10, "У211УУ163", "Hyundai", "Creta", 2021);
 
         var ivanov = CreateClient(1, "Иванов Алексей Сергеевич", "+7 000 000-00-01", [vesta, rapid]);
         var alekseeva = CreateClient(2, "Алексеева Мария Игоревна", "+7 000 000-00-02", [rio]);
@@ -82,9 +82,9 @@ public static class AutoServiceSampleData
         };
     }
 
-    private static Car CreateCar(int id, string govNumber, string brand, string model, int year)
+    private static Car CreateCar(int id, int clientId, string govNumber, string brand, string model, int year)
     {
-        return new() { Id = id, GovNumber = govNumber, Brand = brand, Model = model, Year = year };
+        return new() { Id = id, ClientId = clientId, GovNumber = govNumber, Brand = brand, Model = model, Year = year };
     }
 
     private static Client CreateClient(int id, string fullName, string? phone, IReadOnlyList<Car> cars)

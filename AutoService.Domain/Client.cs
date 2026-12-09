@@ -3,6 +3,8 @@ namespace AutoService.Domain;
 /// <summary>Клиент автосервиса и принадлежащие ему автомобили.</summary>
 public class Client
 {
+    private List<Car> _cars = [];
+
     /// <summary>Уникальный идентификатор клиента.</summary>
     public required int Id { get; init; }
 
@@ -13,5 +15,9 @@ public class Client
     public string? Phone { get; set; }
 
     /// <summary>Автомобили клиента.</summary>
-    public IReadOnlyList<Car> Cars { get; set; } = [];
+    public IReadOnlyList<Car> Cars
+    {
+        get => _cars;
+        set => _cars = [.. value];
+    }
 }

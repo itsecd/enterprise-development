@@ -6,6 +6,9 @@ public class Car
     /// <summary>Уникальный идентификатор автомобиля.</summary>
     public required int Id { get; init; }
 
+    /// <summary>Идентификатор клиента, которому принадлежит автомобиль.</summary>
+    public required int ClientId { get; init; }
+
     /// <summary>Государственный регистрационный номер.</summary>
     public required string GovNumber { get; set; }
 
