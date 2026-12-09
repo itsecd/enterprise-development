@@ -22,7 +22,15 @@ else if (VeterinarianId is int vet)
 }
 
 @code {
-    [Parameter] public int? OwnerId { get; set; }
-    [Parameter] public int? PetId { get; set; }
-    [Parameter] public int? VeterinarianId { get; set; }
+    /// <summary>Идентификатор владельца</summary>
+    [Parameter]
+    public int? OwnerId { get; set; }
+
+    /// <summary>Идентификатор питомца</summary>
+    [Parameter]
+    public int? PetId { get; set; }
+
+    /// <summary>Идентификатор ветеринара</summary>
+    [Parameter]
+    public int? VeterinarianId { get; set; }
 }

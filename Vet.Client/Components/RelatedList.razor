@@ -17,15 +17,31 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public string Title { get; set; } = "";
-    [Parameter, EditorRequired] public string BackLink { get; set; } = "";
-    [Parameter, EditorRequired] public string BackTitle { get; set; } = "";
-    [Parameter, EditorRequired] public string Path { get; set; } = "";
-    [Parameter, EditorRequired] public IReadOnlyList<TableColumn<TItem>> Columns { get; set; } = [];
+    /// <summary>Заголовок списка</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>Адрес исходного справочника</summary>
+    [Parameter, EditorRequired]
+    public string BackLink { get; set; } = "";
+
+    /// <summary>Текст ссылки на исходный справочник</summary>
+    [Parameter, EditorRequired]
+    public string BackTitle { get; set; } = "";
+
+    /// <summary>Маршрут связанных записей в API</summary>
+    [Parameter, EditorRequired]
+    public string Path { get; set; } = "";
+
+    /// <summary>Столбцы таблицы</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TableColumn<TItem>> Columns { get; set; } = [];
 
     private readonly RequestState _request = new();
     private TItem[]? _items;
 
+    /// <summary>Запрашивает связанные записи при открытии страницы</summary>
+    /// <returns>Задача загрузки списка</returns>
     protected override Task OnInitializedAsync() => LoadAsync();
 
     private Task LoadAsync() => _request.RunAsync(async () => _items = await Api.GetAsync<TItem[]>(Path), Logger);
