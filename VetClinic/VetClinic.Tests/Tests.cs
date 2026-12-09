@@ -32,7 +32,7 @@ public class Tests(DataSid data) : IClassFixture<DataSid>
     /// </summary>
     [Theory]
     [InlineData(1, new[] { "Гиена", "Рокки", "Цыган", "Шквал" })]
-    [InlineData(6, new[] { "Кузя", "Шквал" })]
+    [InlineData(6, new[] { "Цезарь", "Шквал" })]
     public void GetPetsByVetOrderedByPetName(int vetId, string[] expectedPetNames)
     {
         var result = data.Appointments
@@ -83,11 +83,11 @@ public class Tests(DataSid data) : IClassFixture<DataSid>
     /// </summary>
     [Theory]
     // 2026
-    [InlineData("12", 2026, 6, new[] { 1, 2, 3})]
-    [InlineData("7",  2026, 6, new[] { 4, 5 })]
-    [InlineData("3",  2026, 6, new[] { 6, 7 })]
+    [InlineData("12", 2026, 6, new[] { 1, 2, 3 })]
+    [InlineData("7", 2026, 6, new[] { 4, 5 })]
+    [InlineData("3", 2026, 6, new[] { 6, 7 })]
     [InlineData("12", 2025, 5, new[] { 8, 9 })]
-    [InlineData("7",  2024, 4, new[] { 10, 11 })]
+    [InlineData("7", 2024, 4, new[] { 10, 11 })]
     public void GetAppointmentsByRoomAndMonth(string room, int year, int month, int[] expectedIds)
     {
         var result = data.Appointments

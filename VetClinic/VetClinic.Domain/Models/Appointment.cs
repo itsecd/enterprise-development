@@ -8,30 +8,30 @@ public class Appointment
     /// <summary>
     /// Идентификатор записи
     /// </summary>
-    public int AppointmentId {get;set;}
+    public int AppointmentId { get; set; }
 
     /// <summary>
     /// Дата и время приема
     /// </summary>
-    public DateTime AppointmentDateTime {get;set;}
+    public DateTime AppointmentDateTime { get; set; }
 
     /// <summary>
     /// Номер кабинета
     /// </summary>
-    public required string OfficeNumber {get;set;}
+    public required string OfficeNumber { get; set; }
 
     /// <summary>
     /// Повторный (true) или первичный (false) приём
     /// </summary>
-    public bool IsRepeat {get;set;}
+    public bool IsRepeat { get; set; }
 
     /// <summary>
     /// Питомец, записанный на прием
     /// </summary>
-    public Pet? Pet {get;set;}
+    public Pet? Pet { get; set; }
 
     /// <summary>
     /// Врач, который ведет прием
     /// </summary>
-    public Veterinarian? Veterinarian {get;set;}
+    public Veterinarian? Veterinarian { get; set; }
 }

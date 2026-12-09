@@ -1,15 +1,37 @@
 namespace VetClinic.Domain.Models;
 
 /// <summary>
-/// Биологический вид животного
+/// Вид животного
 /// </summary>
-
-public enum AnimalSpecies 
+public enum AnimalSpecies
 {
-    Dog,
-    Cat,
-    Hamster,
-    Bird,
-    Reptile,
-    Rabbit
+    /// <summary>
+    /// Собака
+    /// </summary>
+    Dog = 1,
+
+    /// <summary>
+    /// Кошка
+    /// </summary>
+    Cat = 2,
+
+    /// <summary>
+    /// Хомяк
+    /// </summary>
+    Hamster = 3,
+
+    /// <summary>
+    /// Птица
+    /// </summary>
+    Bird = 4,
+
+    /// <summary>
+    /// Рептилия
+    /// </summary>
+    Reptile = 5,
+
+    /// <summary>
+    /// Кролик
+    /// </summary>
+    Rabbit = 6
 }

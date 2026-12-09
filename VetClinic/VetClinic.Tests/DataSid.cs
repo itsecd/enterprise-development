@@ -29,18 +29,19 @@ public class DataSid
     /// </summary>
     public List<Breed> Breeds { get; } =
     [
-        new() { BreedId = 1,  BreedName = "Такса", Spices = AnimalSpecies.Dog },
-        new() { BreedId = 2,  BreedName = "Хаски", Spices = AnimalSpecies.Dog },
-        new() { BreedId = 3,  BreedName = "Мопс", Spices = AnimalSpecies.Dog },
-        new() { BreedId = 4,  BreedName = "Сфинкс", Spices = AnimalSpecies.Cat },
-        new() { BreedId = 5,  BreedName = "Сиамская", Spices = AnimalSpecies.Cat },
-        new() { BreedId = 6,  BreedName = "Попугай-неразлучник", Spices = AnimalSpecies.Bird },
-        new() { BreedId = 7,  BreedName = "Ворон", Spices = AnimalSpecies.Bird },
-        new() { BreedId = 8,  BreedName = "Карликовый", Spices = AnimalSpecies.Rabbit },
-        new() { BreedId = 9,  BreedName = "Игуана", Spices = AnimalSpecies.Reptile },
-        new() { BreedId = 10, BreedName = "Красноухая черепаха", Spices = AnimalSpecies.Reptile },
-        new() { BreedId = 11, BreedName = "Ара", Spices = AnimalSpecies.Bird },
-        new() { BreedId = 12, BreedName = "Какапо", Spices = AnimalSpecies.Bird },
+        new() { BreedId = 1,  BreedName = "Такса", Species = AnimalSpecies.Dog },
+        new() { BreedId = 2,  BreedName = "Хаски", Species = AnimalSpecies.Dog },
+        new() { BreedId = 3,  BreedName = "Мопс", Species = AnimalSpecies.Dog },
+        new() { BreedId = 4,  BreedName = "Сфинкс", Species = AnimalSpecies.Cat },
+        new() { BreedId = 5,  BreedName = "Сиамская", Species = AnimalSpecies.Cat },
+        new() { BreedId = 6,  BreedName = "Попугай-неразлучник", Species = AnimalSpecies.Bird },
+        new() { BreedId = 7,  BreedName = "Ворон", Species = AnimalSpecies.Bird },
+        new() { BreedId = 8,  BreedName = "Карликовый", Species = AnimalSpecies.Rabbit },
+        new() { BreedId = 9,  BreedName = "Игуана", Species = AnimalSpecies.Reptile },
+        new() { BreedId = 10, BreedName = "Красноухая черепаха", Species = AnimalSpecies.Reptile },
+        new() { BreedId = 11, BreedName = "Ара", Species = AnimalSpecies.Bird },
+        new() { BreedId = 12, BreedName = "Какапо", Species = AnimalSpecies.Bird },
+        new() { BreedId = 13, BreedName = "Сирийский", Species = AnimalSpecies.Hamster },
     ];
 
     public List<Owner> Owners { get; }
@@ -179,7 +180,7 @@ public class DataSid
             new Pet
             {
                 PetId = 6,
-                PetName = "Фунтик",
+                PetName = "Семён",
                 Species = AnimalSpecies.Bird,
                 Breed = Breeds[5],
                 PetBirthDate = new DateTime(2020, 12, 1),
@@ -191,7 +192,7 @@ public class DataSid
                 PetId = 7,
                 PetName = "Шустрик",
                 Species = AnimalSpecies.Hamster,
-                Breed = Breeds[9],
+                Breed = Breeds[12],
                 PetBirthDate = new DateTime(2023, 2, 19),
                 Weight = 0.16,
                 Owner = Owners[6]
@@ -201,7 +202,7 @@ public class DataSid
                 PetId = 8,
                 PetName = "Лапка",
                 Species = AnimalSpecies.Rabbit,
-                Breed = Breeds[8],
+                Breed = Breeds[7],
                 PetBirthDate = new DateTime(2021, 10, 4),
                 Weight = 1.2,
                 Owner = Owners[7]
@@ -219,9 +220,9 @@ public class DataSid
             new Pet
             {
                 PetId = 10,
-                PetName = "Кузя",
+                PetName = "Цезарь",
                 Species = AnimalSpecies.Reptile,
-                Breed = Breeds[8],
+                Breed = Breeds[9],
                 PetBirthDate = new DateTime(2014, 3, 15),
                 Weight = 27.3,
                 Owner = Owners[2]
@@ -231,7 +232,7 @@ public class DataSid
                 PetId = 11,
                 PetName = "Рокки",
                 Species = AnimalSpecies.Dog,
-                Breed = Breeds[10],
+                Breed = Breeds[1],
                 PetBirthDate = new DateTime(2019, 8, 11),
                 Weight = 10.6,
                 Owner = Owners[1]
@@ -403,7 +404,7 @@ public class DataSid
                 AppointmentDateTime = new DateTime(2026, 6, 25, 13, 0, 0),
                 OfficeNumber = "3",
                 IsRepeat = true,
-                Pet = Pets[4],
+                Pet = Pets[9],
                 Veterinarian = Veterinarians[3]
             },
 
@@ -480,7 +481,7 @@ public class DataSid
                 AppointmentDateTime = new DateTime(2023, 6, 28, 11, 0, 0),
                 OfficeNumber = "15",
                 IsRepeat = false,
-                Pet = Pets[7],
+                Pet = Pets[10],
                 Veterinarian = Veterinarians[3]
             },
         ];

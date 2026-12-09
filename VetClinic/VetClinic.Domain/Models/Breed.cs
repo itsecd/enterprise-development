@@ -1,26 +1,22 @@
 namespace VetClinic.Domain.Models;
 
-/// <sammary>
+/// <summary>
 /// Порода животного
-/// </sammary>
-
+/// </summary>
 public class Breed
 {
-    /// <sammary>
+    /// <summary>
     /// Идентификатор породы
-    /// </sammary>
+    /// </summary>
+    public int BreedId { get; set; }
 
-    public int BreedId {get; set;}
-
-    /// <sammary>
+    /// <summary>
     /// Вид животного
-    /// </sammary>
+    /// </summary>
+    public AnimalSpecies Species { get; set; }
 
-    public AnimalSpecies Spices {get; set;}
-
-    /// <sammary>
+    /// <summary>
     /// Название породы
-    /// </sammary>
-
-    public required string BreedName {get; set;}
+    /// </summary>
+    public required string BreedName { get; set; }
 }
