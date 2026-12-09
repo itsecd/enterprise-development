@@ -1,0 +1,174 @@
+@page "/gymhalls"
+@using FitnessClub.Contracts.Dto
+@using FitnessClub.Wasm.Services
+@inject CrudApiService Crud
+@inject IJSRuntime Js
+
+<PageTitle>Залы</PageTitle>
+
+<h1>Спортивные залы</h1>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<div class="card p-3 mb-4">
+    <h4>@(_editingId.HasValue ? "Редактирование зала" : "Добавление зала")</h4>
+
+    <EditForm Model="@_model" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="row">
+            <div class="col-md-8 mb-3">
+                <label class="form-label">Название</label>
+                <InputText class="form-control" @bind-Value="_model.Name" disabled="@_isBusy" />
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Вместимость</label>
+                <InputNumber class="form-control" @bind-Value="_model.Capacity" disabled="@_isBusy" />
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" disabled="@_isBusy">
+            @(_editingId.HasValue ? "Сохранить изменения" : "Добавить")
+        </button>
+
+        @if (_editingId.HasValue)
+        {
+            <button type="button" class="btn btn-secondary ms-2" @onclick="ResetForm" disabled="@_isBusy">
+                Отмена
+            </button>
+        }
+    </EditForm>
+</div>
+
+<h4>Список залов</h4>
+
+@if (_isBusy && _items.Count == 0)
+{
+    <p>Загрузка...</p>
+}
+else if (_items.Count == 0)
+{
+    <p class="text-muted">Залы не найдены.</p>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th style="width:80px">ID</th>
+                <th>Название</th>
+                <th style="width:140px">Вместимость</th>
+                <th style="width:220px">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in _items)
+            {
+                <tr>
+                    <td>@item.Id</td>
+                    <td>@item.Name</td>
+                    <td>@item.Capacity</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-warning olimp-icon-btn" title="Изменить"
+                                    @onclick="() => StartEdit(item)" disabled="@_isBusy">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger olimp-icon-btn" title="Удалить"
+                                    @onclick="() => DeleteAsync(item.Id)" disabled="@_isBusy">
+                                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<GymHallDto> _items = [];
+    private GymHallEditDto _model = new() { Name = string.Empty };
+    private int? _editingId;
+    private string _error = "";
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync() => await ExecuteAsync(LoadAsync);
+
+    private async Task LoadAsync()
+        => _items = (await Crud.GetAllAsync<GymHallDto>("GymHalls"))
+                   .OrderBy(x => x.Id).ToList();
+
+    private async Task SaveAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            if (_editingId.HasValue)
+                await Crud.UpdateAsync("GymHalls", _editingId.Value, _model);
+            else
+                await Crud.CreateAsync("GymHalls", _model);
+
+            ResetForm();
+            await LoadAsync();
+        });
+    }
+
+    private void StartEdit(GymHallDto item)
+    {
+        _editingId = item.Id;
+        _model = new GymHallEditDto { Name = item.Name, Capacity = item.Capacity };
+        _error = "";
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        await ExecuteAsync(async () =>
+        {
+            if (!await Js.InvokeAsync<bool>("confirm",
+                    "Удалить зал? Все тренировки в этом зале тоже будут удалены."))
+                return;
+
+            await Crud.DeleteAsync("GymHalls", id);
+
+            if (_editingId == id) ResetForm();
+            await LoadAsync();
+        });
+    }
+
+    private void ResetForm()
+    {
+        _editingId = null;
+        _model = new GymHallEditDto
+        {
+            Name = string.Empty
+        };
+        _error = "";
+    }
+
+    private async Task ExecuteAsync(Func<Task> action)
+    {
+        _error = "";
+        _isBusy = true;
+        try
+        {
+            await action();
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = $"Сервер вернул ошибку {(int?)ex.StatusCode}: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Не удалось выполнить операцию: {ex.Message}";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

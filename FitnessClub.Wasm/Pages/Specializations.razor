@@ -1,0 +1,168 @@
+@page "/specializations"
+@using FitnessClub.Contracts.Dto
+@using FitnessClub.Wasm.Services
+@inject CrudApiService Crud
+@inject IJSRuntime Js
+
+<PageTitle>Специализации</PageTitle>
+
+<h1>Специализации тренеров</h1>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<div class="card p-3 mb-4">
+    <h4>@(_editingId.HasValue ? "Редактирование специализации" : "Добавление специализации")</h4>
+
+    <EditForm Model="@_model" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Название</label>
+            <InputText class="form-control" @bind-Value="_model.Name" disabled="@_isBusy" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" disabled="@_isBusy">
+            @(_editingId.HasValue ? "Сохранить изменения" : "Добавить")
+        </button>
+
+        @if (_editingId.HasValue)
+        {
+            <button type="button" class="btn btn-secondary ms-2" @onclick="ResetForm" disabled="@_isBusy">
+                Отмена
+            </button>
+        }
+    </EditForm>
+</div>
+
+<h4>Список специализаций</h4>
+
+@if (_isBusy && _items.Count == 0)
+{
+    <p>Загрузка...</p>
+}
+else if (_items.Count == 0)
+{
+    <p class="text-muted">Специализации не найдены.</p>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th style="width:80px">ID</th>
+                <th>Название</th>
+                <th style="width:220px">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in _items)
+            {
+                <tr>
+                    <td>@item.Id</td>
+                    <td>@item.Name</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-warning olimp-icon-btn" title="Изменить"
+                                    @onclick="() => StartEdit(item)" disabled="@_isBusy">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger olimp-icon-btn" title="Удалить"
+                                    @onclick="() => DeleteAsync(item.Id)" disabled="@_isBusy">
+                                <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<SpecializationDto> _items = [];
+    private SpecializationEditDto _model = new() { Name = string.Empty };
+    private int? _editingId;
+    private string _error = "";
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync() => await ExecuteAsync(LoadAsync);
+
+    private async Task LoadAsync()
+        => _items = (await Crud.GetAllAsync<SpecializationDto>("Specializations"))
+                   .OrderBy(x => x.Id).ToList();
+
+    private async Task SaveAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            if (_editingId.HasValue)
+                await Crud.UpdateAsync("Specializations", _editingId.Value, _model);
+            else
+                await Crud.CreateAsync("Specializations", _model);
+
+            ResetForm();
+            await LoadAsync();
+        });
+    }
+
+    private void StartEdit(SpecializationDto item)
+    {
+        _editingId = item.Id;
+        _model = new SpecializationEditDto { Name = item.Name };
+        _error = "";
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        await ExecuteAsync(async () =>
+        {
+            if (!await Js.InvokeAsync<bool>("confirm", "Удалить специализацию?"))
+                return;
+
+            await Crud.DeleteAsync("Specializations", id);
+
+            if (_editingId == id) ResetForm();
+            await LoadAsync();
+        });
+    }
+
+    private void ResetForm()
+    {
+        _editingId = null;
+        _model = new SpecializationEditDto
+        {
+            Name = String.Empty
+        };
+        _error = "";
+    }
+
+    private async Task ExecuteAsync(Func<Task> action)
+    {
+        _error = "";
+        _isBusy = true;
+        try
+        {
+            await action();
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            _error = "Невозможно удалить: эта специализация назначена одному или нескольким тренерам.";
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = $"Сервер вернул ошибку {(int?)ex.StatusCode}: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Не удалось выполнить операцию: {ex.Message}";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}
