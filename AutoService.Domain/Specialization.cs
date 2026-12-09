@@ -1,10 +1,20 @@
 namespace AutoService.Domain;
 
+/// <summary>Направление работ автосервиса.</summary>
 public enum Specialization
 {
-    Engine,         // Двигатель
-    Transmission,   // Трансмиссия
-    Electrical,     // Электрика
-    Bodywork,       // Кузов
-    General         // Общие работы
+    /// <summary>Двигатель.</summary>
+    Engine,
+
+    /// <summary>Трансмиссия.</summary>
+    Transmission,
+
+    /// <summary>Электрооборудование.</summary>
+    Electrical,
+
+    /// <summary>Кузовные работы.</summary>
+    Bodywork,
+
+    /// <summary>Общее техническое обслуживание.</summary>
+    General
 }

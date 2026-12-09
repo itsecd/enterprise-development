@@ -1,82 +1,68 @@
 using AutoService.Domain;
-using FluentAssertions;
-using Xunit;
 
 namespace AutoService.Tests;
 
+/// <summary>Проверяет результаты запросов на фиксированном наборе данных.</summary>
 public class AutoServiceTests
 {
-    private readonly AutoServiceDataContext _context;
+    private static DateTime ReferenceDate { get; } = new(2026, 9, 30);
+
+    private readonly AutoServiceDataContext _context = AutoServiceSampleData.Create();
+    private readonly AutoServiceQueries _queries;
 
     public AutoServiceTests()
     {
-        _context = new AutoServiceDataContext();
-        _context.SeedData(15); 
+        _queries = new(_context);
     }
 
     [Fact]
-    public void GetMechanicsByWorkType_ShouldReturnOnlyMechanicsWithMatchingSpecialization()
+    public void GetMechanicsByWorkType_ReturnsMatchingMechanics()
     {
-        // Arrange
-        var targetWorkType = _context.WorkTypes.First();
-        var expectedSpecialization = targetWorkType.Category;
+        var engineDiagnostics = _context.WorkTypes.Single(workType => workType.Id == 5);
 
-        // Act
-        var result = _context.GetMechanicsByWorkType(targetWorkType);
+        var mechanics = _queries.GetMechanicsByWorkType(engineDiagnostics);
 
-        // Assert
-        result.Should().NotBeEmpty();
-        result.All(m => m.Specialization == expectedSpecialization).Should().BeTrue();
+        Assert.Equal([2, 7], mechanics.Select(mechanic => mechanic.Id));
     }
 
     [Fact]
-    public void GetClientsByMechanic_ShouldReturnOrderedDistinctClients()
+    public void GetClientsByMechanic_ReturnsDistinctClientsInNameOrder()
     {
-        // Arrange
-        var targetMechanic = _context.Mechanics.First();
+        var mechanic = _context.Mechanics.Single(mechanic => mechanic.Id == 1);
 
-        // Act
-        var result = _context.GetClientsByMechanic(targetMechanic);
+        var clients = _queries.GetClientsByMechanic(mechanic);
 
-        // Assert
-        result.Should().BeInAscendingOrder(c => c.FullName);
-        result.Should().OnlyHaveUniqueItems(); // Проверка на Distinct
+        Assert.Equal([2, 1, 3], clients.Select(client => client.Id));
     }
 
     [Fact]
-    public void GetRepeatClientsLastMonth_ShouldReturnOnlyClientsWithMultipleOrders()
+    public void GetRepeatClientsLastMonth_ReturnsExactCountsWithinInclusiveDateRange()
     {
-        // Act
-        var result = _context.GetRepeatClientsLastMonth();
+        var repeatClients = _queries.GetRepeatClientsLastMonth(ReferenceDate);
 
-        // Assert
-        result.Should().NotBeEmpty();
-        result.Values.Should().OnlyContain(count => count > 1); // Все значения > 1
+        Assert.Collection(
+            repeatClients.OrderBy(entry => entry.Key.Id),
+            entry => Assert.Equal((1, 3), (entry.Key.Id, entry.Value)),
+            entry => Assert.Equal((6, 2), (entry.Key.Id, entry.Value)),
+            entry => Assert.Equal((7, 2), (entry.Key.Id, entry.Value)),
+            entry => Assert.Equal((8, 2), (entry.Key.Id, entry.Value)));
     }
 
     [Fact]
-    public void GetTotalOrderCost_ShouldCalculateCorrectSum()
+    public void GetTotalOrderCost_ReturnsSumOfWorkCosts()
     {
-        // Arrange
-        var targetOrder = _context.Orders.First();
-        var expectedCost = targetOrder.WorkTypes.Sum(w => w.Cost);
+        var order = _context.Orders.Single(order => order.Id == 4);
 
-        // Act
-        var result = _context.GetTotalOrderCost(targetOrder);
+        var cost = _queries.GetTotalOrderCost(order);
 
-        // Assert
-        result.Should().Be(expectedCost);
-        result.Should().BeGreaterThan(0);
+        Assert.Equal(8500m, cost);
     }
 
     [Fact]
-    public void GetTop5FrequentWorkTypes_ShouldReturnAtMost5Items()
+    public void GetTop5FrequentWorkTypes_ReturnsExactRankingWithTiesInIdOrder()
     {
-        // Act
-        var result = _context.GetTop5FrequentWorkTypes();
+        var workTypes = _queries.GetTop5FrequentWorkTypes();
 
-        // Assert
-        Assert.True(result.Count <= 5);
-        result.Should().NotBeEmpty();
+        Assert.Equal([1, 2, 3, 5, 4], workTypes.Select(workType => workType.Id));
     }
 }
