@@ -1,5 +1,6 @@
 using HotelSystem.Domain.Models;
 using HotelSystem.Domain.Repositories;
+using HotelSystem.Domain.Shared.Enums;
 using HotelSystem.Infrastructure.EfCore.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,7 @@ namespace HotelSystem.Infrastructure.EfCore.Repositories;
 /// <summary>
 /// Репозиторий бронирований гостиницы с хранением данных в базе PostgreSQL
 /// </summary>
-public class EfBookingRepository(HotelDbContext context) : IRepository<Booking>
+public class EfBookingRepository(HotelDbContext context) : IBookingRepository
 {
     /// <inheritdoc />
     public async Task<List<Booking>> GetAllAsync() =>
@@ -38,22 +39,25 @@ public class EfBookingRepository(HotelDbContext context) : IRepository<Booking>
     /// <inheritdoc />
     public async Task<bool> UpdateAsync(int id, Booking booking)
     {
-        var existingBooking = await GetByIdAsync(id);
+        var affectedRows = await context.Bookings
+            .Where(existingBooking => existingBooking.Id == id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(
+                    existingBooking => EF.Property<int>(existingBooking, "ClientId"),
+                    booking.Client.Id)
+                .SetProperty(
+                    existingBooking => EF.Property<int>(existingBooking, "RoomId"),
+                    booking.Room.Id)
+                .SetProperty(
+                    existingBooking => existingBooking.CheckInDate,
+                    booking.CheckInDate)
+                .SetProperty(
+                    existingBooking => existingBooking.NumberOfDays,
+                    booking.NumberOfDays));
 
-        if (existingBooking is null)
-        {
-            return false;
-        }
-
-        existingBooking.Client = booking.Client;
-        existingBooking.Room = booking.Room;
-        existingBooking.CheckInDate = booking.CheckInDate;
-        existingBooking.NumberOfDays = booking.NumberOfDays;
-
-        await context.SaveChangesAsync();
-
-        return true;
+        return affectedRows > 0;
     }
+
 
     /// <inheritdoc />
     public async Task<bool> DeleteAsync(int id)
@@ -70,4 +74,68 @@ public class EfBookingRepository(HotelDbContext context) : IRepository<Booking>
 
         return true;
     }
+
+    /// <inheritdoc />
+    public async Task<List<Client>> GetClientsByRoomCategoryAsync(RoomCategory roomCategory) =>
+        await context.Bookings
+            .Where(booking => booking.Room.RoomType.Category == roomCategory)
+            .Select(booking => booking.Client)
+            .Distinct()
+            .OrderBy(client => client.LastName)
+            .ThenBy(client => client.FirstName)
+            .ThenBy(client => client.Patronymic)
+            .ToListAsync();
+
+    /// <inheritdoc />
+    public async Task<List<Room>> GetCurrentlyBookedRoomsAsync(DateTime currentDate) =>
+        await context.Bookings
+            .Where(booking =>
+                booking.CheckInDate <= currentDate &&
+                booking.CheckInDate.AddDays(booking.NumberOfDays) > currentDate)
+            .Select(booking => booking.Room)
+            .Distinct()
+            .OrderBy(room => room.RoomNumber)
+            .ToListAsync();
+
+    /// <inheritdoc />
+    public async Task<List<RoomBookingCountResult>> GetTop5MostFrequentlyBookedRoomsAsync() =>
+        await context.Bookings
+            .GroupBy(booking => booking.Room.RoomNumber)
+            .Select(group => new RoomBookingCountResult(
+                group.Key,
+                group.Count()))
+            .OrderByDescending(result => result.BookingCount)
+            .ThenBy(result => result.RoomNumber)
+            .Take(5)
+            .ToListAsync();
+
+    /// <inheritdoc />
+    public async Task<List<RoomBookingCountResult>> GetBookingCountForEachRoomAsync() =>
+        await context.Bookings
+            .GroupBy(booking => booking.Room.RoomNumber)
+            .Select(group => new RoomBookingCountResult(
+                group.Key,
+                group.Count()))
+            .OrderBy(result => result.RoomNumber)
+            .ToListAsync();
+
+    /// <inheritdoc />
+    public async Task<List<TopClientByCostResult>> GetTop5ClientsByTotalCostAsync() =>
+        await context.Bookings
+            .GroupBy(booking => new
+            {
+                booking.Client.Id,
+                booking.Client.LastName,
+                booking.Client.FirstName,
+                booking.Client.Patronymic
+            })
+            .Select(group => new TopClientByCostResult(
+                group.Key.LastName,
+                group.Key.FirstName,
+                group.Key.Patronymic,
+                group.Sum(booking =>
+                    booking.Room.RoomType.PricePerDay * booking.NumberOfDays)))
+            .OrderByDescending(result => result.TotalCost)
+            .Take(5)
+            .ToListAsync();
 }

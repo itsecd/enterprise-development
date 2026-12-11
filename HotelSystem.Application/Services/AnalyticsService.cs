@@ -2,7 +2,6 @@ using HotelSystem.Application.Contracts.Analytics;
 using HotelSystem.Application.Contracts.Clients;
 using HotelSystem.Application.Contracts.Rooms;
 using HotelSystem.Application.Mapping;
-using HotelSystem.Domain.Models;
 using HotelSystem.Domain.Repositories;
 using HotelSystem.Domain.Shared.Enums;
 
@@ -11,20 +10,16 @@ namespace HotelSystem.Application.Services;
 /// <summary>
 /// Сервис для выполнения аналитических запросов по данным гостиницы
 /// </summary>
-public class AnalyticsService(IRepository<Booking> bookingRepository) : IAnalyticsService
+public class AnalyticsService(IBookingRepository bookingRepository) : IAnalyticsService
 {
     /// <summary>
     /// 1. Выводит клиентов, проживавших в номерах указанного типа, упорядоченных по ФИО
     /// </summary>
     public async Task<List<ClientResponse>> GetClientsByRoomCategoryAsync(RoomCategory roomCategory)
     {
-        return (await bookingRepository.GetAllAsync())
-            .Where(booking => booking.Room.RoomType.Category == roomCategory)
-            .Select(booking => booking.Client)
-            .DistinctBy(client => client.Id)
-            .OrderBy(client => client.LastName)
-            .ThenBy(client => client.FirstName)
-            .ThenBy(client => client.Patronymic)
+        var clients = await bookingRepository.GetClientsByRoomCategoryAsync(roomCategory);
+
+        return clients
             .Select(client => client.ToResponse())
             .ToList();
     }
@@ -34,15 +29,9 @@ public class AnalyticsService(IRepository<Booking> bookingRepository) : IAnalyti
     /// </summary>
     public async Task<List<RoomResponse>> GetCurrentlyBookedRoomsAsync()
     {
-        var currentDate = DateTime.Today;
+        var rooms = await bookingRepository.GetCurrentlyBookedRoomsAsync(DateTime.Today);
 
-        return (await bookingRepository.GetAllAsync())
-            .Where(booking =>
-                booking.CheckInDate <= currentDate &&
-                booking.CheckInDate.AddDays(booking.NumberOfDays) > currentDate)
-            .Select(booking => booking.Room)
-            .DistinctBy(room => room.Id)
-            .OrderBy(room => room.RoomNumber)
+        return rooms
             .Select(room => room.ToResponse())
             .ToList();
     }
@@ -52,15 +41,13 @@ public class AnalyticsService(IRepository<Booking> bookingRepository) : IAnalyti
     /// </summary>
     public async Task<List<TopBookedRoomResponse>> GetTop5MostFrequentlyBookedRoomsAsync()
     {
-        return (await bookingRepository.GetAllAsync())
-            .GroupBy(booking => booking.Room)
-            .OrderByDescending(group => group.Count())
-            .ThenBy(group => group.Key.RoomNumber)
-            .Take(5)
-            .Select(group => new TopBookedRoomResponse
+        var results = await bookingRepository.GetTop5MostFrequentlyBookedRoomsAsync();
+
+        return results
+            .Select(result => new TopBookedRoomResponse
             {
-                RoomNumber = group.Key.RoomNumber,
-                BookingCount = group.Count()
+                RoomNumber = result.RoomNumber,
+                BookingCount = result.BookingCount
             })
             .ToList();
     }
@@ -70,13 +57,13 @@ public class AnalyticsService(IRepository<Booking> bookingRepository) : IAnalyti
     /// </summary>
     public async Task<List<RoomBookingCountResponse>> GetBookingCountForEachRoomAsync()
     {
-        return (await bookingRepository.GetAllAsync())
-            .GroupBy(booking => booking.Room.RoomNumber)
-            .OrderBy(group => group.Key)
-            .Select(group => new RoomBookingCountResponse
+        var results = await bookingRepository.GetBookingCountForEachRoomAsync();
+
+        return results
+            .Select(result => new RoomBookingCountResponse
             {
-                RoomNumber = group.Key,
-                BookingCount = group.Count()
+                RoomNumber = result.RoomNumber,
+                BookingCount = result.BookingCount
             })
             .ToList();
     }
@@ -86,21 +73,15 @@ public class AnalyticsService(IRepository<Booking> bookingRepository) : IAnalyti
     /// </summary>
     public async Task<List<TopClientByCostResponse>> GetTop5ClientsByTotalCostAsync()
     {
-        return (await bookingRepository.GetAllAsync())
-            .GroupBy(booking => booking.Client)
-            .Select(group => new
+        var results = await bookingRepository.GetTop5ClientsByTotalCostAsync();
+
+        return results
+            .Select(result => new TopClientByCostResponse
             {
-                Client = group.Key,
-                TotalCost = group.Sum(booking => booking.TotalCost)
-            })
-            .OrderByDescending(item => item.TotalCost)
-            .Take(5)
-            .Select(item => new TopClientByCostResponse
-            {
-                LastName = item.Client.LastName,
-                FirstName = item.Client.FirstName,
-                Patronymic = item.Client.Patronymic,
-                TotalCost = item.TotalCost
+                LastName = result.LastName,
+                FirstName = result.FirstName,
+                Patronymic = result.Patronymic,
+                TotalCost = result.TotalCost
             })
             .ToList();
     }
