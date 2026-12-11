@@ -22,7 +22,7 @@ public sealed class CarWashGrpcServer(IConfiguration configuration)
         {
             throw new RpcException(new Status(
                 StatusCode.FailedPrecondition,
-                "Invalid generator configuration"));
+                "Некорректная конфигурация генератора заказов"));
         }
 
         var remaining = payloadLimit;

@@ -19,6 +19,7 @@ public sealed class CarWashGrpcClient(
     {
         var saved = 0;
         var skipped = 0;
+        var receivedFinalBatch = false;
 
         try
         {
@@ -52,25 +53,28 @@ public sealed class CarWashGrpcClient(
                         skipped++;
                         logger.LogWarning(
                             ex,
-                            "Skipped order for car {CarId} and procedure {ProcedureId}",
+                            "Пропущен заказ для автомобиля {CarId} и процедуры {ProcedureId}",
                             order.CarId,
                             order.ProcedureId);
                     }
                 }
 
-                if (batch.IsFinal)
-                {
-                    logger.LogInformation(
-                        "gRPC import complete. Saved {Saved} orders, skipped {Skipped}",
-                        saved,
-                        skipped);
-                    return;
-                }
+                receivedFinalBatch = batch.IsFinal;
             }
 
-            logger.LogWarning(
-                "gRPC stream ended before the final batch. Saved {Saved} orders",
-                saved);
+            if (receivedFinalBatch)
+            {
+                logger.LogInformation(
+                    "Импорт заказов по gRPC завершён. Сохранено: {Saved}, пропущено: {Skipped}",
+                    saved,
+                    skipped);
+            }
+            else
+            {
+                logger.LogWarning(
+                    "Поток gRPC завершился до последней пачки. Сохранено заказов: {Saved}",
+                    saved);
+            }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -81,7 +85,7 @@ public sealed class CarWashGrpcClient(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "gRPC order import failed after saving {Saved} orders", saved);
+            logger.LogError(ex, "Ошибка импорта заказов по gRPC. Сохранено заказов: {Saved}", saved);
         }
     }
 }
