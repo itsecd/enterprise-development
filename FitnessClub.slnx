@@ -1,0 +1,15 @@
+<Solution>
+  <Project Path="FitnessClub.Api.Host/FitnessClub.Api.Host.csproj" />
+  <Project Path="FitnessClub.AppHost/FitnessClub.AppHost.csproj" />
+  <Project Path="FitnessClub.Application.Contracts/FitnessClub.Application.Contracts.csproj" />
+  <Project Path="FitnessClub.Application/FitnessClub.Application.csproj" />
+  <Project Path="FitnessClub.Domain.Shared/FitnessClub.Domain.Shared.csproj" />
+  <Project Path="FitnessClub.Domain/FitnessClub.Domain.csproj" />
+  <Project Path="FitnessClub.Generator.Nats/FitnessClub.Generator.Nats.csproj" />
+  <Project Path="FitnessClub.Infrastructure.Ef/FitnessClub.Infrastructure.Ef.csproj" />
+  <Project Path="FitnessClub.Infrastructure.InMemory/FitnessClub.Infrastructure.InMemory.csproj" />
+  <Project Path="FitnessClub.Infrastructure.Nats/FitnessClub.Infrastructure.Nats.csproj" />
+  <Project Path="FitnessClub.IntegrationTests/FitnessClub.IntegrationTests.csproj" />
+  <Project Path="FitnessClub.ServiceDefaults/FitnessClub.ServiceDefaults.csproj" />
+  <Project Path="FitnessClub.Tests/FitnessClub.Tests.csproj" />
+</Solution>
