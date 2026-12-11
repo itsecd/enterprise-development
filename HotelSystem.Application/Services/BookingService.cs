@@ -30,15 +30,8 @@ public class BookingService(
         (await bookingRepository.AddAsync(await CreateEntityAsync(request))).ToResponse();
 
     /// <inheritdoc />
-    public async Task<bool> UpdateAsync(int id, BookingRequest request)
-    {
-        if (await bookingRepository.GetByIdAsync(id) is null)
-        {
-            return false;
-        }
-
-        return await bookingRepository.UpdateAsync(id, await CreateEntityAsync(request));
-    }
+    public async Task<bool> UpdateAsync(int id, BookingRequest request) =>
+        await bookingRepository.UpdateAsync(id, await CreateEntityAsync(request));
 
     /// <inheritdoc />
     public async Task<bool> DeleteAsync(int id) =>
