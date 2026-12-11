@@ -22,7 +22,9 @@ builder.Services.AddExceptionHandler<ReferenceNotFoundExceptionHandler>();
 builder.Services.AddOpenApi();
 
 // Подключение к PostgreSQL через Aspire
-builder.AddNpgsqlDbContext<HotelDbContext>("hoteldb");
+builder.AddNpgsqlDbContext<HotelDbContext>("hoteldb",
+    configureDbContextOptions: options =>
+        options.UseSnakeCaseNamingConvention());
 
 // Регистрация EF Core репозиториев
 builder.Services.AddScoped<IRepository<Client>, EfClientRepository>();

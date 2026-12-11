@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
+    <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -21,7 +22,6 @@
     <ProjectReference Include="..\HotelSystem.Domain\HotelSystem.Domain.csproj" />
     <ProjectReference Include="..\HotelSystem.Domain.Shared\HotelSystem.Domain.Shared.csproj" />
     <ProjectReference Include="..\HotelSystem.Application\HotelSystem.Application.csproj" />
-    <ProjectReference Include="..\HotelSystem.Infrastructure\HotelSystem.Infrastructure.csproj" />
     <ProjectReference Include="..\HotelSystem.Application.Contracts\HotelSystem.Application.Contracts.csproj" />
     <ProjectReference Include="..\HotelSystem.Infrastructure.EfCore\HotelSystem.Infrastructure.EfCore.csproj" />
     <ProjectReference Include="..\HotelSystem.ServiceDefaults\HotelSystem.ServiceDefaults.csproj" />
