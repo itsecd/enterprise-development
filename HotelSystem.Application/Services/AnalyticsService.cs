@@ -34,7 +34,7 @@ public class AnalyticsService(IRepository<Booking> bookingRepository) : IAnalyti
     /// </summary>
     public async Task<List<RoomResponse>> GetCurrentlyBookedRoomsAsync()
     {
-        var currentDate = new DateTime(2026, 9, 10);
+        var currentDate = DateTime.Today;
 
         return (await bookingRepository.GetAllAsync())
             .Where(booking =>
