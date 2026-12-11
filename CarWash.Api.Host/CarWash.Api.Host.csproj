@@ -13,6 +13,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+	<PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,6 +22,13 @@
     <ProjectReference Include="..\CarWash.Infrastructure.InMemory\CarWash.Infrastructure.InMemory.csproj" />
     <ProjectReference Include="..\CarWash.Infrastructure.EfCore\CarWash.Infrastructure.EfCore.csproj" />
     <ProjectReference Include="..\CarWash.ServiceDefaults\CarWash.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<Protobuf Include="..\CarWash.Application.Contracts\Protos\Orders.proto"
+			  GrpcServices="Client">
+	  <Link>Protos\Orders.proto</Link>
+	</Protobuf>
   </ItemGroup>
 
 </Project>

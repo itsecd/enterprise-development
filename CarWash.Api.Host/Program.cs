@@ -1,8 +1,10 @@
+using CarWash.Api.Host.Grpc;
 using CarWash.Application.Contracts;
 using CarWash.Application.Contracts.Cars;
 using CarWash.Application.Contracts.Customers;
 using CarWash.Application.Contracts.Orders;
 using CarWash.Application.Contracts.Procedures;
+using CarWash.Application.Contracts.Protos;
 using CarWash.Application.Services;
 using CarWash.Domain;
 using CarWash.Domain.Entities;
@@ -14,6 +16,14 @@ using System.Reflection;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+if (builder.Configuration["Generator:Address"] is { } generatorAddress)
+{
+    builder.Services.AddGrpcClient<OrderGrpcService.OrderGrpcServiceClient>(
+        options => options.Address = new Uri(generatorAddress));
+
+    builder.Services.AddHostedService<CarWashGrpcClient>();
+}
 
 builder.AddSqlServerDbContext<CarWashDbContext>("CarWashDb");
 
