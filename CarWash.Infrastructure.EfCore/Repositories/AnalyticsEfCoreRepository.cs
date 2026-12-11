@@ -73,10 +73,7 @@ public class AnalyticsEfCoreRepository(CarWashDbContext context)
         CarId = order.CarId,
         WashBoxNumber = order.WashBoxNumber,
         StartTime = order.StartTime,
-        EndTime = CarWashDbContext.AddNanoseconds(
-            order.StartTime.AddMilliseconds(
-                EF.Functions.DateDiffMillisecond(TimeSpan.Zero, order.Procedure.Duration)),
-            order.Procedure.Duration.Microseconds * 1_000
-                + order.Procedure.Duration.Nanoseconds)
+        EndTime = order.StartTime.AddSeconds(
+            EF.Functions.DateDiffSecond(TimeSpan.Zero, order.Procedure.Duration))
     });
 }

@@ -1,7 +1,6 @@
 ﻿using CarWash.Domain.Data;
 using CarWash.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 
 namespace CarWash.Infrastructure.EfCore;
 
@@ -32,21 +31,9 @@ public class CarWashDbContext(DbContextOptions<CarWashDbContext> options)
     /// </summary>
     public DbSet<Order> Orders => Set<Order>();
 
-    public static DateTime AddNanoseconds(DateTime date, int nanoseconds)
-    => throw new NotSupportedException("Этот метод предназначен для SQL-запросов");
-
     /// <inheritdoc/>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDbFunction(typeof(CarWashDbContext).GetMethod(nameof(AddNanoseconds))!)
-    .HasTranslation(args => new SqlFunctionExpression(
-        "DATEADD",
-        [new SqlFragmentExpression("nanosecond"), args[1], args[0]],
-        nullable: true,
-        argumentsPropagateNullability: [false, true, true],
-        type: typeof(DateTime),
-        typeMapping: args[0].TypeMapping));
-
         var seed = new CarWashData();
 
         modelBuilder.Entity<CarWashCustomer>(entity =>
