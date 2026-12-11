@@ -1,136 +1,211 @@
-# Разработка корпоративных приложений
-[Таблица с успеваемостью](https://docs.google.com/spreadsheets/d/1nHewCKHKgS9BqbfIv1GTuropMRdFEIDgqLwYDaufA-U/edit?pli=1&gid=0#gid=0)
+# Ветеринарная клиника
 
-## Задание
-### Цель
-Реализация проекта сервисно-ориентированного приложения.
+Лабораторные по курсу «Разработка корпоративных приложений», вариант 51.
+Репозиторий курса: https://github.com/itsecd/enterprise-development
 
-### Задачи
-* Реализация объектно-ориентированной модели данных,
-* Изучение реализации серверных приложений на базе WebAPI/OpenAPI,
-* Изучение работы с брокерами сообщений,
-* Изучение паттернов проектирования,
-* Изучение работы со средствами оркестрации на примере .NET Aspire,
-* Повторение основ работы с системами контроля версий,
-* Unit-тестирование.
+Предметная область — ветеринарная клиника. База в третьей лабораторной — PostgreSQL, обмен с генератором данных в четвёртой — Kafka.
 
-### Лабораторные работы
-<details>
-<summary>1.	«Классы» - Реализация объектной модели данных и unit-тестов</summary>
-<br> 
-В рамках первой лабораторной работы необходимо подготовить структуру классов, описывающих предметную область, определяемую в задании. В каждом из заданий присутствует часть, связанная с обработкой данных, представленная в разделе «Unit-тесты». Данную часть необходимо реализовать в виде unit-тестов: подготовить тестовые данные, выполнить запрос с использованием LINQ, проверить результаты.  
+## О чём проект
 
-Хранение данных на этом этапе допускается осуществлять в памяти в виде коллекций.  
-Необходимо включить **как минимум 10** экземпляров каждого класса в датасид. 
-  
-</details>
-<details>
-<summary>2.	«Сервер» - Реализация серверного приложения с использованием REST API</summary>
-<br> 
-Во второй лабораторной работе необходимо реализовать серверное приложение, которое должно:
-- Осуществлять базовые CRUD-операции с реализованными в первой лабораторной сущностями
-- Предоставлять результаты аналитических запросов (раздел «Unit-тесты» задания)
+Клиника записывает питомцев на приём к врачам.
 
-Хранение данных на этом этапе допускается осуществлять в памяти в виде коллекций.
-<br> 
-</details>
-<details>
-<summary>3.	«ORM» - Реализация объектно-реляционной модели. Подключение к базе данных и настройка оркестрации</summary>
-<br> 
-В третьей лабораторной работе хранение должно быть переделано c инмемори коллекций на базу данных.  
-Должны быть созданы миграции для создания таблиц в бд и их первоначального заполнения.
-<br> 
-Также необходимо настроить оркестратор Aspire на запуск сервера и базы данных.
-<br> 
-</details>
-<details>
-<summary>4.	«Инфраструктура» - Реализация сервиса генерации данных и его интеграция с сервером</summary>
-<br>  
-В четвертой лабораторной работе необходимо имплементировать сервис, который генерировал бы контракты. Контракты далее передаются в сервер и сохраняются в бд.
-Сервис должен представлять из себя отдельное приложение без референсов к серверным проектам за исключением библиотеки с контрактами.
-Отправка контрактов при помощи gRPC должна выполняться в потоковом виде.
-При использовании брокеров сообщений, необходимо предусмотреть ретраи при подключении к брокеру.
+У питомца есть кличка, порода, дата рождения и вес. Порода — справочник и привязана к виду животного, поэтому вид питомца берётся из породы. У владельца ФИО, телефон и адрес, животных может быть несколько. У врача номер паспорта, ФИО, год рождения, стаж и специализация. Специализация тоже справочник и тоже с видом животных.
 
-Также необходимо добавить в конфигурацию Aspire запуск генератора и (если того требует вариант) брокера сообщений.
-<br> 
-</details>
-<details>
-<summary>5.	«Клиент» - Интеграция клиентского приложения с оркестратором</summary>
-<br> 
-В пятой лабораторной необходимо добавить в конфигурацию Aspire запуск клиентского приложения для написанного ранее сервера. Клиент создается в рамках курса "Веб разработка" либо реализуется в рамках лабораторных с использованием Blazor Web Assembly.
-<br> 
-</details>
+Запись на приём связывает питомца и врача: когда, в каком кабинете и повторный это приём или нет. В следующих лабораторных эта запись будет контрактом.
 
-## Задание. Общая часть
-**Обязательно**:
-* Реализация серверной части на [.NET 10](https://learn.microsoft.com/ru-ru/dotnet/core/whats-new/dotnet-10/overview).
-* Реализация серверной части на [ASP.NET](https://dotnet.microsoft.com/ru-ru/apps/aspnet).
-* Реализация unit-тестов с использованием [xUnit v3](https://xunit.net/?tabs=cs).
-* Использование хранения данных в базе данных согласно варианту задания.
-* Оркестрация проектов при помощи [.NET Aspire 13.5](https://learn.microsoft.com/ru-ru/dotnet/aspire/get-started/aspire-overview)
-* Реализация сервиса генерации данных при помощи [Bogus](https://github.com/bchavez/Bogus) и его взаимодейсвие с сервером согласно варианту задания.
-* Автоматизация тестирования на уровне репозитория через [GitHub Actions](https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions).
-* Создание минимальной документации к проекту: страница на GitHub с информацией о задании, скриншоты приложения и прочая информация.
+## Лабораторная 1
 
-**Факультативно**:
-* Реализация авторизации/аутентификации.
-* Реализация интеграционных тестов при помощи .NET Aspire.
-* Реализация клиента на Blazor WASM.
+Объектная модель и тестовые данные в памяти: 14 пород, 13 специализаций, 12 владельцев, 16 питомцев, 13 врачей и 31 запись. Пять запросов из задания — в `tests/VetClinic.Tests/VetClinicQueryTests.cs`.
 
-Внимательно прочитайте [дискуссии](https://github.com/itsecd/enterprise-development/discussions/1) о том, как работает автоматическое распределение на ревью.
-Сразу корректно называйте свои pr, чтобы они попали на ревью нужному преподавателю.
+«Текущий месяц» там не берётся из `DateTime.Now`. В данных есть опорная дата `VetClinicSeedData.ReferenceDate`, 15 сентября 2026. Иначе набор приёмов разъехался бы с днём, когда запускаешь тесты.
 
-По итогу работы в семестре должна получиться следующая информационная система:
-<details>
-<summary>C4 диаграмма</summary>
+## Лабораторная 2
 
-<img width="965" height="936" alt="image1" src="https://github.com/user-attachments/assets/da485c97-3108-4678-9461-5ef4aecc9f98" />
+Сервер с CRUD по тем же сущностям и с теми же аналитическими запросами. На этом этапе хранение было в памяти; в третьей лабораторной оно заменено на PostgreSQL. Стартовые данные те же, из `VetClinicSeedData`.
 
-</details>
+Вид у породы и специализации nullable и обязателен при создании. Если его не передать, у перечисления подставится первый элемент, и это уже не «поле пустое».
 
-## Варианты заданий
-Номер варианта задания присваивается в начале семестра. Изменить его нельзя. Каждый вариант имеет уникальную комбинацию из предметной области, базы данных и технологии для общения сервиса генерации данных и сервера апи.
+Номера выдаёт счётчик. Удалённый идентификатор заново не используется.
 
-[Список вариантов](https://docs.google.com/document/d/1Gn70MbwrJ7gJxTkafr5xWAzxEY9B9y2cP1e2-jzsF-8/edit?usp=sharing)  
-[Список предметных областей](https://docs.google.com/document/d/1ZzvqCghe9LS444LyKmLdt3xH-T_Fp9grGw5rEEMMqRs/edit?usp=sharing)  
-[Вопросы к экзамену](https://docs.google.com/document/d/1rIo0Vp0o1mSQoYEzKcKa4u1xm2BNieZQYcITJkH9TSY/edit?usp=sharing)
+Запуск:
 
-## Схема сдачи
+```
+dotnet run --project src/VetClinic.Api
+```
 
-На каждую из лабораторных работ необходимо сделать отдельный [Pull Request (PR)](https://docs.github.com/en/pull-requests).
+Swagger: http://localhost:5081/swagger
 
-Общая схема:
-1. Сделать форк данного репозитория
-2. Выполнить задание
-3. Сделать PR в данный репозиторий
-4. Исправить замечания после code review
-5. Получить approve 
-6. Прийти на занятие и защитить работу
+Маршруты:
 
-## Критерии оценивания
+- CRUD: `/api/breeds`, `/api/specializations`, `/api/owners`, `/api/pets`, `/api/veterinarians`, `/api/appointments`
+- питомцы владельца: `/api/owners/{id}/pets`
+- приёмы питомца: `/api/pets/{id}/appointments`
+- приёмы и питомцы врача: `/api/veterinarians/{id}/appointments`, `/api/veterinarians/{id}/pets`
+- врачи специализации: `/api/specializations/{id}/veterinarians`
+- породы, специализации и врачи вида: `/api/species/{species}/breeds`, `/api/species/{species}/specializations`, `/api/species/{species}/veterinarians`
+- аналитика: `/api/analytics/veterinarians?species=Cat`, `/api/analytics/veterinarians/{id}/pets`, `/api/analytics/breeds/{id}/follow-ups`, `/api/analytics/owners/with-several-pets`, `/api/analytics/appointments?roomNumber=101`
 
-Конкурентный принцип.
-Так как задания в первой лабораторной будут повторяться между студентами, то выделяются следующие показатели для оценки:
-1. Скорость разработки
-2. Качество разработки
-3. Полнота выполнения задания
+Запрос приёмов за текущий месяц на сервере смотрит локальное время процесса. В тесте этого запроса время зафиксировано на 15 сентября 2026, чтобы кабинет 101 сверялся с сентябрьскими записями.
 
-Быстрее делаете PR - у вас преимущество.
-Быстрее получаете Approve - у вас преимущество.
-Выполните нечто немного выходящее за рамки проекта - у вас преимущество.
+## Лабораторная 3
 
-### Шкала оценивания
+Хранение перенесено из памяти в PostgreSQL. Доступ к данным — EF Core 10 и Npgsql, миграции лежат в `src/VetClinic.Infrastructure.Postgres/Migrations`. Начальные данные входят в миграцию `InitialCreate`, отдельного скрипта заполнения нет.
 
-- **3 балла** за качество кода, из них:
-  - 2 балла - базовая оценка
-  - 1 балл (но не более) можно получить за выполнение любого из следующих пунктов:
-    - Реализация факультативного функционала
-    - Выполнение работы раньше других: первые 5 человек из каждой группы, которые сделали PR и получили approve, получают дополнительный балл
-- **3 балла** за защиту: при сдаче лабораторной работы вам задается 3 вопроса, за каждый правильный ответ - 1 балл
+Таблицы и связи:
 
-У вас 2 попытки пройти ревью (первичное ревью, ревью по результатам исправления). Если замечания по итогу не исправлены, то снимается один балл за код лабораторной работы.
+- `breeds` — породы, уникальная пара `(name, species)`;
+- `specializations` — специализации, уникальная пара `(name, species)`;
+- `owners` — владельцы;
+- `pets` — питомцы, внешние ключи на породу и владельца, проверка `weight > 0`;
+- `veterinarians` — врачи, уникальный номер паспорта, внешний ключ на специализацию;
+- `appointments` — приёмы, внешние ключи на питомца и врача, индекс `(room_number, visit_date_time)`.
 
-## Вопросы и обратная связь по курсу
+Удаление справочников и связанных сущностей ограничено (`ON DELETE RESTRICT`): породу с питомцами, специализацию с врачами, владельца с питомцами, питомца или врача с приёмами удалить нельзя. Те же правила проверяются в репозиториях, чтобы вернуть 409, а не ошибку базы.
 
-Чтобы задать вопрос по лабораторной, воспользуйтесь [соотвествующим разделом дискуссий](https://github.com/itsecd/enterprise-development/discussions/categories/questions) или заведите [ишью](https://github.com/itsecd/enterprise-development/issues/new).  
-Если у вас появились идеи/пожелания/прочие полезные мысли по преподаваемой дисциплине, их можно оставить [здесь](https://github.com/itsecd/enterprise-development/discussions/categories/ideas).
+Перечисления хранятся строками (`Cat`, `Dog`, ...), дата и время приёма — `timestamp` без часового пояса, потому что в предметной области это местное время клиники.
+
+```mermaid
+erDiagram
+    breeds ||--o{ pets : "breed_id"
+    owners ||--o{ pets : "owner_id"
+    specializations ||--o{ veterinarians : "specialization_id"
+    pets ||--o{ appointments : "pet_id"
+    veterinarians ||--o{ appointments : "veterinarian_id"
+
+    breeds {
+        int id PK
+        varchar name
+        varchar species
+    }
+    owners {
+        int id PK
+        varchar full_name
+        varchar phone_number
+        varchar address
+    }
+    pets {
+        int id PK
+        int breed_id FK
+        int owner_id FK
+        varchar name
+        date birth_date
+        double weight
+    }
+    specializations {
+        int id PK
+        varchar name
+        varchar species
+    }
+    veterinarians {
+        int id PK
+        int specialization_id FK
+        varchar passport_number
+        varchar full_name
+        int birth_year
+        int experience_years
+    }
+    appointments {
+        int id PK
+        int pet_id FK
+        int veterinarian_id FK
+        timestamp visit_date_time
+        varchar room_number
+        boolean is_follow_up
+    }
+```
+
+### Запуск через Aspire
+
+```
+dotnet run --project src/VetClinic.AppHost --launch-profile http
+```
+
+Aspire поднимает контейнер PostgreSQL, создаёт базу `vetclinic`, запускает API и передаёт ему строку подключения. API при старте применяет миграции.
+
+- Dashboard: http://localhost:15100
+- Swagger: http://localhost:5081/swagger
+- Проверка состояния: http://localhost:5081/health
+
+При каждом запуске AppHost создаётся отдельный контейнер PostgreSQL с чистой базой.
+
+### Запуск без Aspire
+
+Если нужен только сервер, базу можно поднять в Docker:
+
+```
+docker run --rm -d --name vetclinic-postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=vetclinic \
+  -p 5432:5432 \
+  postgres:18
+
+dotnet run --project src/VetClinic.Api
+```
+
+Строка подключения для локального запуска лежит в `src/VetClinic.Api/appsettings.Development.json`. Через Aspire она переопределяется переменной окружения.
+
+### Миграции
+
+```
+dotnet tool restore
+
+# Для design-time команд фабрике нужна строка подключения.
+export ConnectionStrings__vetclinic='Host=localhost;Port=5432;Database=vetclinic;Username=postgres;Password=postgres'
+
+dotnet ef migrations add <Имя> \
+  --project src/VetClinic.Infrastructure.Postgres \
+  --startup-project src/VetClinic.Infrastructure.Postgres
+
+dotnet ef database update \
+  --project src/VetClinic.Infrastructure.Postgres \
+  --startup-project src/VetClinic.Infrastructure.Postgres
+```
+
+При обычном запуске сервера `MigrateClinicDatabaseAsync` применяет миграции автоматически и несколько раз повторяет попытку, пока PostgreSQL поднимается.
+
+## Лабораторная 4
+
+Добавлен отдельный сервис генерации контрактов и обмен через Kafka.
+
+- `VetClinic.Generator` — консольное приложение на .NET 10. Оно использует Bogus и Confluent.Kafka и ссылается только на общую библиотеку контрактов и ServiceDefaults, без ссылок на API, Application или Infrastructure.
+- `AppointmentContract` и связанные с ним `OwnerContract`, `PetContract`, `VeterinarianContract` лежат в `VetClinic.Contracts/Messages`.
+- Генератор создаёт владельца, питомца, врача и запись на приём, сериализует контракт в JSON и отправляет его в топик `vetclinic.appointments`.
+- Если Kafka недоступна, генератор повторяет отправку с экспоненциальной задержкой. Консьюмер в `VetClinic.Infrastructure.Kafka` тоже переподключается к брокеру с задержкой.
+- `AppointmentConsumer` в `VetClinic.Infrastructure.Kafka` читает топик, а `AppointmentImportService` сохраняет владельца, питомца, врача и приём в одной транзакции Serializable.
+- Таблица `processed_contracts` хранит `ExternalId` уже обработанных контрактов. Поэтому повторная доставка сообщения не создаёт дубликаты.
+- Некорректные сообщения отправляются в топик `vetclinic.appointments.invalid`, чтобы не блокировать очередь.
+- Aspire AppHost запускает PostgreSQL, Kafka и генератор; API ждёт готовности базы и брокера.
+
+Запуск:
+
+```
+dotnet run --project src/VetClinic.AppHost --launch-profile http
+```
+
+Через несколько секунд после старта в API начнут появляться новые владельцы, питомцы, врачи и приёмы: генератор отправляет один контракт примерно раз в 5 секунд.
+
+Проверить:
+
+```
+curl http://localhost:5081/api/appointments
+curl http://localhost:5081/api/owners
+```
+
+Адрес Kafka Aspire передаёт сам через `WithReference(kafka)` — фиксированный порт в коде не нужен. Генератор можно отключить переменной `Generation__Enabled=false`, если нужно оставить только API и брокер.
+
+### Тесты
+
+Юнит-тесты репозиториев работают на SQLite в памяти. Интеграционные тесты API запускают AppHost через `DistributedApplicationTestingBuilder`, поднимают PostgreSQL и Kafka, но отключают генератор, чтобы проверять стабильный seed. В тестах 58 проверок: пять аналитических запросов, CRUD, импорт контракта, правила предметной области и коды ответов API.
+
+## Сборка и тесты
+
+Нужен .NET SDK 10 и Docker для интеграционных тестов.
+
+```
+dotnet build VetClinic.slnx --configuration Release
+dotnet test --solution VetClinic.slnx --configuration Release --no-build
+```
+
+Ключ `--solution` нужен, потому что тесты запускаются через Microsoft Testing Platform.
+
+Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Infrastructure.Kafka` — консьюмер Kafka, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Generator` — генератор контрактов, `VetClinic.Tests` — тесты.
