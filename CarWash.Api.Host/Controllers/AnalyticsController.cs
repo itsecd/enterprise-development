@@ -17,7 +17,6 @@ public class AnalyticsController(
     /// </summary>
     [HttpGet("top5-customers")]
     [ProducesResponseType(200)]
-    [ProducesResponseType(204)]
     [ProducesResponseType(500)]
     public async Task<ActionResult<List<TopCustomerDto>>>
         GetTopFiveCustomersByVisitCount()
@@ -34,7 +33,7 @@ public class AnalyticsController(
                 "Метод {method} контроллера {controller} успешно выполнен",
                 nameof(GetTopFiveCustomersByVisitCount), GetType().Name);
 
-            return result.Count > 0 ? Ok(result) : NoContent();
+            return Ok(result);
         }
         catch (Exception ex)
         {
@@ -52,7 +51,6 @@ public class AnalyticsController(
     /// </summary>
     [HttpGet("cars-at-wash")]
     [ProducesResponseType(200)]
-    [ProducesResponseType(204)]
     [ProducesResponseType(500)]
     public async Task<ActionResult<List<int>>> GetCarsCurrentlyAtCarWash()
     {
@@ -68,7 +66,7 @@ public class AnalyticsController(
                 "Метод {method} контроллера {controller} успешно выполнен",
                 nameof(GetCarsCurrentlyAtCarWash), GetType().Name);
 
-            return result.Count > 0 ? Ok(result) : NoContent();
+            return Ok(result);
         }
         catch (Exception ex)
         {
@@ -86,7 +84,6 @@ public class AnalyticsController(
     /// </summary>
     [HttpGet("top5-procedures")]
     [ProducesResponseType(200)]
-    [ProducesResponseType(204)]
     [ProducesResponseType(500)]
     public async Task<ActionResult<List<int>>> GetTopPopularProcedures()
     {
@@ -102,7 +99,7 @@ public class AnalyticsController(
                 "Метод {method} контроллера {controller} успешно выполнен",
                 nameof(GetTopPopularProcedures), GetType().Name);
 
-            return result.Count > 0 ? Ok(result) : NoContent();
+            return Ok(result);
         }
         catch (Exception ex)
         {

@@ -68,22 +68,15 @@ public class AnalyticsEfCoreRepository(CarWashDbContext context)
             .SumAsync(order => order.Procedure.Price);
 
     private IQueryable<OrderTiming> GetOrderTimings()
-        => context.Database.SqlQueryRaw<OrderTiming>(
-            """
-            SELECT o.CarId, o.WashBoxNumber, o.StartTime,
-                   DATEADD(nanosecond, DATEPART(nanosecond, p.Duration),
-                       DATEADD(second,
-                           DATEDIFF(second, CAST('00:00:00' AS time), p.Duration),
-                           o.StartTime)) AS EndTime
-            FROM dbo.Orders AS o
-            INNER JOIN dbo.CarWashProcedures AS p ON p.Id = o.ProcedureId
-            """);
-
-    private sealed class OrderTiming
+    => context.Orders.Select(order => new OrderTiming
     {
-        public int CarId { get; set; }
-        public int WashBoxNumber { get; set; }
-        public DateTime StartTime { get; set; }
-        public DateTime EndTime { get; set; }
-    }
+        CarId = order.CarId,
+        WashBoxNumber = order.WashBoxNumber,
+        StartTime = order.StartTime,
+        EndTime = CarWashDbContext.AddNanoseconds(
+            order.StartTime.AddMilliseconds(
+                EF.Functions.DateDiffMillisecond(TimeSpan.Zero, order.Procedure.Duration)),
+            order.Procedure.Duration.Microseconds * 1_000
+                + order.Procedure.Duration.Nanoseconds)
+    });
 }

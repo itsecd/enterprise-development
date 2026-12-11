@@ -56,7 +56,7 @@ public class CarInMemoryRepository(CarWashData data)
     {
         if (data.Orders.Any(order => order.CarId == entityId))
         {
-            throw new InvalidOperationException(
+            throw new EntityInUseException(
                 $"Автомобиль с Id {entityId} нельзя удалить, пока для него есть заказы");
         }
 

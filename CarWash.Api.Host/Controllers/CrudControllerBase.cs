@@ -1,4 +1,5 @@
 ﻿using CarWash.Application.Contracts;
+using CarWash.Domain;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CarWash.Api.Host.Controllers;
@@ -109,6 +110,7 @@ public abstract class CrudControllerBase<TDto, TCreateUpdateDto, TKey>(
     /// </summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(204)]
+    [ProducesResponseType(409)]
     [ProducesResponseType(500)]
     public async Task<IActionResult> Delete(TKey id)
     {
@@ -125,6 +127,11 @@ public abstract class CrudControllerBase<TDto, TCreateUpdateDto, TKey>(
                 nameof(Delete), GetType().Name, isDeleted);
 
             return NoContent();
+        }
+        catch (EntityInUseException ex)
+        {
+            logger.LogWarning(ex, "Не удалось удалить запись с идентификатором {Id}", id);
+            return Conflict(ex.Message);
         }
         catch (Exception ex)
         {

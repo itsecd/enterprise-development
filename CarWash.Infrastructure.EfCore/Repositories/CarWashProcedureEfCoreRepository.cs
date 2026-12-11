@@ -21,7 +21,7 @@ public class CarWashProcedureEfCoreRepository(CarWashDbContext context)
     {
         if (await context.Orders.AnyAsync(order => order.ProcedureId == entityId))
         {
-            throw new InvalidOperationException(
+            throw new EntityInUseException(
                 $"Процедуру с Id {entityId} нельзя удалить, пока она используется в заказах.");
         }
 

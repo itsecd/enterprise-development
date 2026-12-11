@@ -48,7 +48,7 @@ public class CarWashProcedureInMemoryRepository(CarWashData data)
     {
         if (data.Orders.Any(order => order.ProcedureId == entityId))
         {
-            throw new InvalidOperationException(
+            throw new EntityInUseException(
                 $"Процедуру с Id {entityId} нельзя удалить, пока она используется в заказах");
         }
 
