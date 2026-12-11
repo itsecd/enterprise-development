@@ -7,7 +7,7 @@ using Grpc.Core;
 namespace CarWash.Api.Host.Grpc;
 
 /// <summary>
-/// Получает сгенерированные заказы по gRPC и передаёт их в службу заказов.
+/// Получает сгенерированные заказы по gRPC и передаёт их в службу заказов
 /// </summary>
 public sealed class CarWashGrpcClient(
     OrderGrpcService.OrderGrpcServiceClient client,
