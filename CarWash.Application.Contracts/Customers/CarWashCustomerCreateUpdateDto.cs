@@ -6,11 +6,11 @@ namespace CarWash.Application.Contracts.Customers;
 /// DTO для POST/PUT запросов к клиентам
 /// </summary>
 public record CarWashCustomerCreateUpdateDto(
-    [param: Required(ErrorMessage = "Фамилия клиента обязательно")]
+    [param: Required(ErrorMessage = "Фамилия клиента обязательна")]
     [param: StringLength(100, ErrorMessage = "Фамилия не должна превышать 100 символов")]
     string LastName,
 
-    [param: Required(ErrorMessage = "Имя клиента обязательна")]
+    [param: Required(ErrorMessage = "Имя клиента обязательно")]
     [param: StringLength(100, ErrorMessage = "Имя не должно превышать 100 символов")]
     string FirstName,
 

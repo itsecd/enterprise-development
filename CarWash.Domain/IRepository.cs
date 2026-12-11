@@ -34,8 +34,3 @@ public interface IRepository<TEntity, TKey>
     /// </summary>
     Task<bool> Delete(TKey entityId);
 }
-
-public sealed class EntityInUseException(string message)
-    : InvalidOperationException(message)
-{
-}
