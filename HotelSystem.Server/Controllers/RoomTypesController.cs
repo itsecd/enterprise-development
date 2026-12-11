@@ -10,6 +10,6 @@ namespace HotelSystem.Server.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class RoomTypesController(
-    RoomTypeService roomTypeService,
+    ICrudService<RoomTypeRequest, RoomTypeResponse> roomTypeService,
     ILogger<RoomTypesController> logger)
     : BaseCrudController<RoomTypeRequest, RoomTypeResponse>(roomTypeService, logger);

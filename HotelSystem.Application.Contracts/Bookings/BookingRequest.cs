@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace HotelSystem.Application.Contracts.Bookings;
@@ -5,7 +6,7 @@ namespace HotelSystem.Application.Contracts.Bookings;
 /// <summary>
 /// Данные бронирования для создания и обновления
 /// </summary>
-public class BookingRequest
+public class BookingRequest : IValidatableObject
 {
     /// <summary>
     /// Идентификатор клиента
@@ -29,4 +30,17 @@ public class BookingRequest
     /// </summary>
     [Range(1, 365)]
     public required int NumberOfDays { get; init; }
+
+    /// <summary>
+    /// Проверяет корректность данных бронирования
+    /// </summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (CheckInDate.Date < DateTime.Today)
+        {
+            yield return new ValidationResult(
+                "Дата заезда не может быть в прошлом",
+                [nameof(CheckInDate)]);
+        }
+    }
 }

@@ -12,8 +12,8 @@ namespace HotelSystem.Server.Controllers;
 [Route("api/[controller]")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
 public class RoomsController(
-    RoomService roomService,
-    BookingService bookingService,
+    ICrudService<RoomRequest, RoomResponse> roomService,
+    IBookingService bookingService,
     ILogger<RoomsController> logger)
     : BaseCrudController<RoomRequest, RoomResponse>(roomService, logger)
 {

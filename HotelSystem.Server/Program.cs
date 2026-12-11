@@ -7,6 +7,10 @@ using HotelSystem.Infrastructure.EfCore.Repositories;
 using HotelSystem.Server.ExceptionHandlers;
 using Scalar.AspNetCore;
 using Microsoft.EntityFrameworkCore;
+using HotelSystem.Application.Contracts.Bookings;
+using HotelSystem.Application.Contracts.Clients;
+using HotelSystem.Application.Contracts.Rooms;
+using HotelSystem.Application.Contracts.RoomTypes;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,12 +30,22 @@ builder.Services.AddScoped<IRepository<RoomType>, EfRoomTypeRepository>();
 builder.Services.AddScoped<IRepository<Room>, EfRoomRepository>();
 builder.Services.AddScoped<IRepository<Booking>, EfBookingRepository>();
 
-// Регистрация сервисов приложения
-builder.Services.AddScoped<ClientService>();
-builder.Services.AddScoped<RoomTypeService>();
-builder.Services.AddScoped<RoomService>();
-builder.Services.AddScoped<BookingService>();
-builder.Services.AddScoped<AnalyticsService>();
+// Регистрация сервисов приложения через интерфейсы
+builder.Services.AddScoped<
+    ICrudService<ClientRequest, ClientResponse>,
+    ClientService>();
+
+builder.Services.AddScoped<
+    ICrudService<RoomTypeRequest, RoomTypeResponse>,
+    RoomTypeService>();
+
+builder.Services.AddScoped<
+    ICrudService<RoomRequest, RoomResponse>,
+    RoomService>();
+
+builder.Services.AddScoped<IBookingService, BookingService>();
+
+builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 var app = builder.Build();
 

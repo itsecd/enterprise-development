@@ -11,7 +11,7 @@ namespace HotelSystem.Application.Services;
 /// <summary>
 /// Сервис для выполнения аналитических запросов по данным гостиницы
 /// </summary>
-public class AnalyticsService(IRepository<Booking> bookingRepository)
+public class AnalyticsService(IRepository<Booking> bookingRepository) : IAnalyticsService
 {
     /// <summary>
     /// 1. Выводит клиентов, проживавших в номерах указанного типа, упорядоченных по ФИО

@@ -14,7 +14,7 @@ namespace HotelSystem.Server.Controllers;
 [Route("api/[controller]")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
 public class AnalyticsController(
-    AnalyticsService analyticsService,
+    IAnalyticsService analyticsService,
     ILogger<AnalyticsController> logger) : ControllerBase
 {
     /// <summary>

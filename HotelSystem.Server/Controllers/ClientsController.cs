@@ -11,8 +11,8 @@ namespace HotelSystem.Server.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class ClientsController(
-    ClientService clientService,
-    BookingService bookingService,
+    ICrudService<ClientRequest, ClientResponse> clientService,
+    IBookingService bookingService,
     ILogger<ClientsController> logger)
     : BaseCrudController<ClientRequest, ClientResponse>(clientService, logger)
 {

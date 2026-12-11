@@ -13,7 +13,7 @@ public class BookingService(
     IRepository<Booking> bookingRepository,
     IRepository<Client> clientRepository,
     IRepository<Room> roomRepository)
-    : ICrudService<BookingRequest, BookingResponse>
+    : IBookingService
 {
     /// <inheritdoc />
     public async Task<List<BookingResponse>> GetAllAsync() =>
