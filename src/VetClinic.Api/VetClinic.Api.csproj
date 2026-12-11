@@ -7,13 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Confluent.Kafka" Version="2.16.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\VetClinic.Application\VetClinic.Application.csproj" />
     <ProjectReference Include="..\VetClinic.Contracts\VetClinic.Contracts.csproj" />
+    <ProjectReference Include="..\VetClinic.Infrastructure.Kafka\VetClinic.Infrastructure.Kafka.csproj" />
     <ProjectReference Include="..\VetClinic.Infrastructure.Postgres\VetClinic.Infrastructure.Postgres.csproj" />
     <ProjectReference Include="..\VetClinic.ServiceDefaults\VetClinic.ServiceDefaults.csproj" />
   </ItemGroup>

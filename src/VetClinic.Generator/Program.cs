@@ -12,9 +12,9 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 
 builder.AddServiceDefaults();
 
-var bootstrapServers = Environment.GetEnvironmentVariable("KAFKA_BOOTSTRAP_SERVERS")
-    ?? builder.Configuration.GetConnectionString("kafka")
-    ?? throw new InvalidOperationException("Не задан адрес подключения к Kafka.");
+var bootstrapServers = builder.Configuration.GetConnectionString("kafka")
+    ?? throw new InvalidOperationException(
+        "Не задан адрес подключения к Kafka. Запустите приложение через Aspire.");
 
 builder.Services.AddSingleton(new ProducerConfig
 {

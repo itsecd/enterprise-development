@@ -10,8 +10,13 @@ public sealed class VetClinicDbContextFactory : IDesignTimeDbContextFactory<VetC
 {
     public VetClinicDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__vetclinic")
-            ?? "Host=localhost;Port=5432;Database=vetclinic;Username=postgres;Password=postgres";
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__vetclinic");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Для команд dotnet ef задайте ConnectionStrings__vetclinic. "
+                + "Например: ConnectionStrings__vetclinic='Host=localhost;Port=5432;Database=vetclinic;Username=postgres;Password=postgres'.");
+        }
 
         var options = new DbContextOptionsBuilder<VetClinicDbContext>()
             .UseNpgsql(connectionString)

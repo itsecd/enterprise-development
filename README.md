@@ -149,6 +149,9 @@ dotnet run --project src/VetClinic.Api
 ```
 dotnet tool restore
 
+# Для design-time команд фабрике нужна строка подключения.
+export ConnectionStrings__vetclinic='Host=localhost;Port=5432;Database=vetclinic;Username=postgres;Password=postgres'
+
 dotnet ef migrations add <Имя> \
   --project src/VetClinic.Infrastructure.Postgres \
   --startup-project src/VetClinic.Infrastructure.Postgres
@@ -167,8 +170,8 @@ dotnet ef database update \
 - `VetClinic.Generator` — консольное приложение на .NET 10. Оно использует Bogus и Confluent.Kafka и ссылается только на общую библиотеку контрактов и ServiceDefaults, без ссылок на API, Application или Infrastructure.
 - `AppointmentContract` и связанные с ним `OwnerContract`, `PetContract`, `VeterinarianContract` лежат в `VetClinic.Contracts/Messages`.
 - Генератор создаёт владельца, питомца, врача и запись на приём, сериализует контракт в JSON и отправляет его в топик `vetclinic.appointments`.
-- Если Kafka недоступна, генератор повторяет отправку с экспоненциальной задержкой. Консьюмер в API тоже переподключается к брокеру с задержкой.
-- API читает топик в `AppointmentConsumer`, а `AppointmentImportService` сохраняет владельца, питомца, врача и приём в одной транзакции Serializable.
+- Если Kafka недоступна, генератор повторяет отправку с экспоненциальной задержкой. Консьюмер в `VetClinic.Infrastructure.Kafka` тоже переподключается к брокеру с задержкой.
+- `AppointmentConsumer` в `VetClinic.Infrastructure.Kafka` читает топик, а `AppointmentImportService` сохраняет владельца, питомца, врача и приём в одной транзакции Serializable.
 - Таблица `processed_contracts` хранит `ExternalId` уже обработанных контрактов. Поэтому повторная доставка сообщения не создаёт дубликаты.
 - Некорректные сообщения отправляются в топик `vetclinic.appointments.invalid`, чтобы не блокировать очередь.
 - Aspire AppHost запускает PostgreSQL, Kafka и генератор; API ждёт готовности базы и брокера.
@@ -188,7 +191,7 @@ curl http://localhost:5081/api/appointments
 curl http://localhost:5081/api/owners
 ```
 
-Kafka в AppHost слушает хост-порт `19092`. Генератор можно отключить переменной `Generation__Enabled=false`, если нужно оставить только API и брокер.
+Адрес Kafka Aspire передаёт сам через `WithReference(kafka)` — фиксированный порт в коде не нужен. Генератор можно отключить переменной `Generation__Enabled=false`, если нужно оставить только API и брокер.
 
 ### Тесты
 
@@ -205,4 +208,4 @@ dotnet test --solution VetClinic.slnx --configuration Release --no-build
 
 Ключ `--solution` нужен, потому что тесты запускаются через Microsoft Testing Platform.
 
-Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Generator` — генератор контрактов, `VetClinic.Tests` — тесты.
+Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Infrastructure.Kafka` — консьюмер Kafka, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Generator` — генератор контрактов, `VetClinic.Tests` — тесты.

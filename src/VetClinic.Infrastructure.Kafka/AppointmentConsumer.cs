@@ -1,13 +1,14 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Confluent.Kafka.Admin;
 using VetClinic.Application.Services;
 using VetClinic.Contracts.Messages;
-using VetClinic.Domain.Exceptions;
 
-namespace VetClinic.Api.Consumers;
+namespace VetClinic.Infrastructure.Kafka;
 
 /// <summary>
 /// Читает контракты из Kafka и сохраняет их в PostgreSQL
@@ -58,14 +59,15 @@ public sealed class AppointmentConsumer(
                         {
                             await ImportAsync(record.Message, stoppingToken);
                         }
-                        catch (Exception exception) when (exception is JsonException
-                            or ValidationException
-                            or DomainRuleException
-                            or EntityNotFoundException
-                            or EntityInUseException)
+                        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                        {
+                            throw;
+                        }
+                        catch (Exception exception)
                         {
                             await SendToDeadLetterAsync(rejectedMessages, record, stoppingToken);
-                            logger.LogWarning(
+                            logger.LogError(
+                                exception,
                                 "Контракт {Key} отправлен в {Topic}: {Reason}",
                                 record.Message.Key,
                                 AppointmentContract.DeadLetterTopic,

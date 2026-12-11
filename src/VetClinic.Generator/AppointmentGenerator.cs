@@ -17,7 +17,7 @@ public sealed class AppointmentGenerator
         double MinWeight,
         double MaxWeight);
 
-    private static readonly AnimalTemplate[] Animals =
+    private static readonly AnimalTemplate[] _animals =
     [
         new(AnimalSpecies.Cat, 1, 1, ["Мурка", "Барсик", "Тиша", "Муся"], 2.5, 8),
         new(AnimalSpecies.Dog, 4, 3, ["Рекс", "Пальма", "Бим", "Найда"], 12, 40),
@@ -28,7 +28,7 @@ public sealed class AppointmentGenerator
         new(AnimalSpecies.Ferret, 14, 13, ["Фред", "Соня", "Шустрик"], 0.7, 2.2),
     ];
 
-    private static readonly string[] Rooms = ["101", "102", "201", "202"];
+    private static readonly string[] _rooms = ["101", "102", "201", "202"];
 
     private readonly Faker _faker;
 
@@ -47,7 +47,7 @@ public sealed class AppointmentGenerator
     /// </summary>
     public AppointmentContract Generate()
     {
-        var animal = _faker.PickRandom(Animals);
+        var animal = _faker.PickRandom(_animals);
         var owner = new OwnerContract(
             _faker.Name.FullName(),
             _faker.Phone.PhoneNumber("+7 9## ###-##-##"),
@@ -80,7 +80,7 @@ public sealed class AppointmentGenerator
             pet,
             veterinarian,
             visitDateTime,
-            _faker.PickRandom(Rooms),
+            _faker.PickRandom(_rooms),
             _faker.Random.Bool(0.3f));
     }
 }

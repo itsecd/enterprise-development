@@ -1,9 +1,8 @@
 using System.Text.Json.Serialization;
-using Confluent.Kafka;
 using Microsoft.Extensions.Hosting;
-using VetClinic.Api.Consumers;
 using VetClinic.Api.ExceptionHandling;
 using VetClinic.Application;
+using VetClinic.Infrastructure.Kafka;
 using VetClinic.Infrastructure.Postgres;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,21 +21,7 @@ builder.Services.AddVetClinicApplication();
 
 builder.AddPostgresClinic("vetclinic");
 
-var kafkaConnectionString = Environment.GetEnvironmentVariable("KAFKA_BOOTSTRAP_SERVERS")
-    ?? builder.Configuration.GetConnectionString("kafka");
-if (!string.IsNullOrWhiteSpace(kafkaConnectionString))
-{
-    builder.Services.AddSingleton(new ConsumerConfig
-    {
-        BootstrapServers = kafkaConnectionString,
-        GroupId = "vetclinic-api",
-        AutoOffsetReset = AutoOffsetReset.Earliest,
-        EnableAutoCommit = false,
-        AllowAutoCreateTopics = true,
-        BrokerAddressFamily = BrokerAddressFamily.V4
-    });
-    builder.Services.AddHostedService<AppointmentConsumer>();
-}
+builder.AddKafkaConsumer("kafka");
 
 var app = builder.Build();
 
