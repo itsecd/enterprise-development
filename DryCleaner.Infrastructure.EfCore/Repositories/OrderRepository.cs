@@ -152,6 +152,11 @@ public class OrderRepository(DryCleanerDbContext context) : IOrderRepository
     /// <inheritdoc />
     public async Task<IList<CustomerProcessingTimeResult>> GetCustomersWithLongestProcessingAsync()
     {
+        if (!await context.Orders.AnyAsync())
+        {
+            return new List<CustomerProcessingTimeResult>();
+        }
+
         var maxDays = await context.Orders.MaxAsync(o => o.CompletionDays);
 
         return await context.Orders
