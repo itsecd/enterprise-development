@@ -83,6 +83,7 @@ public class AnalyticsController(IAnalyticsService analyticsService, ILogger<Ana
     /// </summary>
     [HttpGet("popular-categories")]
     [ProducesResponseType(typeof(IList<CategoryPopularityDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IList<CategoryPopularityDto>>> GetPopularCategories([FromQuery] DateOnly start, [FromQuery] DateOnly end)
     {
@@ -108,6 +109,7 @@ public class AnalyticsController(IAnalyticsService analyticsService, ILogger<Ana
     /// </summary>
     [HttpGet("unpopular-categories")]
     [ProducesResponseType(typeof(IList<CategoryPopularityDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IList<CategoryPopularityDto>>> GetUnpopularCategories([FromQuery] DateOnly start, [FromQuery] DateOnly end)
     {
