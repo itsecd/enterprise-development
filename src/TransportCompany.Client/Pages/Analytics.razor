@@ -1,0 +1,78 @@
+@page "/analytics"
+@inject TransportApiClient Api
+
+<h1>Аналитика</h1>
+@if (error is not null)
+{
+    <p class="error" role="alert">@error</p>
+}
+else if (topDrivers is null || topClients is null || tripCounts is null || inTransit is null)
+{
+    <p>Загрузка…</p>
+}
+else
+{
+    <h2>Водители по числу рейсов</h2>
+    <table>
+        <thead><tr><th>Водитель</th><th>Рейсов</th></tr></thead>
+        <tbody>
+            @foreach (var driver in topDrivers)
+            {
+                <tr><td>@driver.DriverName</td><td>@driver.TripCount</td></tr>
+            }
+        </tbody>
+    </table>
+    <h2>Клиенты по затратам</h2>
+    <table>
+        <thead><tr><th>Клиент</th><th>Сумма</th></tr></thead>
+        <tbody>
+            @foreach (var client in topClients)
+            {
+                <tr><td>@client.ClientName</td><td>@client.TotalCost</td></tr>
+            }
+        </tbody>
+    </table>
+    <h2>Количество рейсов по транспорту</h2>
+    <table>
+        <thead><tr><th>Транспорт</th><th>Рейсов</th></tr></thead>
+        <tbody>
+            @foreach (var vehicle in tripCounts)
+            {
+                <tr><td>@vehicle.LicensePlate</td><td>@vehicle.TripCount</td></tr>
+            }
+        </tbody>
+    </table>
+    <h2>Транспорт в рейсе</h2>
+    <table>
+        <thead><tr><th>Номер</th><th>Грузоподъёмность</th></tr></thead>
+        <tbody>
+            @foreach (var vehicle in inTransit)
+            {
+                <tr><td>@vehicle.LicensePlate</td><td>@vehicle.LoadCapacity</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<TopDriverDto>? topDrivers;
+    private IReadOnlyList<TopClientDto>? topClients;
+    private IReadOnlyList<VehicleTripCountDto>? tripCounts;
+    private IReadOnlyList<VehicleDto>? inTransit;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            topDrivers = await Api.GetListAsync<TopDriverDto>("api/Analytic/top-drivers");
+            topClients = await Api.GetListAsync<TopClientDto>("api/Analytic/top-clients-by-cost");
+            tripCounts = await Api.GetListAsync<VehicleTripCountDto>("api/Analytic/vehicle-trip-counts");
+            inTransit = await Api.GetListAsync<VehicleDto>("api/Analytic/vehicles-in-transit");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            error = ex.Message;
+        }
+    }
+}

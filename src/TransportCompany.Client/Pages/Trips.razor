@@ -1,0 +1,135 @@
+@page "/trips"
+@inject TransportApiClient Api
+
+<h1>Рейсы</h1>
+
+@if (error is not null)
+{
+    <p class="error" role="alert">@error</p>
+}
+
+@if (trips is null)
+{
+    <p>Загрузка…</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr><th>ID</th><th>Откуда</th><th>Куда</th><th>Дата</th><th>Водитель</th><th>ТС</th><th>Клиент</th><th>Статус</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var trip in trips)
+            {
+                <tr>
+                    <td>@trip.Id</td><td>@trip.Origin</td><td>@trip.Destination</td>
+                    <td>@trip.Date?.ToShortDateString()</td><td>@trip.DriverId</td><td>@trip.VehicleId</td>
+                    <td>@trip.ClientId</td><td>@trip.Status</td>
+                    <td><button type="button" @onclick="() => DeleteAsync(trip.Id)">Удалить</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h2>Новый рейс</h2>
+<EditForm Model="@form" OnValidSubmit="CreateAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <label>Водитель
+        <InputSelect @bind-Value="form.DriverId">
+            <option value="0">Выберите водителя</option>
+            @foreach (var driver in drivers)
+            {
+                <option value="@driver.Id">@driver.FullName</option>
+            }
+        </InputSelect>
+    </label>
+    <label>Транспорт
+        <InputSelect @bind-Value="form.VehicleId">
+            <option value="0">Выберите транспорт</option>
+            @foreach (var vehicle in vehicles)
+            {
+                <option value="@vehicle.Id">@vehicle.LicensePlate</option>
+            }
+        </InputSelect>
+    </label>
+    <label>Клиент
+        <InputSelect @bind-Value="form.ClientId">
+            <option value="0">Выберите клиента</option>
+            @foreach (var client in clients)
+            {
+                <option value="@client.Id">@client.Name</option>
+            }
+        </InputSelect>
+    </label>
+    <label>Откуда <InputText @bind-Value="form.Origin" /></label>
+    <label>Куда <InputText @bind-Value="form.Destination" /></label>
+    <label>Дата <InputDate @bind-Value="form.Date" /></label>
+    <label>Груз, т <InputNumber @bind-Value="form.CargoWeight" /></label>
+    <label>Стоимость <InputNumber @bind-Value="form.TransportationCost" /></label>
+    <label>Статус
+        <InputSelect @bind-Value="form.Status">
+            @foreach (var status in Enum.GetValues<TripStatus>())
+            {
+                <option value="@status">@status</option>
+            }
+        </InputSelect>
+    </label>
+    <button type="submit">Создать</button>
+</EditForm>
+
+@code {
+    private IReadOnlyList<TripDto>? trips;
+    private IReadOnlyList<DriverDto> drivers = [];
+    private IReadOnlyList<VehicleDto> vehicles = [];
+    private IReadOnlyList<ClientDto> clients = [];
+    private TripFormModel form = new();
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await ReloadAsync();
+            drivers = await Api.GetListAsync<DriverDto>("api/Driver");
+            vehicles = await Api.GetListAsync<VehicleDto>("api/Vehicle");
+            clients = await Api.GetListAsync<ClientDto>("api/Client");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task ReloadAsync() => trips = await Api.GetListAsync<TripDto>("api/Trip");
+
+    private async Task CreateAsync()
+    {
+        try
+        {
+            error = null;
+            await Api.CreateTripAsync(form.ToDto());
+            form = new();
+            await ReloadAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        try
+        {
+            error = null;
+            await Api.DeleteTripAsync(id);
+            await ReloadAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            error = ex.Message;
+        }
+    }
+}

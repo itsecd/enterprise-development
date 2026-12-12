@@ -1,0 +1,78 @@
+@page "/directories"
+@inject TransportApiClient Api
+
+<h1>Справочники</h1>
+@if (error is not null)
+{
+    <p class="error" role="alert">@error</p>
+}
+else if (clients is null || drivers is null || vehicles is null || models is null)
+{
+    <p>Загрузка…</p>
+}
+else
+{
+    <h2>Клиенты</h2>
+    <table>
+        <thead><tr><th>ID</th><th>Название</th><th>Телефон</th></tr></thead>
+        <tbody>
+            @foreach (var client in clients)
+            {
+                <tr><td>@client.Id</td><td>@client.Name</td><td>@client.Phone</td></tr>
+            }
+        </tbody>
+    </table>
+    <h2>Водители</h2>
+    <table>
+        <thead><tr><th>ID</th><th>Имя</th><th>Стаж</th><th>Категория</th></tr></thead>
+        <tbody>
+            @foreach (var driver in drivers)
+            {
+                <tr><td>@driver.Id</td><td>@driver.FullName</td><td>@driver.Experience</td><td>@driver.License</td></tr>
+            }
+        </tbody>
+    </table>
+    <h2>Модели транспорта</h2>
+    <table>
+        <thead><tr><th>ID</th><th>Тип кузова</th><th>Объём</th></tr></thead>
+        <tbody>
+            @foreach (var model in models)
+            {
+                <tr><td>@model.Id</td><td>@model.BodyType</td><td>@model.BodyVolume</td></tr>
+            }
+        </tbody>
+    </table>
+    <h2>Транспорт</h2>
+    <table>
+        <thead><tr><th>ID</th><th>Номер</th><th>Модель ID</th><th>Грузоподъёмность</th></tr></thead>
+        <tbody>
+            @foreach (var vehicle in vehicles)
+            {
+                <tr><td>@vehicle.Id</td><td>@vehicle.LicensePlate</td><td>@vehicle.ModelId</td><td>@vehicle.LoadCapacity</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<ClientDto>? clients;
+    private IReadOnlyList<DriverDto>? drivers;
+    private IReadOnlyList<VehicleDto>? vehicles;
+    private IReadOnlyList<VehicleModelDto>? models;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            clients = await Api.GetListAsync<ClientDto>("api/Client");
+            drivers = await Api.GetListAsync<DriverDto>("api/Driver");
+            models = await Api.GetListAsync<VehicleModelDto>("api/VehicleModel");
+            vehicles = await Api.GetListAsync<VehicleDto>("api/Vehicle");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            error = ex.Message;
+        }
+    }
+}
