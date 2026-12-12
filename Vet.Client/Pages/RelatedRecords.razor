@@ -1,0 +1,36 @@
+@page "/owners/{OwnerId:int}/pets"
+@page "/pets/{PetId:int}/appointments"
+@page "/veterinarians/{VeterinarianId:int}/appointments"
+
+@if (OwnerId is int owner)
+{
+    <RelatedList @key="owner" TItem="PetDto" Title="@($"Питомцы владельца №{owner}")"
+                 BackLink="/owners" BackTitle="Владельцы" Path="@($"api/owners/{owner}/pets")"
+                 Columns="VetTables.Pets" />
+}
+else if (PetId is int pet)
+{
+    <RelatedList @key="(nameof(PetId), pet)" TItem="AppointmentDto" Title="@($"Приёмы питомца №{pet}")"
+                 BackLink="/pets" BackTitle="Питомцы" Path="@($"api/pets/{pet}/appointments")"
+                 Columns="VetTables.Appointments" />
+}
+else if (VeterinarianId is int vet)
+{
+    <RelatedList @key="(nameof(VeterinarianId), vet)" TItem="AppointmentDto" Title="@($"Приёмы ветеринара №{vet}")"
+                 BackLink="/veterinarians" BackTitle="Ветеринары" Path="@($"api/veterinarians/{vet}/appointments")"
+                 Columns="VetTables.Appointments" />
+}
+
+@code {
+    /// <summary>Идентификатор владельца</summary>
+    [Parameter]
+    public int? OwnerId { get; set; }
+
+    /// <summary>Идентификатор питомца</summary>
+    [Parameter]
+    public int? PetId { get; set; }
+
+    /// <summary>Идентификатор ветеринара</summary>
+    [Parameter]
+    public int? VeterinarianId { get; set; }
+}

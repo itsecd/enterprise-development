@@ -1,0 +1,24 @@
+@page "/specializations"
+
+<EntityPage TItem="SpecializationDto" TForm="SpecializationForm" TRequest="SpecializationCreateUpdateDto"
+            Title="Специализации" Description="Специальности ветеринаров и виды животных"
+            Path="api/specializations" Columns="VetTables.Specializations" GetId="item => item.Id"
+            ToForm="FromDto" ToRequest="ToDto">
+    <Editor Context="form">
+        <label>Название <InputText @bind-Value="form.Name" /></label>
+        <label>
+            Виды животных
+            <InputSelect @bind-Value="form.Species" size="7" aria-describedby="select-hint">
+                <SpeciesOptions />
+            </InputSelect>
+            <small id="select-hint">Удерживайте Ctrl или ⌘ для выбора нескольких видов</small>
+        </label>
+    </Editor>
+</EntityPage>
+
+@code {
+    private static SpecializationForm FromDto(SpecializationDto specialization) =>
+        new() { Name = specialization.Name, Species = specialization.Species.ToArray() };
+
+    private static SpecializationCreateUpdateDto ToDto(SpecializationForm form) => new(form.Name, form.Species);
+}

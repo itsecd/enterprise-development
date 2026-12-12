@@ -1,0 +1,27 @@
+@page "/owners"
+
+<EntityPage TItem="OwnerDto" TForm="OwnerForm" TRequest="OwnerCreateUpdateDto"
+            Title="Владельцы" Description="Контакты владельцев и их питомцы"
+            Path="api/owners" Columns="VetTables.Owners" GetId="item => item.Id"
+            ToForm="FromDto" ToRequest="ToDto">
+    <Editor Context="form">
+        <label>ФИО <InputText @bind-Value="form.FullName" /></label>
+        <label>Телефон <InputText type="tel" @bind-Value="form.PhoneNumber" /></label>
+        <label>Адрес <InputText @bind-Value="form.Address" /></label>
+    </Editor>
+    <RelatedLinks Context="owner">
+        <a class="button" href="@($"/owners/{owner.Id}/pets")">Питомцы владельца</a>
+    </RelatedLinks>
+</EntityPage>
+
+@code {
+    private static OwnerForm FromDto(OwnerDto owner) => new()
+    {
+        FullName = owner.FullName,
+        Address = owner.Address,
+        PhoneNumber = owner.PhoneNumber
+    };
+
+    private static OwnerCreateUpdateDto ToDto(OwnerForm form) =>
+        new(form.FullName, form.Address, form.PhoneNumber);
+}

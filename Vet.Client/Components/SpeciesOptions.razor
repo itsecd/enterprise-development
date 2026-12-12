@@ -1,0 +1,4 @@
+@foreach (var species in Enum.GetValues<Species>())
+{
+    <option value="@species">@VetTables.SpeciesName(species)</option>
+}

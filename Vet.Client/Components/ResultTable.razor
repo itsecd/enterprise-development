@@ -1,0 +1,84 @@
+@typeparam TItem
+
+@if (Items.Count == 0)
+{
+    <p class="notice">Записей нет</p>
+}
+else
+{
+    <div class="panel table-wrap">
+        <table aria-label="@Title">
+            <thead>
+                <tr>
+                    @foreach (var column in Columns)
+                    {
+                        <th scope="col">@column.Title</th>
+                    }
+                    @if (Actions is not null)
+                    {
+                        <th scope="col">Действия</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Items.Skip((_page - 1) * PageSize).Take(PageSize))
+                {
+                    <tr @key="item">
+                        @foreach (var column in Columns)
+                        {
+                            <td>@(column.Value(item) ?? "—")</td>
+                        }
+                        @if (Actions is not null)
+                        {
+                            <td><div class="actions row-actions">@Actions(item)</div></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (PageCount > 1)
+    {
+        <nav class="actions pagination" aria-label="Страницы таблицы">
+            <button type="button" @onclick="() => _page--" disabled="@(_page == 1)">Назад</button>
+            <span>Страница @_page из @PageCount</span>
+            <button type="button" @onclick="() => _page++" disabled="@(_page == PageCount)">Далее</button>
+        </nav>
+    }
+}
+
+@code {
+    private const int PageSize = 25;
+    private int _page = 1;
+    private int PageCount => (Items.Count + PageSize - 1) / PageSize;
+    private IReadOnlyList<TItem>? _previousItems;
+
+    /// <summary>Название таблицы</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>Записи для вывода</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TItem> Items { get; set; } = [];
+
+    /// <summary>Столбцы таблицы</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TableColumn<TItem>> Columns { get; set; } = [];
+
+    /// <summary>Разметка действий для строки</summary>
+    [Parameter]
+    public RenderFragment<TItem>? Actions { get; set; }
+
+    /// <summary>Уточняет номер текущей страницы после изменения списка</summary>
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_previousItems, Items))
+        {
+            _previousItems = Items;
+            _page = 1;
+        }
+
+        _page = Math.Clamp(_page, 1, Math.Max(1, PageCount));
+    }
+}

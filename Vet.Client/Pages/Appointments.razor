@@ -1,0 +1,57 @@
+@page "/appointments"
+@inject VetApiClient Api
+
+<EntityPage TItem="AppointmentDto" TForm="AppointmentFormModel" TRequest="AppointmentCreateUpdateDto"
+            Title="Журнал приёмов" Description="Расписание и история визитов"
+            Path="api/appointments" Columns="VetTables.Appointments" GetId="item => item.Id"
+            ToForm="FromDto" ToRequest="form => form.ToDto()" LoadOptions="LoadOptionsAsync"
+            SortItems="items => items.OrderByDescending(item => item.AppointmentDateTime).ToArray()">
+    <Editor Context="form">
+        <label>
+            Питомец
+            <InputSelect @bind-Value="form.PetId">
+                <option value="0">Выберите питомца</option>
+                @foreach (var pet in _pets)
+                {
+                    <option value="@pet.Id">@pet.Name · @pet.Owner.FullName</option>
+                }
+            </InputSelect>
+        </label>
+        <label>
+            Ветеринар
+            <InputSelect @bind-Value="form.VeterinarianId">
+                <option value="0">Выберите ветеринара</option>
+                @foreach (var vet in _veterinarians)
+                {
+                    <option value="@vet.Id">@vet.FullName</option>
+                }
+            </InputSelect>
+        </label>
+        <label>Дата и время <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="form.AppointmentDateTime" /></label>
+        <label>Кабинет <InputNumber @bind-Value="form.RoomNumber" /></label>
+        <label class="checkbox"><InputCheckbox @bind-Value="form.IsRepeat" /> Повторный приём</label>
+    </Editor>
+</EntityPage>
+
+@code {
+    private PetDto[] _pets = [];
+    private VeterinarianDto[] _veterinarians = [];
+
+    private async Task LoadOptionsAsync()
+    {
+        var pets = Api.GetAsync<PetDto[]>("api/pets");
+        var veterinarians = Api.GetAsync<VeterinarianDto[]>("api/veterinarians");
+        await Task.WhenAll(pets, veterinarians);
+        _pets = (await pets).OrderBy(item => item.Name).ToArray();
+        _veterinarians = (await veterinarians).OrderBy(item => item.FullName).ToArray();
+    }
+
+    private static AppointmentFormModel FromDto(AppointmentDto item) => new()
+    {
+        PetId = item.Pet.Id,
+        VeterinarianId = item.Veterinarian.Id,
+        AppointmentDateTime = item.AppointmentDateTime,
+        RoomNumber = item.RoomNumber,
+        IsRepeat = item.IsRepeat
+    };
+}

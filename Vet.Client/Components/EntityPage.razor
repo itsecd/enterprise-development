@@ -1,0 +1,251 @@
+@typeparam TItem where TItem : class
+@typeparam TForm where TForm : class, new()
+@typeparam TRequest
+@inject VetApiClient Api
+@inject ILogger<EntityPage<TItem, TForm, TRequest>> Logger
+
+<PageTitle>@Title · Vet</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>@Title</h1>
+        <p>@Description</p>
+    </div>
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@_request.IsBusy">Обновить</button>
+        <button type="button" class="primary" @onclick="NewAsync" disabled="@_request.IsBusy">Добавить</button>
+    </div>
+</header>
+
+<RequestNotice IsBusy="_request.IsBusy" Error="@_request.Error" />
+@if (_message is not null)
+{
+    <p class="notice success" role="status">@_message</p>
+}
+
+@if (_form is not null)
+{
+    <section class="panel editor" aria-labelledby="editor-heading">
+        <h2 id="editor-heading" tabindex="-1" @ref="_panelHeading">@(_editingId is null ? "Новая запись" : $"Изменить запись №{_editingId}")</h2>
+        <EditForm @key="_form" Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <fieldset disabled="@_request.IsBusy" class="form-grid">
+                @Editor(_form)
+                <div class="actions">
+                    <button type="submit" class="primary">Сохранить</button>
+                    <button type="button" @onclick="ClearSelection">Отмена</button>
+                </div>
+            </fieldset>
+        </EditForm>
+    </section>
+}
+
+@if (_selected is not null)
+{
+    <section class="panel editor" aria-labelledby="details-heading">
+        <div class="panel-heading">
+            <h2 id="details-heading" tabindex="-1" @ref="_panelHeading">Запись №@GetId(_selected)</h2>
+            <button type="button" @onclick="ClearSelection">Закрыть</button>
+        </div>
+        <dl class="details">
+            @foreach (var column in Columns)
+            {
+                <div><dt>@column.Title</dt><dd>@(column.Value(_selected) ?? "—")</dd></div>
+            }
+        </dl>
+        @if (RelatedLinks is not null)
+        {
+            <div class="actions">@RelatedLinks(_selected)</div>
+        }
+    </section>
+}
+
+@if (_deleteId is int deleteId)
+{
+    <section class="panel editor" aria-labelledby="delete-heading">
+        <h2 id="delete-heading" tabindex="-1" @ref="_panelHeading">Удалить запись №@deleteId?</h2>
+        <div class="actions">
+            <button type="button" class="danger" @onclick="DeleteAsync" disabled="@_request.IsBusy">Удалить запись</button>
+            <button type="button" @onclick="ClearSelection" disabled="@_request.IsBusy">Отмена</button>
+        </div>
+    </section>
+}
+
+@if (_items is not null)
+{
+    <div class="list-tools">
+        <span>Всего записей: @_items.Length</span>
+        <form class="actions" @onsubmit="FindAsync" @onsubmit:preventDefault>
+            <label for="find-id">Номер записи</label>
+            <input id="find-id" type="number" min="1" required @bind="_findId" />
+            <button type="submit" disabled="@_request.IsBusy">Найти</button>
+        </form>
+    </div>
+    <ResultTable Items="_items" Columns="Columns" Title="@Title">
+        <Actions Context="item">
+            <button type="button" @onclick="() => ViewAsync(GetId(item))" disabled="@_request.IsBusy">Просмотр</button>
+            <button type="button" @onclick="() => EditAsync(GetId(item))" disabled="@_request.IsBusy">Изменить</button>
+            <button type="button" class="danger" @onclick="() => ConfirmDelete(GetId(item))" disabled="@_request.IsBusy">Удалить</button>
+        </Actions>
+    </ResultTable>
+}
+
+@code {
+    /// <summary>Название раздела</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>Пояснение под заголовком</summary>
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = "";
+
+    /// <summary>Маршрут коллекции в API</summary>
+    [Parameter, EditorRequired]
+    public string Path { get; set; } = "";
+
+    /// <summary>Поля списка и карточки</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TableColumn<TItem>> Columns { get; set; } = [];
+
+    /// <summary>Функция получения идентификатора записи</summary>
+    [Parameter, EditorRequired]
+    public Func<TItem, int> GetId { get; set; } = null!;
+
+    /// <summary>Функция заполнения формы из записи</summary>
+    [Parameter, EditorRequired]
+    public Func<TItem, TForm> ToForm { get; set; } = null!;
+
+    /// <summary>Функция преобразования формы в данные запроса</summary>
+    [Parameter, EditorRequired]
+    public Func<TForm, TRequest> ToRequest { get; set; } = null!;
+
+    /// <summary>Разметка полей формы</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment<TForm> Editor { get; set; } = null!;
+
+    /// <summary>Функция загрузки вариантов для полей формы</summary>
+    [Parameter]
+    public Func<Task>? LoadOptions { get; set; }
+
+    /// <summary>Функция сортировки списка</summary>
+    [Parameter]
+    public Func<TItem[], TItem[]>? SortItems { get; set; }
+
+    /// <summary>Ссылки на связанные записи</summary>
+    [Parameter]
+    public RenderFragment<TItem>? RelatedLinks { get; set; }
+
+    private readonly RequestState _request = new();
+    private TItem[]? _items;
+    private TItem? _selected;
+    private TForm? _form;
+    private int? _editingId;
+    private int? _deleteId;
+    private int? _findId;
+    private string? _message;
+    private ElementReference _panelHeading;
+    private bool _focusPanel;
+
+    /// <summary>Загружает список записей при открытии страницы</summary>
+    /// <returns>Задача загрузки списка</returns>
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    /// <summary>Переводит фокус на заголовок открытой карточки, формы или подтверждения</summary>
+    /// <param name="firstRender">Признак первого отображения компонента</param>
+    /// <returns>Задача установки фокуса</returns>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPanel)
+        {
+            _focusPanel = false;
+            await _panelHeading.FocusAsync();
+        }
+    }
+
+    private Task LoadAsync() => _request.RunAsync(async () =>
+    {
+        _message = null;
+        var items = await Api.GetAsync<TItem[]>(Path);
+        _items = SortItems?.Invoke(items) ?? items;
+    }, Logger);
+
+    private Task FindAsync() => _findId is int id && id > 0 ? ViewAsync(id) : Task.CompletedTask;
+
+    private Task ViewAsync(int id) => _request.RunAsync(async () =>
+    {
+        ClearSelection();
+        _selected = await Api.GetAsync<TItem>($"{Path}/{id}");
+        _focusPanel = true;
+    }, Logger);
+
+    private Task NewAsync() => _request.RunAsync(async () =>
+    {
+        ClearSelection();
+        if (LoadOptions is not null)
+        {
+            await LoadOptions();
+        }
+
+        _form = new();
+        _focusPanel = true;
+    }, Logger);
+
+    private Task EditAsync(int id) => _request.RunAsync(async () =>
+    {
+        ClearSelection();
+        var item = await Api.GetAsync<TItem>($"{Path}/{id}");
+        if (LoadOptions is not null)
+        {
+            await LoadOptions();
+        }
+
+        _form = ToForm(item);
+        _editingId = id;
+        _focusPanel = true;
+    }, Logger);
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        var dto = ToRequest(_form);
+        if (await _request.RunAsync(() => _editingId is int id
+            ? Api.UpdateAsync($"{Path}/{id}", dto)
+            : Api.CreateAsync(Path, dto), Logger))
+        {
+            ClearSelection();
+            await LoadAsync();
+            _message = "Запись сохранена";
+        }
+    }
+
+    private void ConfirmDelete(int id)
+    {
+        ClearSelection();
+        _deleteId = id;
+        _focusPanel = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_deleteId is int id && await _request.RunAsync(() => Api.DeleteAsync($"{Path}/{id}"), Logger))
+        {
+            ClearSelection();
+            await LoadAsync();
+            _message = "Запись удалена";
+        }
+    }
+
+    private void ClearSelection()
+    {
+        _selected = null;
+        _form = null;
+        _editingId = null;
+        _deleteId = null;
+        _message = null;
+    }
+}
