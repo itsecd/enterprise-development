@@ -1,4 +1,5 @@
 ﻿using DryCleaner.Domain.Entities;
+using DryCleaner.Domain.Models;
 
 namespace DryCleaner.Domain.Repositories;
 
@@ -13,17 +14,27 @@ public interface IOrderRepository : IRepository<Order>
     Task<IList<Order>> GetInProgressOrdersAsync();
 
     /// <summary>
-    /// Получить заказы за указанный период
+    /// Получить топ 5 клиентов по предметам в химчистке
     /// </summary>
-    Task<IList<Order>> GetOrdersByPeriodAsync(DateOnly start, DateOnly end);
+    Task<IList<CustomerOrderCountResult>> GetTop5CustomersByItemsAsync(DateOnly start, DateOnly end);
 
     /// <summary>
-    /// Получить заказы с наибольшим сроком выполнения
+    /// Получить топ 5 наиболее популярных категории
     /// </summary>
-    Task<IList<Order>> GetOrdersWithMaxCompletionDaysAsync();
+    Task<IList<CategoryOrderCountResult>> GetTop5PopularCategoriesAsync(DateOnly start, DateOnly end);
 
     /// <summary>
-    /// Получить все заказы с подгруженными клиентами и изделиями
+    /// Получить топ 5 наименее популярных категории
     /// </summary>
-    Task<IList<Order>> GetAllWithDetailsAsync();
+    Task<IList<CategoryOrderCountResult>> GetTop5UnpopularCategoriesAsync(DateOnly start, DateOnly end);
+
+    /// <summary>
+    /// Получить клиента с наибольшими тратами
+    /// </summary>
+    Task<CustomerTotalSpentResult?> GetCustomerWithMaxTotalSpentAsync();
+
+    /// <summary>
+    /// Получить клиента с наибольшим временем обработки заказа
+    /// </summary>
+    Task<IList<CustomerProcessingTimeResult>> GetCustomersWithLongestProcessingAsync();
 }

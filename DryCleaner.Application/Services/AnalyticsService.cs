@@ -27,90 +27,65 @@ public class AnalyticsService(IOrderRepository orderRepository) : IAnalyticsServ
     /// <inheritdoc />
     public async Task<IList<CustomerOrderCountDto>> GetTop5CustomersByItemsAsync(DateOnly periodStart, DateOnly periodEnd)
     {
-        var orders = await orderRepository.GetOrdersByPeriodAsync(periodStart, periodEnd);
+        var results = await orderRepository.GetTop5CustomersByItemsAsync(periodStart, periodEnd);
 
-        return orders
-            .GroupBy(o => o.CustomerId)
-            .Select(group => new CustomerOrderCountDto(
-                group.Key,
-                $"{group.First().Customer.LastName} {group.First().Customer.FirstName}",
-                group.Count()))
-            .OrderByDescending(x => x.OrderCount)
-            .ThenBy(x => x.CustomerName)
-            .Take(5)
+        return results.Select(r => new CustomerOrderCountDto(
+            r.CustomerId,
+            r.CustomerName,
+            r.OrderCount))
             .ToList();
     }
 
     /// <inheritdoc />
     public async Task<IList<OrderProcessingTimeDto>> GetCustomersWithLongestProcessingAsync()
     {
-        var orders = await orderRepository.GetOrdersWithMaxCompletionDaysAsync();
-        if (!orders.Any()) return new List<OrderProcessingTimeDto>();
+        var results = await orderRepository.GetCustomersWithLongestProcessingAsync();
 
-        var maxDays = orders.First().CompletionDays;
-
-        return orders
-            .Select(o => o.Customer)
-            .DistinctBy(c => c.Id)
-            .OrderBy(c => c.LastName)
-            .ThenBy(c => c.FirstName)
-            .Select(c => new OrderProcessingTimeDto(
-                c.Id,
-                $"{c.LastName} {c.FirstName}",
-                maxDays))
+        return results.Select(r => new OrderProcessingTimeDto(
+            r.CustomerId,
+            r.CustomerName,
+            r.CompletionDays))
             .ToList();
     }
 
     /// <inheritdoc />
     public async Task<IList<CategoryPopularityDto>> GetTop5PopularCategoriesAsync(DateOnly start, DateOnly end)
     {
-        var orders = await orderRepository.GetOrdersByPeriodAsync(start, end);
+        var results = await orderRepository.GetTop5PopularCategoriesAsync(start, end);
 
-        return orders
-            .GroupBy(o => o.Item.CategoryId)
-            .Select(group => new CategoryPopularityDto(
-                group.Key,
-                group.First().Item.Category.Name,
-                group.Count()))
-            .OrderByDescending(x => x.OrderCount)
-            .ThenBy(x => x.CategoryName)
-            .Take(5)
+        return results.Select(r => new CategoryPopularityDto(
+            r.CategoryId,
+            r.CategoryName,
+            r.OrderCount))
             .ToList();
     }
 
     /// <inheritdoc />
     public async Task<IList<CategoryPopularityDto>> GetTop5UnpopularCategoriesAsync(DateOnly start, DateOnly end)
     {
-        var orders = await orderRepository.GetOrdersByPeriodAsync(start, end);
+        var results = await orderRepository.GetTop5UnpopularCategoriesAsync(start, end);
 
-        return orders
-            .GroupBy(o => o.Item.CategoryId)
-            .Select(group => new CategoryPopularityDto(
-                group.Key,
-                group.First().Item.Category.Name,
-                group.Count()))
-            .Where(x => x.OrderCount > 0)
-            .OrderBy(x => x.OrderCount)
-            .ThenBy(x => x.CategoryName)
-            .Take(5)
+        return results.Select(r => new CategoryPopularityDto(
+            r.CategoryId,
+            r.CategoryName,
+            r.OrderCount))
             .ToList();
     }
 
     /// <inheritdoc />
     public async Task<TotalSpentCustomerDto?> GetCustomerWithMaxTotalSpentAsync()
     {
-        var orders = await orderRepository.GetAllWithDetailsAsync();
+        var result = await orderRepository.GetCustomerWithMaxTotalSpentAsync();
 
-        return orders
-            .GroupBy(o => o.CustomerId)
-            .Select(group => new TotalSpentCustomerDto(
-                group.Key,
-                group.First().Customer.LastName,
-                group.First().Customer.FirstName,
-                group.First().Customer.Patronymic,
-                group.Sum(o => o.Item.Category.Price)))
-            .OrderByDescending(c => c.TotalSpentAmount)
-            .ThenBy(c => c.CustomerId)
-            .FirstOrDefault();
+        if (result is null) return null;
+
+        var nameParts = result.CustomerName.Split(' ');
+
+        return new TotalSpentCustomerDto(
+            result.CustomerId,
+            nameParts.Length > 0 ? nameParts[0] : "",
+            nameParts.Length > 1 ? nameParts[1] : "",
+            result.Patronymic,
+            result.TotalSpentAmount);
     }
 }

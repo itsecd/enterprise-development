@@ -1,5 +1,6 @@
 ﻿using DryCleaner.Domain.Entities;
 using DryCleaner.Domain.Repositories;
+using DryCleaner.Domain.Models;
 using DryCleaner.Shared.Enums;
 using DryCleaner.Infrastructure.EfCore.Data;
 using Microsoft.EntityFrameworkCore;
@@ -78,34 +79,90 @@ public class OrderRepository(DryCleanerDbContext context) : IOrderRepository
     }
 
     /// <inheritdoc />
-    public async Task<IList<Order>> GetOrdersByPeriodAsync(DateOnly start, DateOnly end)
+    public async Task<IList<CustomerOrderCountResult>> GetTop5CustomersByItemsAsync(DateOnly start, DateOnly end)
     {
         return await context.Orders
-            .Include(o => o.Customer)
-            .Include(o => o.Item).ThenInclude(i => i.Category)
             .Where(o => o.AcceptanceDate >= start && o.AcceptanceDate <= end)
+            .GroupBy(o => o.CustomerId)
+            .Select(g => new CustomerOrderCountResult(
+                g.Key,
+                g.First().Customer.LastName + " " + g.First().Customer.FirstName,
+                g.Count()
+            ))
+            .OrderByDescending(x => x.OrderCount)
+            .ThenBy(x => x.CustomerName)
+            .Take(5)
             .AsNoTracking()
             .ToListAsync();
     }
 
     /// <inheritdoc />
-    public async Task<IList<Order>> GetOrdersWithMaxCompletionDaysAsync()
+    public async Task<IList<CategoryOrderCountResult>> GetTop5PopularCategoriesAsync(DateOnly start, DateOnly end)
+    {
+        return await context.Orders
+            .Where(o => o.AcceptanceDate >= start && o.AcceptanceDate <= end)
+            .GroupBy(o => o.Item.CategoryId)
+            .Select(g => new CategoryOrderCountResult(
+                g.Key,
+                g.First().Item.Category.Name,
+                g.Count()
+            ))
+            .OrderByDescending(x => x.OrderCount)
+            .ThenBy(x => x.CategoryName)
+            .Take(5)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<IList<CategoryOrderCountResult>> GetTop5UnpopularCategoriesAsync(DateOnly start, DateOnly end)
+    {
+        return await context.Orders
+            .Where(o => o.AcceptanceDate >= start && o.AcceptanceDate <= end)
+            .GroupBy(o => o.Item.CategoryId)
+            .Select(g => new CategoryOrderCountResult(
+                g.Key,
+                g.First().Item.Category.Name,
+                g.Count()
+            ))
+            .Where(x => x.OrderCount > 0)
+            .OrderBy(x => x.OrderCount)
+            .ThenBy(x => x.CategoryName)
+            .Take(5)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<CustomerTotalSpentResult?> GetCustomerWithMaxTotalSpentAsync()
+    {
+        return await context.Orders
+            .GroupBy(o => o.CustomerId)
+            .Select(g => new CustomerTotalSpentResult(
+                g.Key,
+                g.First().Customer.LastName + " " + g.First().Customer.FirstName,
+                g.First().Customer.Patronymic,
+                g.Sum(o => o.Item.Category.Price)
+            ))
+            .OrderByDescending(x => x.TotalSpentAmount)
+            .AsNoTracking()
+            .FirstOrDefaultAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<IList<CustomerProcessingTimeResult>> GetCustomersWithLongestProcessingAsync()
     {
         var maxDays = await context.Orders.MaxAsync(o => o.CompletionDays);
 
         return await context.Orders
-            .Include(o => o.Customer)
             .Where(o => o.CompletionDays == maxDays)
-            .AsNoTracking()
-            .ToListAsync();
-    }
-
-    /// <inheritdoc />
-    public async Task<IList<Order>> GetAllWithDetailsAsync()
-    {
-        return await context.Orders
-            .Include(o => o.Customer)
-            .Include(o => o.Item).ThenInclude(i => i.Category)
+            .Select(o => new CustomerProcessingTimeResult(
+                o.Customer.Id,
+                o.Customer.LastName + " " + o.Customer.FirstName,
+                maxDays
+            ))
+            .Distinct()
+            .OrderBy(x => x.CustomerName)
             .AsNoTracking()
             .ToListAsync();
     }
