@@ -8,8 +8,15 @@ using TransportCompany.Infrastructure.MsSqlServer.Data;
 using TransportCompany.Infrastructure.MsSqlServer.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
+var clientOrigin = builder.Configuration["Client:Origin"];
 
 builder.AddServiceDefaults();
+
+if (!string.IsNullOrWhiteSpace(clientOrigin))
+{
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(clientOrigin).AllowAnyHeader().AllowAnyMethod()));
+}
 
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
 {
@@ -73,6 +80,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+if (!string.IsNullOrWhiteSpace(clientOrigin))
+{
+    app.UseCors();
+}
 
 app.Use(async (context, next) =>
 {
