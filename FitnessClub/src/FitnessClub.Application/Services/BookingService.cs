@@ -20,7 +20,7 @@ public class BookingService(
     IRepository<Hall> hallRepository,
     BookingScheduleValidator scheduleValidator,
     ILogger<BookingService> logger,
-    IBookingEventPublisher eventPublisher
+    IEntityEventPublisher<BookingDto> eventPublisher
     ) : ICrudService<BookingDto, BookingEditDto>
 {
     /// <summary>
