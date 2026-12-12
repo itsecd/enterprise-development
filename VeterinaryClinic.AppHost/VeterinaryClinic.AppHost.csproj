@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><IsAspireHost>true</IsAspireHost><AspireUseCliBundle>false</AspireUseCliBundle>  <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><IsAspireHost>true</IsAspireHost><AspireUseCliBundle>false</AspireUseCliBundle><UserSecretsId>f0f93d4f-1b89-45a1-9c84-dbf6a7fa6e24</UserSecretsId>  <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+    <ProjectReference Include="..\VeterinaryClinic.Generator.RabbitMq\VeterinaryClinic.Generator.RabbitMq.csproj" IsAspireProjectResource="true" />
     <ProjectReference Include="..\VeterinaryClinic.Api\VeterinaryClinic.Api.csproj" IsAspireProjectResource="true" />
   </ItemGroup>
 </Project>

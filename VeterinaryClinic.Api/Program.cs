@@ -10,6 +10,7 @@ using VeterinaryClinic.Application.Services;
 using VeterinaryClinic.Api;
 using VeterinaryClinic.Infrastructure.PostgreSQL;
 using Microsoft.EntityFrameworkCore;
+using VeterinaryClinic.Infrastructure.RabbitMq;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers()
@@ -26,6 +27,9 @@ builder.Services.AddScoped<IOwnerService, OwnerService>();
 builder.Services.AddScoped<IVeterinarianService, VeterinarianService>();
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.AddRabbitMQClient("clinic-rabbitmq");
+builder.Services.AddHostedService<RabbitMqAppointmentConsumer>();
+builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
@@ -42,4 +46,5 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 app.MapControllers();
+app.MapHealthChecks("/health");
 app.Run();

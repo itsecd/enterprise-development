@@ -8,11 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.RabbitMQ.Client" Version="13.6.5" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
     <PackageReference Include="Scalar.AspNetCore" Version="2.18.0" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\VeterinaryClinic.Infrastructure.RabbitMq\VeterinaryClinic.Infrastructure.RabbitMq.csproj" />
     <ProjectReference Include="..\VeterinaryClinic.Application.Contracts\VeterinaryClinic.Application.Contracts.csproj" />
     <ProjectReference Include="..\VeterinaryClinic.Application\VeterinaryClinic.Application.csproj" />
     <ProjectReference Include="..\VeterinaryClinic.Infrastructure.PostgreSQL\VeterinaryClinic.Infrastructure.PostgreSQL.csproj" />

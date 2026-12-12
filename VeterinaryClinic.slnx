@@ -7,4 +7,7 @@
   <Project Path="VeterinaryClinic.Infrastructure.PostgreSQL/VeterinaryClinic.Infrastructure.PostgreSQL.csproj" />
   <Project Path="VeterinaryClinic.AppHost/VeterinaryClinic.AppHost.csproj" />
   <Project Path="VeterinaryClinic.Tests/VeterinaryClinic.Tests.csproj" />
+  <Project Path="VeterinaryClinic.Generator/VeterinaryClinic.Generator.csproj" />
+  <Project Path="VeterinaryClinic.Generator.RabbitMq/VeterinaryClinic.Generator.RabbitMq.csproj" />
+  <Project Path="VeterinaryClinic.Infrastructure.RabbitMq/VeterinaryClinic.Infrastructure.RabbitMq.csproj" />
 </Solution>

@@ -1,4 +1,4 @@
-using VeterinaryClinic.Application.Contracts.Appointments;
+﻿using VeterinaryClinic.Application.Contracts.Appointments;
 using VeterinaryClinic.Application.Contracts.Breeds;
 using VeterinaryClinic.Application.Contracts.Owners;
 using VeterinaryClinic.Application.Contracts.Pets;
@@ -110,8 +110,8 @@ public class VeterinaryClinicTests
         var result = VeterinaryClinicTestData.Appointments
             .Where(appointment =>
                 appointment.RoomNumber == 101 &&
-                appointment.AppointmentDate.Month == DateTime.Today.Month &&
-                appointment.AppointmentDate.Year == DateTime.Today.Year)
+                appointment.AppointmentDate.Month == 11 &&
+                appointment.AppointmentDate.Year == 2026)
             .OrderBy(appointment => appointment.AppointmentDate)
             .Select(appointment => appointment.Id)
             .ToArray();
