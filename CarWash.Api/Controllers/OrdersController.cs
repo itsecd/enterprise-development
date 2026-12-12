@@ -91,7 +91,7 @@ public class OrdersController(IOrderService service, ILogger<OrdersController> l
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<CustomerResponse>> GetCustomer([Range(1, int.MaxValue, ErrorMessage = "Идентификатор должен быть положительным.")] int id, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Запрос: клиента заказа; Id: {Id}", id);
+        logger.LogInformation("Получение клиента по заказу №{Id}", id);
         return Ok(await service.GetCustomerAsync(id, cancellationToken));
     }
 
@@ -104,7 +104,7 @@ public class OrdersController(IOrderService service, ILogger<OrdersController> l
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<CarResponse>> GetCar([Range(1, int.MaxValue, ErrorMessage = "Идентификатор должен быть положительным.")] int id, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Запрос: автомобиль заказа; Id: {Id}", id);
+        logger.LogInformation("Получение автомобиля по заказу №{Id}", id);
         return Ok(await service.GetCarAsync(id, cancellationToken));
     }
 
@@ -117,7 +117,7 @@ public class OrdersController(IOrderService service, ILogger<OrdersController> l
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<WashServiceResponse>> GetWashService([Range(1, int.MaxValue, ErrorMessage = "Идентификатор должен быть положительным.")] int id, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Запрос: услугу заказа; Id: {Id}", id);
+        logger.LogInformation("Получение услуги по заказу №{Id}", id);
         return Ok(await service.GetWashServiceAsync(id, cancellationToken));
     }
 }

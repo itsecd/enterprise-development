@@ -22,10 +22,10 @@ public sealed class ApplicationExceptionHandler(ILogger<ApplicationExceptionHand
         };
 
         if (status == StatusCodes.Status500InternalServerError)
-            logger.LogError(exception, "Ошибка при обработке {Method} {Path}; TraceId: {TraceId}",
+            logger.LogError(exception, "Ошибка при обработке {Method} {Path}. Идентификатор запроса: {TraceId}",
                 context.Request.Method, context.Request.Path, context.TraceIdentifier);
         else
-            logger.LogWarning("HTTP {Status}: {Message}; {Method} {Path}; TraceId: {TraceId}",
+            logger.LogWarning("HTTP {Status}: {Message} Запрос: {Method} {Path}. Идентификатор запроса: {TraceId}",
                 status, exception.Message, context.Request.Method, context.Request.Path, context.TraceIdentifier);
 
         ProblemDetails problem = exception is RequestValidationException validation

@@ -4,10 +4,13 @@ using CarWash.Contracts.Services;
 using CarWash.Domain.Repositories;
 using CarWash.Infrastructure.Ef;
 using CarWash.Infrastructure.Ef.Repositories;
+using CarWash.Infrastructure.Kafka;
+using CarWash.Logging;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddLogging(RussianConsoleFormatter.Configure);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false)
@@ -17,7 +20,7 @@ builder.Services.AddControllers()
         options.InvalidModelStateResponseFactory = context =>
         {
             var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-            logger.LogWarning("Ошибка проверки запроса {Method} {Path}; TraceId: {TraceId}",
+            logger.LogWarning("Ошибка проверки запроса {Method} {Path}. Идентификатор запроса: {TraceId}",
                 context.HttpContext.Request.Method, context.HttpContext.Request.Path,
                 context.HttpContext.TraceIdentifier);
             return defaultFactory(context);
@@ -40,6 +43,7 @@ builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IWashServiceService, WashServiceService>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+builder.AddOrderConsumer();
 
 var app = builder.Build();
 
@@ -47,6 +51,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<CarWashDbContext>();
     await context.Database.MigrateAsync();
+    app.Logger.LogInformation("База данных автомойки готова к работе");
 }
 
 app.UseExceptionHandler();

@@ -91,7 +91,7 @@ public class CustomersController(ICustomerService service, ILogger<CustomersCont
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<IReadOnlyList<CarResponse>>> GetCars([Range(1, int.MaxValue, ErrorMessage = "Идентификатор должен быть положительным.")] int id, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Запрос: автомобили клиента; Id: {Id}", id);
+        logger.LogInformation("Получение автомобилей клиента №{Id}", id);
         return Ok(await service.GetCarsAsync(id, cancellationToken));
     }
 
@@ -104,7 +104,7 @@ public class CustomersController(ICustomerService service, ILogger<CustomersCont
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<IReadOnlyList<OrderResponse>>> GetOrders([Range(1, int.MaxValue, ErrorMessage = "Идентификатор должен быть положительным.")] int id, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Запрос: заказы клиента; Id: {Id}", id);
+        logger.LogInformation("Получение заказов клиента №{Id}", id);
         return Ok(await service.GetOrdersAsync(id, cancellationToken));
     }
 }

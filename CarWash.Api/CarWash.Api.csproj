@@ -10,8 +10,10 @@
     <PackageReference Include="Scalar.AspNetCore" Version="2.18.0" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../Logging/RussianConsoleFormatter.cs" Link="Logging/RussianConsoleFormatter.cs" />
     <ProjectReference Include="../CarWash.Application/CarWash.Application.csproj" />
     <ProjectReference Include="../CarWash.Contracts/CarWash.Contracts.csproj" />
     <ProjectReference Include="../CarWash.Infrastructure.Ef/CarWash.Infrastructure.Ef.csproj" />
+    <ProjectReference Include="../CarWash.Infrastructure.Kafka/CarWash.Infrastructure.Kafka.csproj" />
   </ItemGroup>
 </Project>

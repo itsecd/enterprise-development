@@ -91,7 +91,7 @@ public class WashServicesController(IWashServiceService service, ILogger<WashSer
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<IReadOnlyList<OrderResponse>>> GetOrders([Range(1, int.MaxValue, ErrorMessage = "Идентификатор должен быть положительным.")] int id, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Запрос: заказы с услугой; Id: {Id}", id);
+        logger.LogInformation("Получение заказов с услугой №{Id}", id);
         return Ok(await service.GetOrdersAsync(id, cancellationToken));
     }
 }
