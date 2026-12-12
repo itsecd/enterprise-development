@@ -33,17 +33,3 @@ public interface IBookingRepository : IRepository<Booking>
     /// </summary>
     public Task<List<TopClientByCostResult>> GetTop5ClientsByTotalCostAsync();
 }
-
-/// <summary>
-/// Результат подсчёта бронирований по номеру
-/// </summary>
-public record RoomBookingCountResult(int RoomNumber, int BookingCount);
-
-/// <summary>
-/// Результат подсчёта суммарной стоимости проживания клиента
-/// </summary>
-public record TopClientByCostResult(
-    string LastName,
-    string FirstName,
-    string? Patronymic,
-    decimal TotalCost);
