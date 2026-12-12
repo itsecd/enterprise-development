@@ -47,7 +47,7 @@ namespace DryCleaner.Infrastructure.EfCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Customers");
+                    b.ToTable("Customers", (string)null);
 
                     b.HasData(
                         new
@@ -149,7 +149,7 @@ namespace DryCleaner.Infrastructure.EfCore.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Items");
+                    b.ToTable("Items", (string)null);
 
                     b.HasData(
                         new
@@ -244,7 +244,7 @@ namespace DryCleaner.Infrastructure.EfCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ItemCategories");
+                    b.ToTable("ItemCategories", (string)null);
 
                     b.HasData(
                         new
@@ -348,7 +348,7 @@ namespace DryCleaner.Infrastructure.EfCore.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", (string)null);
 
                     b.HasData(
                         new
