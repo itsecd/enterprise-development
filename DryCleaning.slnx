@@ -7,4 +7,5 @@
     <Project Path="DryCleaning.Tests/DryCleaning.Tests.csproj" />
     <Project Path="DryCleaning.AppHost/DryCleaning.AppHost.csproj" />
     <Project Path="DryCleaning.ServiceDefaults/DryCleaning.ServiceDefaults.csproj" />
+  <Project Path="DryCleaning.Generator/DryCleaning.Generator.csproj" />
 </Solution>

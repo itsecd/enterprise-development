@@ -33,6 +33,9 @@ builder.Services.AddScoped<IItemCategoryService, ItemCategoryService>();
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 
+if (builder.Configuration.GetConnectionString("kafka") is not null)
+    builder.Services.AddHostedService<DryCleaning.Api.Messaging.OrderConsumer>();
+
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
