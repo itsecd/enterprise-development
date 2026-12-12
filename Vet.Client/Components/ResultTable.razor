@@ -52,6 +52,7 @@ else
     private const int PageSize = 25;
     private int _page = 1;
     private int PageCount => (Items.Count + PageSize - 1) / PageSize;
+    private IReadOnlyList<TItem>? _previousItems;
 
     /// <summary>Название таблицы</summary>
     [Parameter, EditorRequired]
@@ -70,5 +71,14 @@ else
     public RenderFragment<TItem>? Actions { get; set; }
 
     /// <summary>Уточняет номер текущей страницы после изменения списка</summary>
-    protected override void OnParametersSet() => _page = Math.Clamp(_page, 1, Math.Max(1, PageCount));
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_previousItems, Items))
+        {
+            _previousItems = Items;
+            _page = 1;
+        }
+
+        _page = Math.Clamp(_page, 1, Math.Max(1, PageCount));
+    }
 }

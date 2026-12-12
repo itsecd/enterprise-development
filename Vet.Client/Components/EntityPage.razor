@@ -165,6 +165,7 @@
 
     private Task LoadAsync() => _request.RunAsync(async () =>
     {
+        _message = null;
         var items = await Api.GetAsync<TItem[]>(Path);
         _items = SortItems?.Invoke(items) ?? items;
     }, Logger);
@@ -217,8 +218,8 @@
             : Api.CreateAsync(Path, dto), Logger))
         {
             ClearSelection();
-            _message = "Запись сохранена";
             await LoadAsync();
+            _message = "Запись сохранена";
         }
     }
 
@@ -234,8 +235,8 @@
         if (_deleteId is int id && await _request.RunAsync(() => Api.DeleteAsync($"{Path}/{id}"), Logger))
         {
             ClearSelection();
-            _message = "Запись удалена";
             await LoadAsync();
+            _message = "Запись удалена";
         }
     }
 
