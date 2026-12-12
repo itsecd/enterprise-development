@@ -30,7 +30,7 @@ builder.AddNpgsqlDbContext<HotelDbContext>("hoteldb",
 builder.Services.AddScoped<IRepository<Client>, EfClientRepository>();
 builder.Services.AddScoped<IRepository<RoomType>, EfRoomTypeRepository>();
 builder.Services.AddScoped<IRepository<Room>, EfRoomRepository>();
-builder.Services.AddScoped<IRepository<Booking>, EfBookingRepository>();
+builder.Services.AddScoped<IBookingRepository, EfBookingRepository>();
 
 // Регистрация сервисов приложения через интерфейсы
 builder.Services.AddScoped<

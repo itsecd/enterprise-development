@@ -10,7 +10,7 @@ namespace HotelSystem.Application.Services;
 /// Сервис для выполнения CRUD-операций с бронированиями
 /// </summary>
 public class BookingService(
-    IRepository<Booking> bookingRepository,
+    IBookingRepository bookingRepository,
     IRepository<Client> clientRepository,
     IRepository<Room> roomRepository)
     : IBookingService
