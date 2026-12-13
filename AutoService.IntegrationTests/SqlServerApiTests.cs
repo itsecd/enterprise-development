@@ -15,6 +15,11 @@ public sealed class SqlServerApiTests(SqlServerApiFixture fixture) : IClassFixtu
     {
         var ct = TestContext.Current.CancellationToken;
 
+        var openApi = await Client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", ct);
+        var paths = openApi.GetProperty("paths");
+        Assert.True(paths.GetProperty("/api/orders").TryGetProperty("post", out _));
+        Assert.True(paths.GetProperty("/api/reports/repeat-clients").TryGetProperty("get", out _));
+
         Assert.Equal(11, (await ReadItemsAsync("/api/cars", ct)).Length);
         Assert.Equal(10, (await ReadItemsAsync("/api/clients", ct)).Length);
         Assert.Equal(10, (await ReadItemsAsync("/api/mechanics", ct)).Length);
@@ -66,6 +71,8 @@ public sealed class SqlServerApiTests(SqlServerApiFixture fixture) : IClassFixtu
 
         using var invalidOwner = await Client.PostAsJsonAsync("/api/orders", orderInput with { clientId = 1 }, ct);
         Assert.Equal(HttpStatusCode.BadRequest, invalidOwner.StatusCode);
+        var validation = await invalidOwner.Content.ReadFromJsonAsync<JsonElement>(ct);
+        Assert.True(validation.GetProperty("errors").TryGetProperty("CarId", out _));
         using var duplicateWork = await Client.PostAsJsonAsync("/api/orders", orderInput with { workTypeIds = new[] { work, work } }, ct);
         Assert.Equal(HttpStatusCode.BadRequest, duplicateWork.StatusCode);
         using var invalidClient = await Client.PostAsJsonAsync("/api/clients", new { fullName = "" }, ct);
@@ -73,6 +80,7 @@ public sealed class SqlServerApiTests(SqlServerApiFixture fixture) : IClassFixtu
 
         using var carInUse = await Client.DeleteAsync($"/api/cars/{car}", ct);
         Assert.Equal(HttpStatusCode.Conflict, carInUse.StatusCode);
+        Assert.Equal("application/problem+json", carInUse.Content.Headers.ContentType?.MediaType);
         using var clientInUse = await Client.DeleteAsync($"/api/clients/{client}", ct);
         Assert.Equal(HttpStatusCode.Conflict, clientInUse.StatusCode);
         using var workTypeInUse = await Client.DeleteAsync($"/api/work-types/{work}", ct);

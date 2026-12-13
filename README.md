@@ -1,6 +1,26 @@
-# Автосервис. Лабораторная работа 3
+# Автосервис. Лабораторные работы 2 и 3
 
 Вариант 42. REST API на ASP.NET Core и .NET 10 хранит данные в Microsoft SQL Server 2022 через EF Core 10. Aspire 13.6.5 запускает API и базу данных, передаёт строку подключения и ожидает готовности SQL Server. Эта версия Aspire содержит исправления безопасности для AppHost и Dashboard.
+
+## Состав работы
+
+В лабораторной работе 2 реализованы REST API с CRUD для пяти сущностей и пять аналитических отчётов. В лабораторной работе 3 тот же API работает с SQL Server. EF Core применяет миграции схемы и данных, а Aspire управляет запуском. Публикация заказов через RabbitMQ относится к лабораторной работе 4.
+
+## Архитектура
+
+| Проект | Ответственность |
+| --- | --- |
+| `AutoService.Contracts` | Публичные DTO и коды специализаций. Каждый тип в отдельном файле. Проект можно использовать в обработчике сообщений. |
+| `AutoService.Domain` | Доменные сущности, интерфейсы репозиториев и единицы работы. |
+| `AutoService.Application` | Интерфейсы и реализации сервисов. Проверка связей и дат заказа, преобразование между сущностями и DTO, вызовы репозиториев. |
+| `AutoService.Persistence` | EF Core, репозитории SQL Server, транзакционное сохранение и миграции. |
+| `AutoService.Api` | Контроллеры, OpenAPI, логирование HTTP-операций и обработка ошибок. |
+| `AutoService.Host` | Регистрация сервисов и инфраструктуры при запуске API. |
+| `AutoService.AppHost` | Запуск SQL Server и Host через Aspire. |
+
+`Api → Application → Domain` и `Persistence → Domain`. Проекты API и Application используют `Contracts`. Сервис заказов можно вызвать через `IOrderService` из контроллера или обработчика сообщений.
+
+Все HTTP-операции логируются с методом, маршрутом, кодом ответа, длительностью и идентификатором запроса. Ошибки проверки данных, отсутствующие записи и конфликты возвращаются в формате Problem Details.
 
 ## Запуск
 
@@ -58,7 +78,7 @@ dotnet tool restore
 dotnet ef migrations has-pending-model-changes --project AutoService.Persistence
 ```
 
-`AutoService.Tests` проверяет эталонные результаты LINQ-запросов для доменной модели. `AutoService.IntegrationTests` запускает отдельный SQL Server через Aspire и проверяет данные миграций, все пять отчётов, CRUD и ограничения связей через HTTP. GitHub Actions запускает тесты при обновлении pull request.
+`AutoService.Tests` проверяет эталонные результаты LINQ-запросов и правила сервиса заказов через подставные репозитории без HTTP и SQL Server. `AutoService.IntegrationTests` запускает отдельный SQL Server через Aspire и проверяет данные миграций, все пять отчётов, CRUD и ограничения связей через HTTP. GitHub Actions запускает тесты при обновлении pull request.
 
 [Требования курса](https://github.com/itsecd/enterprise-development)
 [Список вариантов](https://docs.google.com/document/d/1Gn70MbwrJ7gJxTkafr5xWAzxEY9B9y2cP1e2-jzsF-8/edit)

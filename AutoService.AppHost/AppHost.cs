@@ -12,7 +12,7 @@ if (!builder.Configuration.GetValue<bool>("AutoService:EphemeralDatabase"))
 
 var database = sqlServer.AddDatabase("autoservice");
 
-builder.AddProject<Projects.AutoService_Api>("autoservice-api")
+builder.AddProject<Projects.AutoService_Host>("autoservice-api")
     .WithReference(database)
     .WaitFor(database)
     .WithHttpHealthCheck("/health");

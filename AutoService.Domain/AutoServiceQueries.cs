@@ -1,23 +1,15 @@
 namespace AutoService.Domain;
 
 /// <summary>Аналитические запросы по данным автосервиса.</summary>
-public class AutoServiceQueries
+/// <param name="context">Данные автосервиса.</param>
+public class AutoServiceQueries(AutoServiceDataContext context)
 {
-    private readonly AutoServiceDataContext _context;
-
-    /// <summary>Создаёт набор запросов для указанного хранилища.</summary>
-    /// <param name="context">Данные автосервиса.</param>
-    public AutoServiceQueries(AutoServiceDataContext context)
-    {
-        _context = context;
-    }
-
     /// <summary>Возвращает механиков со специализацией, соответствующей виду работ.</summary>
     /// <param name="workType">Вид работ.</param>
     /// <returns>Список подходящих механиков.</returns>
     public IReadOnlyList<Mechanic> GetMechanicsByWorkType(WorkType workType)
     {
-        return [.. _context.Mechanics.Where(mechanic => mechanic.Specialization == workType.Category)];
+        return [.. context.Mechanics.Where(mechanic => mechanic.Specialization == workType.Category)];
     }
 
     /// <summary>Возвращает уникальных клиентов механика в порядке ФИО.</summary>
@@ -27,7 +19,7 @@ public class AutoServiceQueries
     {
         return
         [
-            .. _context.Orders
+            .. context.Orders
                 .Where(order => order.Mechanic.Id == mechanic.Id)
                 .Select(order => order.Client)
                 .DistinctBy(client => client.Id)
@@ -43,7 +35,7 @@ public class AutoServiceQueries
     {
         var periodStart = referenceDate.AddMonths(-1);
 
-        return _context.Orders
+        return context.Orders
             .Where(order => order.ReceiptDate >= periodStart && order.ReceiptDate <= referenceDate)
             .GroupBy(order => order.Client.Id)
             .Where(clientOrders => clientOrders.Count() > 1)
@@ -64,7 +56,7 @@ public class AutoServiceQueries
     {
         return
         [
-            .. _context.Orders
+            .. context.Orders
                 .SelectMany(order => order.WorkTypes)
                 .GroupBy(workType => workType.Id)
                 .OrderByDescending(workOrders => workOrders.Count())
