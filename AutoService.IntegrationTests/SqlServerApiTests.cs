@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace AutoService.IntegrationTests;
 
@@ -17,8 +18,12 @@ public sealed class SqlServerApiTests(SqlServerApiFixture fixture) : IClassFixtu
 
         var openApi = await Client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", ct);
         var paths = openApi.GetProperty("paths");
-        Assert.True(paths.GetProperty("/api/orders").TryGetProperty("post", out _));
+        var createOrder = paths.GetProperty("/api/orders").GetProperty("post");
+        Assert.StartsWith("Оформляет заказ", createOrder.GetProperty("summary").GetString());
         Assert.True(paths.GetProperty("/api/reports/repeat-clients").TryGetProperty("get", out _));
+        using var scalar = await Client.GetAsync("/scalar/v1", ct);
+        Assert.Equal(HttpStatusCode.OK, scalar.StatusCode);
+        Assert.Equal("text/html", scalar.Content.Headers.ContentType?.MediaType);
 
         Assert.Equal(11, (await ReadItemsAsync("/api/cars", ct)).Length);
         Assert.Equal(10, (await ReadItemsAsync("/api/clients", ct)).Length);
@@ -120,6 +125,35 @@ public sealed class SqlServerApiTests(SqlServerApiFixture fixture) : IClassFixtu
         await DeleteAsync($"/api/clients/{client}", ct);
         await DeleteAsync($"/api/mechanics/{mechanic}", ct);
         await DeleteAsync($"/api/work-types/{work}", ct);
+    }
+
+    [Fact]
+    public async Task ClientSurvivesMigrationRerunAndApiRestart()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string name = "Клиент после перезапуска";
+        var clientId = await CreateAsync("/api/clients", new { fullName = name }, ct);
+
+        await using (var db = await fixture.CreateDbContextAsync(ct))
+        {
+            var migrations = (await db.Database.GetAppliedMigrationsAsync(ct)).ToArray();
+            Assert.Equal(2, migrations.Length);
+            Assert.Equal(db.Database.GetMigrations(), migrations);
+            var clientCount = await db.Clients.CountAsync(ct);
+
+            await db.Database.MigrateAsync(ct);
+
+            Assert.Equal(migrations, await db.Database.GetAppliedMigrationsAsync(ct));
+            Assert.Equal(clientCount, await db.Clients.CountAsync(ct));
+            Assert.Equal(17, await db.Orders.CountAsync(ct));
+        }
+
+        await fixture.RestartApiAsync(ct);
+        var path = $"/api/clients/{clientId}";
+        var saved = await Client.GetFromJsonAsync<JsonElement>(path, ct);
+
+        Assert.Equal(name, saved.GetProperty("fullName").GetString());
+        await DeleteAsync(path, ct);
     }
 
     private async Task<int> CreateAsync(string path, object input, CancellationToken ct)

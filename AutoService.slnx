@@ -6,6 +6,7 @@
   <Project Path="AutoService.Domain/AutoService.Domain.csproj" />
   <Project Path="AutoService.Host/AutoService.Host.csproj" />
   <Project Path="AutoService.IntegrationTests/AutoService.IntegrationTests.csproj" />
+  <Project Path="AutoService.Migrator/AutoService.Migrator.csproj" />
   <Project Path="AutoService.Persistence/AutoService.Persistence.csproj" />
   <Project Path="AutoService.Tests/AutoService.Tests.csproj" />
 </Solution>

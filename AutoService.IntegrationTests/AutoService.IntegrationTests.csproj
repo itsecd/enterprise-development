@@ -15,6 +15,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <Using Include="Xunit" />
     <ProjectReference Include="../AutoService.AppHost/AutoService.AppHost.csproj" />
+    <ProjectReference Include="../AutoService.Persistence/AutoService.Persistence.csproj" />
   </ItemGroup>
 
 </Project>

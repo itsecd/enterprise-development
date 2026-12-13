@@ -8,10 +8,16 @@ namespace AutoService.Persistence;
 /// <summary>Регистрация хранилища автосервиса и применение миграций.</summary>
 public static class PersistenceRegistration
 {
+    /// <summary>Подключает контекст EF Core к базе автосервиса.</summary>
+    public static void AddAutoServiceDatabase(this IHostApplicationBuilder builder)
+    {
+        builder.AddSqlServerDbContext<AutoServiceDbContext>("autoservice");
+    }
+
     /// <summary>Подключает SQL Server и регистрирует репозитории одной области запроса.</summary>
     public static void AddAutoServicePersistence(this IHostApplicationBuilder builder)
     {
-        builder.AddSqlServerDbContext<AutoServiceDbContext>("autoservice");
+        builder.AddAutoServiceDatabase();
         builder.Services.AddScoped<IClientRepository, ClientRepository>();
         builder.Services.AddScoped<ICarRepository, CarRepository>();
         builder.Services.AddScoped<IMechanicRepository, MechanicRepository>();

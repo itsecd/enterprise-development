@@ -9,7 +9,6 @@ builder.AddAutoServicePersistence();
 
 var app = builder.Build();
 
-await app.MigrateAutoServiceAsync(app.Lifetime.ApplicationStopping);
 app.MapAutoServiceApi();
 
 await app.RunAsync();

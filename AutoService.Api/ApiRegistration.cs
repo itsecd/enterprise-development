@@ -1,6 +1,9 @@
+using AutoService.Api.Controllers;
+using AutoService.Api.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Scalar.AspNetCore;
 
 namespace AutoService.Api;
 
@@ -11,7 +14,12 @@ public static class ApiRegistration
     public static void AddAutoServiceApi(this IServiceCollection services)
     {
         services.AddControllers().AddApplicationPart(typeof(OrdersController).Assembly);
-        services.AddOpenApi();
+        services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+        {
+            document.Info.Title = "Автосервис";
+            document.Info.Description = "REST API автосервиса, вариант 42.";
+            return Task.CompletedTask;
+        }));
         services.AddProblemDetails();
         services.AddHealthChecks();
         services.AddExceptionHandler<ApiExceptionHandler>();
@@ -27,6 +35,7 @@ public static class ApiRegistration
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
+            app.MapScalarApiReference();
         }
 
         app.MapHealthChecks("/health");
