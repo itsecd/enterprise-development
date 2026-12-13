@@ -30,7 +30,7 @@ dotnet run --project Museum.AppHost/Museum.AppHost.csproj
 Для запуска тестов из корня репозитория:
 
 ```powershell
-dotnet test Museum/Museum.slnx
+dotnet test Museum.slnx
 ```
 
 В проекте реализовано 14 тестов. Сборка и тестирование также выполняются через GitHub Actions.

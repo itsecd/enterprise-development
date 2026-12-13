@@ -22,10 +22,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore dependencies
-        run: dotnet restore Museum/Museum.slnx
+        run: dotnet restore Museum.slnx
 
       - name: Build
-        run: dotnet build Museum/Museum.slnx --configuration Release --no-restore
+        run: dotnet build Museum.slnx --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test Museum/Museum.slnx --configuration Release --no-build
+        run: dotnet test Museum.slnx --configuration Release --no-build
