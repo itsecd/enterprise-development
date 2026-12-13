@@ -6,6 +6,7 @@
   <Project Path="Museum.Api/Museum.Api.csproj" />
   <Project Path="Museum.Application/Museum.Application.csproj" />
   <Project Path="Museum.Contracts/Museum.Contracts.csproj" />
+  <Project Path="Museum.Generator/Museum.Generator.csproj" />
   <Project Path="Museum.Infrastructure/Museum.Infrastructure.csproj" />
   <Project Path="Museum.ServiceDefaults/Museum.ServiceDefaults.csproj" />
   <Project Path="Museum.Domain/Museum.Domain.csproj" Id="7006a673-b918-4177-be3d-e773a9aa2791" />

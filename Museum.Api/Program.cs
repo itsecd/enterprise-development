@@ -1,8 +1,9 @@
-using Museum.Application.Services;
+﻿using Museum.Application.Services;
 using Museum.Application.Repositories;
 using Museum.Infrastructure.Data;
 using Museum.Infrastructure.Repositories;
 using Museum.Infrastructure.Services;
+using Museum.Api.Services;
 using Museum.ServiceDefaults;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -17,13 +18,17 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-builder.Services.AddOpenApi();builder.AddSqlServerDbContext<MuseumDbContext>("museumdb");
+builder.Services.AddOpenApi();
+builder.AddSqlServerDbContext<MuseumDbContext>("museumdb");
 builder.Services.AddScoped<IMuseumAnalyticsService, MuseumAnalyticsService>();
 builder.Services.AddScoped<IExhibitionsRepository, ExhibitionsRepository>();
 builder.Services.AddScoped<IToursRepository, ToursRepository>();
 builder.Services.AddScoped<IVisitorsRepository, VisitorsRepository>();
 builder.Services.AddScoped<ITicketsRepository, TicketsRepository>();
 builder.Services.AddScoped<ITourExhibitionsRepository, TourExhibitionsRepository>();
+
+builder.Services.AddScoped<GeneratedMuseumDataService>();
+builder.Services.AddHostedService<GeneratedMuseumDataConsumer>();
 
 var app = builder.Build();
 
