@@ -25,7 +25,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "Автосервис";
-    document.Info.Description = "Лабораторная работа №4. Козлов Данила, группа 6412. Вариант 46.";
+    document.Info.Description = "Лабораторная работа №5. Козлов Данила, группа 6412. Вариант 46.";
     return Task.CompletedTask;
 }));
 builder.Services.AddProblemDetails();

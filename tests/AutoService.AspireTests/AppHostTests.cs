@@ -8,7 +8,7 @@ using Aspire.Hosting.Testing;
 
 namespace AutoService.AspireTests;
 
-/// <summary>Запуск MySQL, миграций, API и генератора через Aspire.</summary>
+/// <summary>Запуск MySQL, миграций, API, генератора и веб-клиента через Aspire.</summary>
 public class AppHostTests
 {
     /// <summary>Генератор запускается после готовности API и сохраняет заказы через gRPC.</summary>
@@ -39,5 +39,12 @@ public class AppHostTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         using var saved = await client.GetAsync(created.Headers.Location, token);
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        await app.ResourceNotifications.WaitForResourceHealthyAsync("web", token);
+        using var web = app.CreateHttpClient("web", "http");
+        var index = await web.GetStringAsync("/orders", token);
+        Assert.Contains("blazor.web", index);
+        var proxiedOrders = await web.GetFromJsonAsync<JsonElement>("/api/orders", token);
+        Assert.Equal(31, proxiedOrders.GetArrayLength());
     }
 }

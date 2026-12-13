@@ -1,0 +1,24 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="BrowserMode" />
+</head>
+
+<body>
+    <p class="startup" role="status">Загружаем «Автосервис»…</p>
+    <Routes @rendermode="BrowserMode" />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    private static readonly InteractiveWebAssemblyRenderMode BrowserMode = new(prerender: false);
+}

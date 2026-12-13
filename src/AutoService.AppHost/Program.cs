@@ -22,6 +22,13 @@ var api = builder.AddProject<Projects.AutoService_Api>("api", options => options
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrations);
 
+builder.AddProject<Projects.AutoService_Web>("web", options => options.ExcludeLaunchProfile = true)
+    .WithHttpEndpoint(name: "http", env: "ASPNETCORE_HTTP_PORTS")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
+    .WithEnvironment("Api__BaseAddress", api.GetEndpoint("http"))
+    .WithHttpHealthCheck("/health", endpointName: "http")
+    .WaitFor(api);
+
 var generator = builder.AddProject<Projects.AutoService_Generator>("generator")
     .WithEnvironment("Generator__ApiAddress", api.GetEndpoint("grpc"))
     .WaitFor(api);

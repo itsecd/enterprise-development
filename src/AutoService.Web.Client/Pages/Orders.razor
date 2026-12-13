@@ -1,0 +1,114 @@
+@page "/orders"
+@inject AutoServiceApi Api
+
+<PageTitle>Заказы — Автосервис</PageTitle>
+
+<header class="page-header">
+    <h1>Заказы</h1>
+    <p>Журнал работ и выдачи автомобилей</p>
+</header>
+
+@if (_error is not null)
+{
+    <p class="notice error" role="alert">@_error</p>
+    <button class="button secondary" @onclick="LoadAsync">Повторить загрузку</button>
+}
+else if (_orders is null)
+{
+    <p class="notice" role="status">Загружаем заказы…</p>
+}
+else
+{
+    var rows = _orders.Where(Matches).OrderByDescending(order => order.AcceptedAt).ThenByDescending(order => order.Id).ToArray();
+    <section class="panel" aria-label="Список заказов">
+        <div class="table-toolbar">
+            <label>
+                Поиск
+                <input type="search" placeholder="Номер, машина или клиент" @bind="_search" @bind:event="oninput" />
+            </label>
+            <label>
+                Статус
+                <select @bind="_status">
+                    <option value="all">Все заказы</option>
+                    <option value="active">В работе</option>
+                    <option value="returned">Выданы</option>
+                </select>
+            </label>
+            <span class="item-count">На экране @rows.Length из @_orders.Length</span>
+        </div>
+        @if (rows.Length == 0)
+        {
+            <p class="empty">Заказы не найдены.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Заказ</th><th scope="col">Автомобиль</th><th scope="col">Клиент</th><th scope="col">Приём (UTC)</th><th scope="col">Статус</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in rows)
+                        {
+                            <tr @key="order.Id">
+                                <th scope="row"><a href="@($"orders/{order.Id}")">№ @order.Id</a></th>
+                                <td>@CarName(order.CarId)</td>
+                                <td>@ClientName(order.ClientId)</td>
+                                <td class="numeric">@Display.Date(order.AcceptedAt)</td>
+                                <td><span class="status @(order.ReturnedAt is null ? "active" : "closed")">@(order.ReturnedAt is null ? "В работе" : "Выдан")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private OrderDto[]? _orders;
+    private Dictionary<int, CarDto> _cars = [];
+    private Dictionary<int, ClientDto> _clients = [];
+    private string? _error;
+    private string _search = "";
+    private string _status = "all";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        try
+        {
+            var orders = Api.GetOrdersAsync();
+            var cars = Api.GetCarsAsync();
+            var clients = Api.GetClientsAsync();
+            await Task.WhenAll(orders, cars, clients);
+            _cars = (await cars).ToDictionary(car => car.Id);
+            _clients = (await clients).ToDictionary(client => client.Id);
+            _orders = await orders;
+        }
+        catch (HttpRequestException error)
+        {
+            _error = Display.Error(error);
+        }
+    }
+
+    private string CarName(int id) => _cars.TryGetValue(id, out var car) ? Display.Car(car) : $"Автомобиль № {id}";
+
+    private string ClientName(int id) => _clients.TryGetValue(id, out var client) ? client.FullName : $"Клиент № {id}";
+
+    private bool Matches(OrderDto order)
+    {
+        if ((_status == "active" && order.ReturnedAt is not null) ||
+            (_status == "returned" && order.ReturnedAt is null))
+        {
+            return false;
+        }
+
+        var term = _search.Trim();
+        return order.Id.ToString().Contains(term, StringComparison.Ordinal) ||
+            CarName(order.CarId).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            ClientName(order.ClientId).Contains(term, StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -1,0 +1,93 @@
+@page "/cars"
+@inject AutoServiceApi Api
+
+<PageTitle>Автомобили — Автосервис</PageTitle>
+
+<header class="page-header">
+    <h1>Автомобили</h1>
+    <p>Автомобили клиентов автосервиса</p>
+</header>
+
+@if (_error is not null)
+{
+    <p class="notice error" role="alert">@_error</p>
+    <button class="button secondary" @onclick="LoadAsync">Повторить загрузку</button>
+}
+else if (_cars is null)
+{
+    <p class="notice" role="status">Загружаем автомобили…</p>
+}
+else
+{
+    var rows = _cars.Where(Matches).OrderBy(car => car.RegistrationNumber, StringComparer.OrdinalIgnoreCase).ToArray();
+    <section class="panel" aria-label="Список автомобилей">
+        <div class="table-toolbar">
+            <label>
+                Поиск
+                <input type="search" placeholder="Госномер, марка или владелец" @bind="_search" @bind:event="oninput" />
+            </label>
+            <span class="item-count">На экране @rows.Length из @_cars.Length</span>
+        </div>
+        @if (rows.Length == 0)
+        {
+            <p class="empty">Автомобили не найдены.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Госномер</th><th scope="col">Марка</th><th scope="col">Модель</th><th scope="col">Год</th><th scope="col">Владелец</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var car in rows)
+                        {
+                            <tr @key="car.Id">
+                                <th scope="row" class="numeric">@car.RegistrationNumber</th>
+                                <td>@car.Brand</td>
+                                <td>@car.Model</td>
+                                <td class="numeric">@car.ManufactureYear</td>
+                                <td>@OwnerName(car.OwnerId)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private CarDto[]? _cars;
+    private Dictionary<int, ClientDto> _clients = [];
+    private string? _error;
+    private string _search = "";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        try
+        {
+            var cars = Api.GetCarsAsync();
+            var clients = Api.GetClientsAsync();
+            await Task.WhenAll(cars, clients);
+            _clients = (await clients).ToDictionary(client => client.Id);
+            _cars = await cars;
+        }
+        catch (HttpRequestException error)
+        {
+            _error = Display.Error(error);
+        }
+    }
+
+    private string OwnerName(int id) => _clients.TryGetValue(id, out var owner) ? owner.FullName : $"Клиент № {id}";
+
+    private bool Matches(CarDto car)
+    {
+        var term = _search.Trim();
+        return Display.Car(car).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            OwnerName(car.OwnerId).Contains(term, StringComparison.OrdinalIgnoreCase);
+    }
+}

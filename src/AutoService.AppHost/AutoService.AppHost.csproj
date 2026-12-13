@@ -18,5 +18,6 @@
     <ProjectReference Include="../AutoService.Api/AutoService.Api.csproj" />
     <ProjectReference Include="../AutoService.Generator/AutoService.Generator.csproj" />
     <ProjectReference Include="../AutoService.Migrations/AutoService.Migrations.csproj" />
+    <ProjectReference Include="../AutoService.Web/AutoService.Web.csproj" />
   </ItemGroup>
 </Project>

@@ -9,6 +9,8 @@
     <Project Path="src/AutoService.Migrations/AutoService.Migrations.csproj" />
     <Project Path="src/AutoService.Generator/AutoService.Generator.csproj" />
     <Project Path="src/AutoService.Api/AutoService.Api.csproj" />
+    <Project Path="src/AutoService.Web/AutoService.Web.csproj" />
+    <Project Path="src/AutoService.Web.Client/AutoService.Web.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AutoService.AspireTests/AutoService.AspireTests.csproj" />

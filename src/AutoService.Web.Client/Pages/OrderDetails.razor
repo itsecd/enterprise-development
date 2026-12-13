@@ -1,0 +1,176 @@
+@page "/orders/{Id:int}"
+@using System.ComponentModel.DataAnnotations
+@inject AutoServiceApi Api
+
+<PageTitle>Заказ № @Id — Автосервис</PageTitle>
+
+<header class="page-header">
+    <a class="back-link" href="orders">← К заказам</a>
+    <h1>Заказ № @Id</h1>
+</header>
+
+@if (_loadError is not null)
+{
+    <p class="notice error" role="alert">@_loadError</p>
+    <button class="button secondary" @onclick="LoadAsync">Повторить загрузку</button>
+}
+else if (_order is null || _car is null || _client is null || _mechanic is null || _works is null)
+{
+    <p class="notice" role="status">Загружаем заказ…</p>
+}
+else
+{
+    <div class="details-grid">
+        <section class="panel card">
+            <h2>Сведения</h2>
+            <dl class="details">
+                <dt>Автомобиль</dt><dd>@Display.Car(_car)</dd>
+                <dt>Клиент</dt><dd>@_client.FullName</dd>
+                <dt>Механик</dt><dd>@_mechanic.FullName</dd>
+                <dt>Статус</dt><dd>@(_order.ReturnedAt is null ? "В работе" : "Выдан")</dd>
+            </dl>
+            <h3>Виды работ</h3>
+            <ul class="work-list">
+                @foreach (var work in _works)
+                {
+                    <li><span>@work.Name</span><strong>@Display.Money(work.Cost)</strong></li>
+                }
+            </ul>
+        </section>
+        <section class="panel card">
+            <h2>Приём и выдача</h2>
+            <p class="muted">Время указано в UTC. Для открытого заказа оставьте дату выдачи пустой.</p>
+            <EditForm Model="_dates" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <fieldset disabled="@_saving">
+                    <label for="accepted">Дата и время приёма</label>
+                    <InputDate id="accepted" Type="InputDateType.DateTimeLocal" step="1" @bind-Value="_dates.AcceptedAt" />
+                    <ValidationMessage For="() => _dates.AcceptedAt" />
+                    <label for="returned">Дата и время выдачи</label>
+                    <InputDate id="returned" Type="InputDateType.DateTimeLocal" step="1" @bind-Value="_dates.ReturnedAt" />
+                    <ValidationMessage For="() => _dates.ReturnedAt" />
+                    <div class="form-actions">
+                        <button class="button" type="submit">@(_saving ? "Сохраняем…" : "Сохранить")</button>
+                    </div>
+                </fieldset>
+            </EditForm>
+            @if (_saveError is not null)
+            {
+                <p class="notice error" role="alert">@_saveError</p>
+            }
+            @if (_saved)
+            {
+                <p class="notice success" role="status">Изменения сохранены.</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private OrderDto? _order;
+    private CarDto? _car;
+    private ClientDto? _client;
+    private MechanicDto? _mechanic;
+    private WorkTypeDto[]? _works;
+    private OrderDates _dates = new();
+    private string? _loadError;
+    private string? _saveError;
+    private bool _saving;
+    private bool _saved;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var id = Id;
+        _order = null;
+        _loadError = null;
+        _saveError = null;
+        _saved = false;
+        try
+        {
+            var order = await Api.GetOrderAsync(id);
+            var car = Api.GetOrderCarAsync(id);
+            var client = Api.GetOrderClientAsync(id);
+            var mechanic = Api.GetOrderMechanicAsync(id);
+            var works = Api.GetOrderWorksAsync(id);
+            await Task.WhenAll(car, client, mechanic, works);
+            if (id != Id)
+            {
+                return;
+            }
+
+            _car = await car;
+            _client = await client;
+            _mechanic = await mechanic;
+            _works = await works;
+            _order = order;
+            _dates = new() { AcceptedAt = order.AcceptedAt.UtcDateTime, ReturnedAt = order.ReturnedAt?.UtcDateTime };
+        }
+        catch (HttpRequestException error)
+        {
+            if (id == Id)
+            {
+                _loadError = Display.Error(error);
+            }
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving || _order is not { } order || _dates.AcceptedAt is not { } accepted)
+        {
+            return;
+        }
+
+        _saveError = null;
+        _saved = false;
+        if (_dates.ReturnedAt < accepted)
+        {
+            _saveError = "Время выдачи не может быть раньше времени приёма.";
+            return;
+        }
+
+        var request = new OrderRequest
+        {
+            CarId = order.CarId,
+            ClientId = order.ClientId,
+            MechanicId = order.MechanicId,
+            WorkTypeIds = order.WorkTypeIds,
+            AcceptedAt = DateTime.SpecifyKind(accepted, DateTimeKind.Utc),
+            ReturnedAt = _dates.ReturnedAt is { } returned ? new DateTimeOffset(DateTime.SpecifyKind(returned, DateTimeKind.Utc)) : null
+        };
+        _saving = true;
+        try
+        {
+            await Api.UpdateOrderAsync(order.Id, request);
+            var updated = await Api.GetOrderAsync(order.Id);
+            if (order.Id == Id)
+            {
+                _order = updated;
+                _dates = new() { AcceptedAt = updated.AcceptedAt.UtcDateTime, ReturnedAt = updated.ReturnedAt?.UtcDateTime };
+                _saved = true;
+            }
+        }
+        catch (HttpRequestException error)
+        {
+            if (order.Id == Id)
+            {
+                _saveError = Display.Error(error);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class OrderDates
+    {
+        [Required(ErrorMessage = "Укажите время приёма.")]
+        public DateTime? AcceptedAt { get; set; }
+        public DateTime? ReturnedAt { get; set; }
+    }
+}

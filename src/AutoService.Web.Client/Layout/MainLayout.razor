@@ -1,0 +1,20 @@
+﻿@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="orders"><span class="brand-mark" aria-hidden="true">А</span>Автосервис</a>
+        <nav aria-label="Основное меню">
+            <NavLink href="orders">Заказы</NavLink>
+            <NavLink href="cars">Автомобили</NavLink>
+            <NavLink href="analytics">Аналитика</NavLink>
+        </nav>
+    </aside>
+    <main class="content">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Не удалось продолжить работу.
+    <a href="" class="reload">Обновить страницу</a>
+</div>

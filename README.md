@@ -1,15 +1,31 @@
 # AutoService — автосервис
 
-Лабораторная работа №4 «Инфраструктура» по курсу [«Разработка корпоративных приложений»](https://github.com/itsecd/enterprise-development).
+Лабораторная работа №5 «Клиент» по курсу [«Разработка корпоративных приложений»](https://github.com/itsecd/enterprise-development).
 
 **Козлов Данила Александрович, группа 6412-100503D. Вариант 46.**
 Предметная область — автосервис, СУБД — MySQL, взаимодействие сервисов — gRPC.
 
 Предыдущие работы: [классы и LINQ, №55](https://github.com/itsecd/enterprise-development/pull/55),
 [REST API, №96](https://github.com/itsecd/enterprise-development/pull/96),
-[MySQL и Aspire, №171](https://github.com/itsecd/enterprise-development/pull/171).
-В четвёртой работе отдельное приложение на Bogus создаёт заказы и передаёт их в API по gRPC.
-Сервер проверяет заказы и записывает их в MySQL.
+[MySQL и Aspire, №171](https://github.com/itsecd/enterprise-development/pull/171),
+[генерация заказов по gRPC, №216](https://github.com/itsecd/enterprise-development/pull/216).
+В пятой работе к REST API подключён веб-клиент на Blazor WebAssembly.
+
+## Веб-клиент
+
+- **Заказы** — таблица с поиском по номеру, автомобилю или клиенту и фильтром по статусу.
+- **Автомобили** — таблица с госномерами, марками, моделями и владельцами.
+- **Карточка заказа** открывается по номеру из таблицы. В ней видны автомобиль,
+  заказчик, механик и состав работ. Даты приёма и выдачи можно редактировать.
+  Время указано в UTC. Пустая дата выдачи означает, что заказ ещё в работе.
+- **Аналитика** — все пять запросов из задания. Для отчёта о повторных визитах
+  выбранный день включается целиком, границы считаются в UTC.
+
+![Таблица заказов и фильтры](docs/images/lab5-orders.png)
+
+![Карточка заказа с редактированием](docs/images/lab5-order.png)
+
+![Страница аналитики](docs/images/lab5-analytics.png)
 
 ## Запуск через Aspire
 
@@ -27,7 +43,12 @@ dotnet run --project src/AutoService.AppHost
 1. `mysql` — контейнер MySQL 8.4, данные хранятся в томе `autoservice-mysql-data`;
 2. `migrations` — приложение, создающее таблицы и начальные записи;
 3. `api` — сервер, запускающийся после успешного завершения миграций;
-4. `generator` — генератор, запускающийся после успешной проверки готовности API.
+4. `generator` — генератор, запускающийся после успешной проверки готовности API;
+5. `web` — веб-приложение, запускающееся после готовности API.
+
+Откройте ссылку `http` ресурса `web` в Aspire Dashboard. Aspire передаёт адрес API
+в настройку `Api:BaseAddress`. Браузер отправляет запросы на тот же адрес, с которого
+загрузил интерфейс, а веб-хост пересылает маршруты `/api/...` в REST API.
 
 Откройте ссылку `http` ресурса `api` и добавьте `/scalar` для интерактивной документации
 или `/openapi/v1.json` для спецификации. Порт назначает Aspire.
@@ -84,6 +105,15 @@ dotnet run --project src/AutoService.Api --launch-profile http
 dotnet run --project src/AutoService.Generator -- --Generator:ApiAddress=http://localhost:5081 --Generator:OrderCount=5
 ```
 
+Чтобы открыть клиент с уже запущенным API без Aspire, в другом терминале выполните:
+
+```powershell
+$env:Api__BaseAddress = 'http://localhost:5080'
+dotnet run --project src/AutoService.Web --launch-profile http
+```
+
+Клиент будет доступен по адресу [http://localhost:5071](http://localhost:5071).
+
 ## Структура
 
 | Проект | Назначение |
@@ -93,10 +123,12 @@ dotnet run --project src/AutoService.Generator -- --Generator:ApiAddress=http://
 | `AutoService.Application` | Сервисы: проверка связей, выполнение операций, преобразование в DTO |
 | `AutoService.Infrastructure.MySql` | Контекст EF Core, конфигурации таблиц, миграции и SQL-запросы |
 | `AutoService.Migrations` | Однократное применение миграций перед запуском API |
-| `AutoService.AppHost` | Запуск MySQL, миграций, API и генератора через Aspire |
+| `AutoService.AppHost` | Запуск MySQL, миграций, API, генератора и веб-клиента через Aspire |
 | `AutoService.Generator` | Генерация заказов на Bogus и отправка клиентского потока gRPC. Из проектов решения использует только Contracts |
 | `AutoService.Infrastructure.InMemory` | Реализация предыдущей лабораторной для unit-тестов; API на неё не ссылается |
 | `AutoService.Api` | Контроллеры ASP.NET Core, обработка ошибок, логирование, OpenAPI и Scalar |
+| `AutoService.Web` | Веб-хост и пересылка REST-запросов в API |
+| `AutoService.Web.Client` | Страницы Blazor WebAssembly и клиент REST API |
 | `AutoService.Tests` | xUnit v3: LINQ-тесты, HTTP-проверки на MySQL и проверки миграций |
 | `AutoService.AspireTests` | Запуск полного приложения через DistributedApplicationTestingBuilder |
 
@@ -239,8 +271,9 @@ Unit-тесты первой работы сохранены.
 dotnet test tests/AutoService.AspireTests --configuration Release --no-build
 ```
 
-Тест Aspire запускает MySQL, ждёт миграций, готовности API и завершения генератора,
-затем проверяет, что в базу данных добавились три заказа. Отдельные тесты gRPC подтверждают
+Тест Aspire запускает MySQL, ждёт миграций, готовности API и завершения генератора.
+Он проверяет, что в базу добавились три заказа, открывается страница Blazor
+и веб-хост возвращает те же заказы через REST API. Отдельные тесты gRPC подтверждают
 сохранение нескольких сообщений и откат всей партии, если второй заказ не прошёл проверку.
 
 GitHub Actions поднимает MySQL для HTTP-тестов и отдельно проверяет запуск Aspire.

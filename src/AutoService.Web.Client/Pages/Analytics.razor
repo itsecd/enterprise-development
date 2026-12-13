@@ -1,0 +1,257 @@
+@page "/analytics"
+@inject AutoServiceApi Api
+
+<PageTitle>Аналитика — Автосервис</PageTitle>
+
+<header class="page-header">
+    <h1>Аналитика</h1>
+    <p>Отчёты по заказам, клиентам и работам</p>
+</header>
+
+@if (_loadError is not null)
+{
+    <p class="notice error" role="alert">@_loadError</p>
+    <button class="button secondary" @onclick="LoadAsync">Повторить загрузку</button>
+}
+else if (_orders is null)
+{
+    <p class="notice" role="status">Загружаем справочники…</p>
+}
+else
+{
+    <section class="panel card">
+        <h2>Параметры отчёта</h2>
+        <form @onsubmit="RunAsync" @onsubmit:preventDefault>
+            <fieldset class="report-controls" disabled="@_busy">
+                <label>
+                    Отчёт
+                    <select @bind="_report" @bind:after="ClearResult">
+                        <option value="@Report.Frequency">Топ-5 видов работ</option>
+                        <option value="@Report.RepeatVisits">Повторные визиты за месяц</option>
+                        <option value="@Report.OrderCost">Стоимость работ заказа</option>
+                        <option value="@Report.WorkMechanics">Механики по виду работ</option>
+                        <option value="@Report.MechanicClients">Клиенты механика</option>
+                    </select>
+                </label>
+                @switch (_report)
+                {
+                    case Report.RepeatVisits:
+                        <label>
+                            Дата отчёта (до конца дня, UTC)
+                            <InputDate @bind-Value="_reportDate" @bind-Value:after="ClearResult" />
+                        </label>
+                        break;
+                    case Report.OrderCost:
+                        <label>
+                            Заказ
+                            <select @bind="_orderId" @bind:after="ClearResult">
+                                @foreach (var order in _orders.OrderBy(order => order.Id))
+                                {
+                                    <option value="@order.Id">№ @order.Id</option>
+                                }
+                            </select>
+                        </label>
+                        break;
+                    case Report.WorkMechanics:
+                        <label>
+                            Вид работ
+                            <select @bind="_workId" @bind:after="ClearResult">
+                                @foreach (var work in _works.OrderBy(work => work.Name))
+                                {
+                                    <option value="@work.Id">@work.Name</option>
+                                }
+                            </select>
+                        </label>
+                        break;
+                    case Report.MechanicClients:
+                        <label>
+                            Механик
+                            <select @bind="_mechanicId" @bind:after="ClearResult">
+                                @foreach (var mechanic in _mechanics.OrderBy(mechanic => mechanic.FullName))
+                                {
+                                    <option value="@mechanic.Id">@mechanic.FullName</option>
+                                }
+                            </select>
+                        </label>
+                        break;
+                }
+                <button class="button" type="submit" disabled="@MissingSelection">@(_busy ? "Загрузка…" : "Показать")</button>
+            </fieldset>
+        </form>
+        @if (MissingSelection)
+        {
+            <p class="muted">@(_report == Report.RepeatVisits ? "Укажите дату отчёта." : "Нет записей для этого отчёта.")</p>
+        }
+        @if (_reportError is not null)
+        {
+            <p class="notice error" role="alert">@_reportError</p>
+        }
+    </section>
+
+    @if (_result is { } result)
+    {
+        <section class="panel report-results" aria-labelledby="report-title">
+            <div class="table-toolbar"><h2 id="report-title">@result.Title</h2></div>
+            @if (result.Rows.Length == 0)
+            {
+                <p class="empty" role="status">По выбранным условиям записей нет.</p>
+            }
+            else
+            {
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                @foreach (var heading in result.Columns)
+                                {
+                                    <th scope="col">@heading</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in result.Rows)
+                            {
+                                <tr>
+                                    @foreach (var cell in row)
+                                    {
+                                        <td>@cell</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+}
+
+@code {
+    private OrderDto[]? _orders;
+    private WorkTypeDto[] _works = [];
+    private MechanicDto[] _mechanics = [];
+    private ClientDto[] _clients = [];
+    private Report _report;
+    private DateTime? _reportDate = DateTime.UtcNow.Date;
+    private int _orderId;
+    private int _workId;
+    private int _mechanicId;
+    private bool _busy;
+    private string? _loadError;
+    private string? _reportError;
+    private ReportTable? _result;
+
+    private bool MissingSelection => _report switch
+    {
+        Report.RepeatVisits => _reportDate is null || _reportDate >= DateTime.MaxValue.Date,
+        Report.OrderCost => _orderId == 0,
+        Report.WorkMechanics => _workId == 0,
+        Report.MechanicClients => _mechanicId == 0,
+        _ => false
+    };
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        try
+        {
+            var orders = Api.GetOrdersAsync();
+            var mechanics = Api.GetMechanicsAsync();
+            var works = Api.GetWorksAsync();
+            var clients = Api.GetClientsAsync();
+            await Task.WhenAll(orders, mechanics, works, clients);
+            _mechanics = await mechanics;
+            _works = await works;
+            _clients = await clients;
+            _orders = await orders;
+            _orderId = _orders.OrderBy(order => order.Id).FirstOrDefault()?.Id ?? 0;
+            _workId = _works.OrderBy(work => work.Name).FirstOrDefault()?.Id ?? 0;
+            _mechanicId = _mechanics.OrderBy(mechanic => mechanic.FullName).FirstOrDefault()?.Id ?? 0;
+            await RunAsync();
+        }
+        catch (HttpRequestException error)
+        {
+            _loadError = Display.Error(error);
+        }
+    }
+
+    private void ClearResult()
+    {
+        _result = null;
+        _reportError = null;
+    }
+
+    private async Task RunAsync()
+    {
+        if (_busy || MissingSelection)
+        {
+            return;
+        }
+
+        ClearResult();
+        _busy = true;
+        try
+        {
+            _result = _report switch
+            {
+                Report.Frequency => await FrequencyAsync(),
+                Report.RepeatVisits => await RepeatVisitsAsync(),
+                Report.OrderCost => await OrderCostAsync(),
+                Report.WorkMechanics => await WorkMechanicsAsync(),
+                Report.MechanicClients => await MechanicClientsAsync(),
+                _ => throw new InvalidOperationException("Неизвестный отчёт.")
+            };
+        }
+        catch (HttpRequestException error)
+        {
+            _reportError = Display.Error(error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task<ReportTable> FrequencyAsync()
+    {
+        var rows = await Api.GetFrequentWorksAsync();
+        return new("Топ-5 видов работ", ["Вид работ", "Заказов"],
+            [.. rows.Select(row => new[] { _works.FirstOrDefault(work => work.Id == row.WorkTypeId)?.Name ??
+                $"Работа № {row.WorkTypeId}", row.Count.ToString() })]);
+    }
+
+    private async Task<ReportTable> RepeatVisitsAsync()
+    {
+        var end = new DateTimeOffset(DateTime.SpecifyKind(_reportDate!.Value.Date.AddDays(1), DateTimeKind.Utc));
+        var rows = await Api.GetRepeatVisitsAsync(end);
+        return new("Повторные визиты за месяц", ["Клиент", "Повторных визитов"],
+            [.. rows.Select(row => new[] { _clients.FirstOrDefault(client => client.Id == row.ClientId)?.FullName ??
+                $"Клиент № {row.ClientId}", row.Count.ToString() })]);
+    }
+
+    private async Task<ReportTable> OrderCostAsync()
+    {
+        var cost = await Api.GetOrderCostAsync(_orderId);
+        return new("Стоимость работ заказа", ["Заказ", "Итого"], [[$"№ {cost.OrderId}", Display.Money(cost.TotalCost)]]);
+    }
+
+    private async Task<ReportTable> WorkMechanicsAsync()
+    {
+        var mechanics = await Api.GetWorkMechanicsAsync(_workId);
+        return new("Механики по виду работ", ["Механик", "Специализация"],
+            [.. mechanics.Select(mechanic => new[] { mechanic.FullName, Display.Specialty(mechanic.Specialization) })]);
+    }
+
+    private async Task<ReportTable> MechanicClientsAsync()
+    {
+        var clients = await Api.GetMechanicClientsAsync(_mechanicId);
+        return new("Клиенты механика", ["Клиент", "Телефон"],
+            [.. clients.Select(client => new[] { client.FullName, client.Phone })]);
+    }
+
+    private enum Report { Frequency, RepeatVisits, OrderCost, WorkMechanics, MechanicClients }
+
+    private sealed record ReportTable(string Title, string[] Columns, string[][] Rows);
+}
