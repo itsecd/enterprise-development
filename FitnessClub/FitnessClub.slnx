@@ -7,6 +7,7 @@
     <Project Path="src/FitnessClub.Application/FitnessClub.Application.csproj" />
     <Project Path="src/FitnessClub.BookingEvents.Consumer/FitnessClub.BookingEvents.Consumer.csproj" />
     <Project Path="src/FitnessClub.Contracts/FitnessClub.Contracts.csproj" />
+    <Project Path="src/FitnessClub.DataGenerator/FitnessClub.DataGenerator.csproj" />
     <Project Path="src/FitnessClub.Domain/FitnessClub.Domain.csproj" />
     <Project Path="src/FitnessClub.Infrastructure.EfCore/FitnessClub.Infrastructure.EfCore.csproj" />
     <Project Path="src/FitnessClub.Infrastructure.InMemory/FitnessClub.Infrastructure.InMemory.csproj" />
