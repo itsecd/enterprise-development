@@ -5,6 +5,7 @@
     <Project Path="src/FoodDelivery.Application/FoodDelivery.Application.csproj" />
     <Project Path="src/FoodDelivery.Contracts/FoodDelivery.Contracts.csproj" />
     <Project Path="src/FoodDelivery.Domain/FoodDelivery.Domain.csproj" />
+    <Project Path="src/FoodDelivery.Generator/FoodDelivery.Generator.csproj" />
     <Project Path="src/FoodDelivery.Infrastructure/FoodDelivery.Infrastructure.csproj" />
     <Project Path="src/FoodDelivery.ServiceDefaults/FoodDelivery.ServiceDefaults.csproj" />
   </Folder>
