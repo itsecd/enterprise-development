@@ -11,6 +11,13 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.AddNpgsqlDbContext<FoodDeliveryDbContext>("FoodDelivery");
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("nats")))
+{
+    builder.AddNatsClient("nats");
+    builder.Services.AddScoped<DeliveryImporter>();
+    builder.Services.AddHostedService<DeliveryConsumer>();
+}
+
 builder.Services.AddScoped<IRepository<Client>, ClientRepository>();
 builder.Services.AddScoped<IRepository<Restaurant>, RestaurantRepository>();
 builder.Services.AddScoped<IRepository<DishCategory>, CategoryRepository>();
