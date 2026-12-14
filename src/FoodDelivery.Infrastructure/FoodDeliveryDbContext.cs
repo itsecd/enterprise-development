@@ -23,6 +23,13 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ProcessedDelivery>(entity =>
+        {
+            entity.ToTable("processed_deliveries");
+            entity.HasKey(message => message.Id).HasName("pk_processed_deliveries");
+            entity.Property(message => message.Id).HasColumnName("id").ValueGeneratedNever();
+        });
+
         modelBuilder.Entity<Client>(entity =>
         {
             entity.ToTable("clients");

@@ -916,6 +916,18 @@ namespace FoodDelivery.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FoodDelivery.Infrastructure.ProcessedDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_processed_deliveries");
+
+                    b.ToTable("processed_deliveries", (string)null);
+                });
+
             modelBuilder.Entity("FoodDelivery.Domain.Entities.Dish", b =>
                 {
                     b.HasOne("FoodDelivery.Domain.Entities.DishCategory", "Category")
