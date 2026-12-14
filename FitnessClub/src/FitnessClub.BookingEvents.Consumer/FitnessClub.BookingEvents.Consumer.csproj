@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FitnessClub.Contracts\FitnessClub.Contracts.csproj" />
+    <ProjectReference Include="..\FitnessClub.ServiceDefaults\FitnessClub.ServiceDefaults.csproj" />
     <ProjectReference Include="..\FitnessClub.Infrastructure.Kafka\FitnessClub.Infrastructure.Kafka.csproj" />
   </ItemGroup>
 </Project>
