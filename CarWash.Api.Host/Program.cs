@@ -10,6 +10,7 @@ using CarWash.Domain;
 using CarWash.Domain.Entities;
 using CarWash.Infrastructure.EfCore;
 using CarWash.Infrastructure.EfCore.Repositories;
+using Grpc.Net.Client;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -19,8 +20,22 @@ builder.AddServiceDefaults();
 
 if (builder.Configuration["Generator:Address"] is { } generatorAddress)
 {
-    builder.Services.AddGrpcClient<OrderGrpcService.OrderGrpcServiceClient>(
-        options => options.Address = new Uri(generatorAddress));
+    const string httpClientName = "carwash-generator";
+
+    builder.Services.AddHttpClient(httpClientName);
+
+    builder.Services.AddSingleton(services =>
+        GrpcChannel.ForAddress(generatorAddress, new GrpcChannelOptions
+        {
+            HttpClient = services.GetRequiredService<IHttpClientFactory>()
+                .CreateClient(httpClientName),
+            DisposeHttpClient = true,
+            LoggerFactory = services.GetRequiredService<ILoggerFactory>()
+        }));
+
+    builder.Services.AddSingleton(services =>
+        new OrderGrpcService.OrderGrpcServiceClient(
+            services.GetRequiredService<GrpcChannel>()));
 
     builder.Services.AddHostedService<CarWashGrpcClient>();
 }

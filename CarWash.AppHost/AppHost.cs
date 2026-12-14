@@ -7,7 +7,8 @@ var sqlServer = builder.AddSqlServer("sql")
 var carWashDb = sqlServer.AddDatabase("CarWashDb");
 
 var grpcGenerator = builder
-    .AddProject<Projects.CarWash_Generator_Grpc>("carwash-generator-grpc")
+    .AddProject<Projects.CarWash_Generator_Grpc>("carwash-generator-grpc",
+        launchProfileName: null)
     .WithHttpsEndpoint(name: "https")
     .WithHttpHealthCheck("/health", endpointName: "https")
     .WithEnvironment("Generator__BatchSize", "5")

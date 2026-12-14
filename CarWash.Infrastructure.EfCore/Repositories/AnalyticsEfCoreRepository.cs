@@ -68,12 +68,12 @@ public class AnalyticsEfCoreRepository(CarWashDbContext context)
             .SumAsync(order => order.Procedure.Price);
 
     private IQueryable<OrderTiming> GetOrderTimings()
-    => context.Orders.Select(order => new OrderTiming
-    {
-        CarId = order.CarId,
-        WashBoxNumber = order.WashBoxNumber,
-        StartTime = order.StartTime,
-        EndTime = order.StartTime.AddSeconds(
-            EF.Functions.DateDiffSecond(TimeSpan.Zero, order.Procedure.Duration))
-    });
+        => context.Orders.Select(order => new OrderTiming
+        {
+            CarId = order.CarId,
+            WashBoxNumber = order.WashBoxNumber,
+            StartTime = order.StartTime,
+            EndTime = order.StartTime.AddSeconds(
+                EF.Functions.DateDiffSecond(TimeSpan.Zero, order.Procedure.Duration))
+        });
 }

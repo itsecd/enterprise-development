@@ -6,9 +6,18 @@ using Grpc.Core;
 
 namespace CarWash.Generator.Grpc.Presentation;
 
+/// <summary>
+/// Передаёт сгенерированные заказы клиенту по gRPC
+/// </summary>
+/// <param name="configuration">
+/// Настройки размера пачки, общего количества заказов и интервала отправки
+/// </param>
 public sealed class CarWashGrpcServer(IConfiguration configuration)
     : OrderGrpcService.OrderGrpcServiceBase
 {
+    /// <summary>
+    /// Генерирует заказы и отправляет их пачками в серверном потоке gRPC
+    /// </summary>
     public override async Task GetOrdersStream(
         Empty request,
         IServerStreamWriter<OrderStreamResponse> responseStream,
@@ -46,6 +55,9 @@ public sealed class CarWashGrpcServer(IConfiguration configuration)
         }
     }
 
+    /// <summary>
+    /// Преобразует контракт заказа в protobuf-сообщение и переводит время начала в UTC
+    /// </summary>
     private static OrderCreateUpdateMessage Map(OrderCreateUpdateDto order) =>
         new()
         {
