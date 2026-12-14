@@ -1,0 +1,31 @@
+@page "/clients"
+@inject GymApi Api
+
+<CrudTable TItem="ClientDto" TForm="UpsertClientDto" Title="Клиенты" AddLabel="Новый клиент"
+           Resource="clients" SearchHint="Фамилия или телефон" Load="LoadAsync" GetId="c => c.Id"
+           Describe="c => c.FullName" SearchText="c => c.FullName + ' ' + c.Phone" CreateForm="CreateForm" FormType="GymJson.Default.UpsertClientDto">
+    <Columns><th>Клиент</th><th>Телефон</th><th>Абонемент</th></Columns>
+    <Cells Context="c">
+        <td><strong>@c.FullName</strong></td><td>@c.Phone</td>
+        <td>@c.SubscriptionStart.ToString("dd.MM.yyyy") – @c.SubscriptionEnd.ToString("dd.MM.yyyy")</td>
+    </Cells>
+    <Fields Context="f">
+        <label>ФИО<InputText @bind-Value="f.FullName" /></label>
+        <label>Номер паспорта<InputText @bind-Value="f.PassportNumber" /></label>
+        <label>Пол<InputSelect @bind-Value="f.Gender"><GenderOptions /></InputSelect></label>
+        <label>Дата рождения<InputDate @bind-Value="f.BirthDate" /></label>
+        <label>Телефон<InputText type="tel" @bind-Value="f.Phone" /></label>
+        <label>Начало абонемента<InputDate @bind-Value="f.SubscriptionStart" /></label>
+        <label>Окончание абонемента<InputDate @bind-Value="f.SubscriptionEnd" /></label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private Task<ClientDto[]> LoadAsync() => Api.ReadAsync("clients", GymJson.Default.ClientDtoArray);
+
+    private static UpsertClientDto CreateForm(ClientDto? c) => c is null ? new() : new()
+    {
+        FullName = c.FullName, PassportNumber = c.PassportNumber, Gender = c.Gender, BirthDate = c.BirthDate,
+        Phone = c.Phone, SubscriptionStart = c.SubscriptionStart, SubscriptionEnd = c.SubscriptionEnd,
+    };
+}

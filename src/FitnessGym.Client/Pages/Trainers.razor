@@ -1,0 +1,35 @@
+@page "/trainers"
+@inject GymApi Api
+
+<CrudTable TItem="TrainerDto" TForm="UpsertTrainerDto" Title="Тренеры" AddLabel="Новый тренер"
+           Resource="trainers" SearchHint="Фамилия или специализация" Load="LoadAsync" GetId="t => t.Id"
+           Describe="t => t.FullName" SearchText="t => t.FullName + ' ' + t.SpecializationName" CreateForm="CreateForm" FormType="GymJson.Default.UpsertTrainerDto">
+    <Columns><th>Тренер</th><th>Специализация</th><th>Стаж, лет</th></Columns>
+    <Cells Context="t"><td><strong>@t.FullName</strong></td><td>@t.SpecializationName</td><td>@t.ExperienceYears</td></Cells>
+    <Fields Context="f">
+        <label>ФИО<InputText @bind-Value="f.FullName" /></label>
+        <label>Номер паспорта<InputText @bind-Value="f.PassportNumber" /></label>
+        <label>Пол<InputSelect @bind-Value="f.Gender"><GenderOptions /></InputSelect></label>
+        <label>Дата рождения<InputDate @bind-Value="f.BirthDate" /></label>
+        <label>Специализация<InputSelect @bind-Value="f.SpecializationId"><option value="">Выберите специализацию</option>
+            @foreach (var s in _specializations) { <option value="@s.Id">@s.Name</option> }
+        </InputSelect></label>
+        <label>Стаж, лет<InputNumber min="0" max="100" @bind-Value="f.ExperienceYears" /></label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private SpecializationDto[] _specializations = [];
+
+    private async Task<TrainerDto[]> LoadAsync()
+    {
+        _specializations = await Api.ReadAsync("specializations", GymJson.Default.SpecializationDtoArray);
+        return await Api.ReadAsync("trainers", GymJson.Default.TrainerDtoArray);
+    }
+
+    private static UpsertTrainerDto CreateForm(TrainerDto? t) => t is null ? new() : new()
+    {
+        FullName = t.FullName, PassportNumber = t.PassportNumber, Gender = t.Gender, BirthDate = t.BirthDate,
+        SpecializationId = t.SpecializationId, ExperienceYears = t.ExperienceYears,
+    };
+}

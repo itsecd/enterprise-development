@@ -1,0 +1,58 @@
+@page "/"
+@inject GymApi Api
+
+<CrudTable TItem="TrainingSessionDto" TForm="UpsertTrainingSessionDto" Title="Расписание" AddLabel="Новая запись"
+           Resource="sessions" SearchHint="Клиент, тренер или зал" Load="LoadAsync" GetId="s => s.Id"
+           Describe="Describe" SearchText="SearchText" CreateForm="CreateForm" FormType="GymJson.Default.UpsertTrainingSessionDto">
+    <Summary Context="sessions">
+        <div class="stats">
+            <div><span>Всего занятий</span><strong>@sessions.Length</strong></div>
+            <div><span>Пробных посещений</span><strong>@sessions.Count(s => s.IsTrial)</strong></div>
+            <div><span>Залов в расписании</span><strong>@sessions.Select(s => s.HallName).Distinct().Count()</strong></div>
+        </div>
+    </Summary>
+    <Columns><th>Дата и время</th><th>Клиент и тренер</th><th>Зал</th><th>Посещение</th></Columns>
+    <Cells Context="s">
+        <td><strong>@s.StartsAt.ToString("dd.MM.yyyy")</strong><small>@s.StartsAt.ToString("HH:mm")@(s.EndsAt is {} end ? $" – {FormatEnd(s.StartsAt, end)}" : "")</small></td>
+        <td><strong>@_participants.ClientName(s)</strong><small>@_participants.TrainerName(s)</small></td>
+        <td>@s.HallName</td><td><span class="@(s.IsTrial ? "tag trial" : "tag")">@(s.IsTrial ? "Пробное" : "Персональное")</span></td>
+    </Cells>
+    <Fields Context="f">
+        <label>Клиент<InputSelect @bind-Value="f.ClientId"><option value="">Выберите клиента</option>
+            @foreach (var client in _participants.Clients) { <option value="@client.Key">@client.Value</option> }
+        </InputSelect></label>
+        <label>Тренер<InputSelect @bind-Value="f.TrainerId"><option value="">Выберите тренера</option>
+            @foreach (var trainer in _participants.Trainers) { <option value="@trainer.Key">@trainer.Value</option> }
+        </InputSelect></label>
+        <label>Начало занятия<InputDate Type="InputDateType.DateTimeLocal" @bind-Value="f.StartsAt" /></label>
+        <label>Окончание (необязательно)<InputDate Type="InputDateType.DateTimeLocal" @bind-Value="f.EndsAt" /></label>
+        <label>Зал<InputText @bind-Value="f.HallName" list="known-halls" /></label>
+        <datalist id="known-halls">@foreach (var hall in _halls) { <option value="@hall"></option> }</datalist>
+        <label class="check"><InputCheckbox @bind-Value="f.IsTrial" /> Пробное посещение</label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private SessionParticipants _participants = new([], []);
+    private string[] _halls = [];
+
+    private async Task<TrainingSessionDto[]> LoadAsync()
+    {
+        var participants = SessionParticipants.LoadAsync(Api);
+        var sessions = Api.ReadAsync("sessions", GymJson.Default.TrainingSessionDtoArray);
+        await Task.WhenAll(participants, sessions);
+        _participants = await participants;
+        _halls = (await sessions).Select(s => s.HallName).Distinct().Order().ToArray();
+        return (await sessions).OrderByDescending(s => s.StartsAt).ThenBy(s => s.Id).ToArray();
+    }
+
+    private string Describe(TrainingSessionDto s) => $"{_participants.ClientName(s)}, {s.StartsAt:dd.MM.yyyy HH:mm}";
+    private string SearchText(TrainingSessionDto s) => $"{_participants.ClientName(s)} {_participants.TrainerName(s)} {s.HallName}";
+    private static string FormatEnd(DateTime start, DateTime end) => end.ToString(start.Date == end.Date ? "HH:mm" : "dd.MM.yyyy HH:mm");
+
+    private static UpsertTrainingSessionDto CreateForm(TrainingSessionDto? s) => s is null ? new() : new()
+    {
+        ClientId = s.ClientId, TrainerId = s.TrainerId, StartsAt = s.StartsAt, EndsAt = s.EndsAt,
+        HallName = s.HallName, IsTrial = s.IsTrial,
+    };
+}

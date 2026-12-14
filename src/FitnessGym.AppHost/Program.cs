@@ -39,4 +39,9 @@ builder.AddProject<Projects.FitnessGym_Generator>("generator")
     .WaitFor(rabbitmq)
     .WaitFor(api);
 
+builder.AddProject<Projects.FitnessGym_ClientHost>("client")
+    .WithEnvironment("ApiEndpoint", api.GetEndpoint("http"))
+    .WaitFor(api)
+    .WithHttpHealthCheck("/health");
+
 builder.Build().Run();

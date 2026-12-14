@@ -14,5 +14,5 @@ public class UpsertSpecializationDto
     [Required(ErrorMessage = "Не указано название специализации")]
     [MinLength(2, ErrorMessage = "Название специализации слишком короткое")]
     [MaxLength(TextLimits.SpecializationName, ErrorMessage = "Максимальная длина поля — {1} символов")]
-    public string Name { get; init; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 }

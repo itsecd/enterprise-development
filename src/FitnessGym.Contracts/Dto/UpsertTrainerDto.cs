@@ -14,38 +14,38 @@ public class UpsertTrainerDto
     /// </summary>
     [Required(ErrorMessage = "Не указан номер паспорта")]
     [MaxLength(TextLimits.PassportNumber, ErrorMessage = "Максимальная длина поля — {1} символов")]
-    public string PassportNumber { get; init; } = string.Empty;
+    public string PassportNumber { get; set; } = string.Empty;
 
     /// <summary>
     /// ФИО.
     /// </summary>
     [Required(ErrorMessage = "Не указано ФИО")]
     [MaxLength(TextLimits.FullName, ErrorMessage = "Максимальная длина поля — {1} символов")]
-    public string FullName { get; init; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
 
     /// <summary>
     /// Пол.
     /// </summary>
     [Required(ErrorMessage = "Не указан пол")]
     [EnumDataType(typeof(Gender), ErrorMessage = "Некорректное значение пола")]
-    public Gender? Gender { get; init; }
+    public Gender? Gender { get; set; }
 
     /// <summary>
     /// Дата рождения.
     /// </summary>
     [Required(ErrorMessage = "Не указана дата рождения")]
-    public DateOnly? BirthDate { get; init; }
+    public DateOnly? BirthDate { get; set; }
 
     /// <summary>
     /// Идентификатор специализации тренера (ссылка на справочник).
     /// </summary>
     [Required(ErrorMessage = "Не указана специализация")]
     [Range(0, int.MaxValue, ErrorMessage = "Некорректный идентификатор специализации")]
-    public int? SpecializationId { get; init; }
+    public int? SpecializationId { get; set; }
 
     /// <summary>
     /// Стаж работы в годах.
     /// </summary>
     [Range(0, 100, ErrorMessage = "Стаж работы должен быть от 0 до 100 лет")]
-    public int ExperienceYears { get; init; }
+    public int ExperienceYears { get; set; }
 }

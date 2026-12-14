@@ -20,7 +20,7 @@ public sealed class AspireFixture : IAsyncLifetime
     public string ConnectionString { get; private set; } = string.Empty;
     public string RabbitMqConnectionString { get; private set; } = string.Empty;
 
-    public HttpClient CreateHttpClient() => _application!.CreateHttpClient("api", "http");
+    public HttpClient CreateHttpClient(string resource = "api") => _application!.CreateHttpClient(resource, "http");
 
     public FitnessGymDbContext CreateContext() => new(new DbContextOptionsBuilder<FitnessGymDbContext>()
         .UseNpgsql(ConnectionString).Options);
@@ -44,6 +44,7 @@ public sealed class AspireFixture : IAsyncLifetime
             await _application.ResourceNotifications.WaitForResourceHealthyAsync("rabbitmq", token);
             await _application.ResourceNotifications.WaitForResourceAsync("migrations", KnownResourceStates.Finished, token);
             await _application.ResourceNotifications.WaitForResourceHealthyAsync("api", token);
+            await _application.ResourceNotifications.WaitForResourceHealthyAsync("client", token);
             ConnectionString = await _application.GetConnectionStringAsync("fitnessgym", token)
                 ?? throw new InvalidOperationException("Aspire не предоставил строку подключения к тестовой базе.");
             RabbitMqConnectionString = await _application.GetConnectionStringAsync("rabbitmq", token)

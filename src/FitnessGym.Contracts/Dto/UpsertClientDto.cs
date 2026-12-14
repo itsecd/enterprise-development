@@ -14,27 +14,27 @@ public class UpsertClientDto : IValidatableObject
     /// </summary>
     [Required(ErrorMessage = "Не указан номер паспорта")]
     [MaxLength(TextLimits.PassportNumber, ErrorMessage = "Максимальная длина поля — {1} символов")]
-    public string PassportNumber { get; init; } = string.Empty;
+    public string PassportNumber { get; set; } = string.Empty;
 
     /// <summary>
     /// ФИО.
     /// </summary>
     [Required(ErrorMessage = "Не указано ФИО")]
     [MaxLength(TextLimits.FullName, ErrorMessage = "Максимальная длина поля — {1} символов")]
-    public string FullName { get; init; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
 
     /// <summary>
     /// Пол.
     /// </summary>
     [Required(ErrorMessage = "Не указан пол")]
     [EnumDataType(typeof(Gender), ErrorMessage = "Некорректное значение пола")]
-    public Gender? Gender { get; init; }
+    public Gender? Gender { get; set; }
 
     /// <summary>
     /// Дата рождения.
     /// </summary>
     [Required(ErrorMessage = "Не указана дата рождения")]
-    public DateOnly? BirthDate { get; init; }
+    public DateOnly? BirthDate { get; set; }
 
     /// <summary>
     /// Номер телефона.
@@ -42,19 +42,19 @@ public class UpsertClientDto : IValidatableObject
     [Required(ErrorMessage = "Не указан телефон")]
     [Phone(ErrorMessage = "Некорректный номер телефона")]
     [MaxLength(TextLimits.Phone, ErrorMessage = "Максимальная длина поля — {1} символов")]
-    public string Phone { get; init; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
 
     /// <summary>
     /// Дата начала абонемента.
     /// </summary>
     [Required(ErrorMessage = "Не указана дата начала абонемента")]
-    public DateOnly? SubscriptionStart { get; init; }
+    public DateOnly? SubscriptionStart { get; set; }
 
     /// <summary>
     /// Дата окончания абонемента.
     /// </summary>
     [Required(ErrorMessage = "Не указана дата окончания абонемента")]
-    public DateOnly? SubscriptionEnd { get; init; }
+    public DateOnly? SubscriptionEnd { get; set; }
 
     /// <inheritdoc/>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

@@ -10,4 +10,6 @@
   <Project Path="src/FitnessGym.MigrationService/FitnessGym.MigrationService.csproj" />
   <Project Path="src/FitnessGym.ServiceDefaults/FitnessGym.ServiceDefaults.csproj" />
   <Project Path="src/FitnessGym.Generator/FitnessGym.Generator.csproj" />
+  <Project Path="src/FitnessGym.Client/FitnessGym.Client.csproj" />
+  <Project Path="src/FitnessGym.ClientHost/FitnessGym.ClientHost.csproj" />
 </Solution>

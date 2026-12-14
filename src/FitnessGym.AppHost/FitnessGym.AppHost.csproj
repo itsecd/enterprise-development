@@ -13,6 +13,7 @@
         <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
         <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
         <ProjectReference Include="../FitnessGym.Api/FitnessGym.Api.csproj" />
+        <ProjectReference Include="../FitnessGym.ClientHost/FitnessGym.ClientHost.csproj" />
         <ProjectReference Include="../FitnessGym.Generator/FitnessGym.Generator.csproj" />
         <ProjectReference Include="../FitnessGym.MigrationService/FitnessGym.MigrationService.csproj" />
     </ItemGroup>

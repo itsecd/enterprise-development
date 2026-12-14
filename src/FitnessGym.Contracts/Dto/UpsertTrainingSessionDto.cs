@@ -13,37 +13,37 @@ public class UpsertTrainingSessionDto : IValidatableObject
     /// </summary>
     [Required(ErrorMessage = "Не указан клиент")]
     [Range(0, int.MaxValue, ErrorMessage = "Некорректный идентификатор клиента")]
-    public int? ClientId { get; init; }
+    public int? ClientId { get; set; }
 
     /// <summary>
     /// Идентификатор тренера.
     /// </summary>
     [Required(ErrorMessage = "Не указан тренер")]
     [Range(0, int.MaxValue, ErrorMessage = "Некорректный идентификатор тренера")]
-    public int? TrainerId { get; init; }
+    public int? TrainerId { get; set; }
 
     /// <summary>
     /// Дата и время начала занятия.
     /// </summary>
     [Required(ErrorMessage = "Не указано время начала занятия")]
-    public DateTime? StartsAt { get; init; }
+    public DateTime? StartsAt { get; set; }
 
     /// <summary>
     /// Дата и время окончания занятия; может быть не проставлена.
     /// </summary>
-    public DateTime? EndsAt { get; init; }
+    public DateTime? EndsAt { get; set; }
 
     /// <summary>
     /// Название зала, в котором проходит занятие.
     /// </summary>
     [Required(ErrorMessage = "Не указано название зала")]
     [MaxLength(TextLimits.HallName, ErrorMessage = "Максимальная длина поля — {1} символов")]
-    public string HallName { get; init; } = string.Empty;
+    public string HallName { get; set; } = string.Empty;
 
     /// <summary>
     /// Является ли посещение пробным.
     /// </summary>
-    public bool IsTrial { get; init; }
+    public bool IsTrial { get; set; }
 
     /// <inheritdoc/>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
