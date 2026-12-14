@@ -10,11 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Nats" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../FoodDelivery.Api/FoodDelivery.Api.csproj" />
+    <ProjectReference Include="../FoodDelivery.Generator/FoodDelivery.Generator.csproj" />
   </ItemGroup>
 
 </Project>
