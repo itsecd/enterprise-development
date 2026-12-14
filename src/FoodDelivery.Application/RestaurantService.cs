@@ -12,7 +12,7 @@ namespace FoodDelivery.Application;
 public class RestaurantService(
     IRepository<Restaurant> restaurants,
     IRepository<Dish> dishes,
-    IRepository<Order> orders)
+    IRepository<Order> orders) : IRestaurantService
 {
     /// <summary>
     /// Возвращает список ресторанов.

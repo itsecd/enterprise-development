@@ -18,7 +18,7 @@ public class AnalyticsService(
     IRepository<DishCategory> categories,
     IRepository<Dish> dishes,
     IRepository<Order> orders,
-    IRepository<OrderItem> orderItems)
+    IRepository<OrderItem> orderItems) : IAnalyticsService
 {
     /// <summary>
     /// Возвращает пять ресторанов с наибольшим количеством заказов.

@@ -18,13 +18,13 @@ builder.Services.AddScoped<IRepository<Dish>, DishRepository>();
 builder.Services.AddScoped<IRepository<Order>, OrderRepository>();
 builder.Services.AddScoped<IRepository<OrderItem>, OrderItemRepository>();
 
-builder.Services.AddScoped<ClientService>();
-builder.Services.AddScoped<RestaurantService>();
-builder.Services.AddScoped<CategoryService>();
-builder.Services.AddScoped<DishService>();
-builder.Services.AddScoped<OrderService>();
-builder.Services.AddScoped<OrderItemService>();
-builder.Services.AddScoped<AnalyticsService>();
+builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<IRestaurantService, RestaurantService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IDishService, DishService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IOrderItemService, OrderItemService>();
+builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 var app = builder.Build();
 

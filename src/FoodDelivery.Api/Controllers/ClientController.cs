@@ -10,7 +10,7 @@ namespace FoodDelivery.Api.Controllers;
 /// <param name="service">Сервис для работы с данными клиентов.</param>
 [ApiController]
 [Route("api/clients")]
-public class ClientController(ClientService service) : ControllerBase
+public class ClientController(IClientService service) : ControllerBase
 {
     /// <summary>
     /// Возвращает список клиентов.

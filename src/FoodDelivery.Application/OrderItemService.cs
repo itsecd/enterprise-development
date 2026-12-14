@@ -12,7 +12,7 @@ namespace FoodDelivery.Application;
 public class OrderItemService(
     IRepository<OrderItem> orderItems,
     IRepository<Dish> dishes,
-    IRepository<Order> orders)
+    IRepository<Order> orders) : IOrderItemService
 {
     /// <summary>
     /// Возвращает список позиций заказов.

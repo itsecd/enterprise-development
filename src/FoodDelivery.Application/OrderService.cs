@@ -14,7 +14,7 @@ public class OrderService(
     IRepository<Order> orders,
     IRepository<Client> clients,
     IRepository<Restaurant> restaurants,
-    IRepository<OrderItem> orderItems)
+    IRepository<OrderItem> orderItems) : IOrderService
 {
     /// <summary>
     /// Возвращает список заказов.

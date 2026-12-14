@@ -10,7 +10,7 @@ namespace FoodDelivery.Api.Controllers;
 /// <param name="service">Сервис для работы с данными блюд.</param>
 [ApiController]
 [Route("api/dishes")]
-public class DishController(DishService service) : ControllerBase
+public class DishController(IDishService service) : ControllerBase
 {
     /// <summary>
     /// Возвращает список блюд.

@@ -10,7 +10,7 @@ namespace FoodDelivery.Application;
 /// <param name="dishes">Репозиторий блюд.</param>
 public class CategoryService(
     IRepository<DishCategory> categories,
-    IRepository<Dish> dishes)
+    IRepository<Dish> dishes) : ICategoryService
 {
     /// <summary>
     /// Возвращает список категорий блюд.

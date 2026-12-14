@@ -14,7 +14,7 @@ public class DishService(
     IRepository<Dish> dishes,
     IRepository<Restaurant> restaurants,
     IRepository<DishCategory> categories,
-    IRepository<OrderItem> orderItems)
+    IRepository<OrderItem> orderItems) : IDishService
 {
     /// <summary>
     /// Возвращает список блюд.

@@ -10,7 +10,7 @@ namespace FoodDelivery.Application;
 /// <param name="orders">Репозиторий заказов.</param>
 public class ClientService(
     IRepository<Client> clients,
-    IRepository<Order> orders)
+    IRepository<Order> orders) : IClientService
 {
     /// <summary>
     /// Возвращает список клиентов.

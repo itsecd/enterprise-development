@@ -10,7 +10,7 @@ namespace FoodDelivery.Api.Controllers;
 /// <param name="service">Сервис аналитических запросов.</param>
 [ApiController]
 [Route("api/analytics")]
-public class AnalyticsController(AnalyticsService service) : ControllerBase
+public class AnalyticsController(IAnalyticsService service) : ControllerBase
 {
     /// <summary>
     /// Пять ресторанов с наибольшим количеством заказов.
