@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package fitnessclub.specializations;
+option csharp_namespace = "FitnesClub.Contracts.Specializations";
+
+service SpecializationImport {
+  rpc Import (stream SpecializationRequest) returns (ImportReply);
+}
+
+message SpecializationRequest {
+  string name = 1;
+}
+
+message ImportReply {
+  int32 saved_count = 1;
+}
