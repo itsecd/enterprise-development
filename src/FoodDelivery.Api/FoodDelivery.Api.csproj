@@ -10,6 +10,7 @@
     <ProjectReference Include="..\FoodDelivery.Application\FoodDelivery.Application.csproj" />
     <ProjectReference Include="..\FoodDelivery.Infrastructure\FoodDelivery.Infrastructure.csproj" />
     <ProjectReference Include="..\FoodDelivery.Contracts\FoodDelivery.Contracts.csproj" />
+    <ProjectReference Include="..\FoodDelivery.ServiceDefaults\FoodDelivery.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>

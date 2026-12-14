@@ -5,8 +5,7 @@ using FoodDelivery.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.ClearProviders();
-builder.Logging.AddConsole();
+builder.AddServiceDefaults();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -47,4 +46,5 @@ app.UseMiddleware<ErrorHandlingMiddleware>();
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Food Delivery API v1"));
 app.MapControllers();
+app.MapDefaultEndpoints();
 await app.RunAsync();
