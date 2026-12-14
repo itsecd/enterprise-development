@@ -10,14 +10,7 @@ builder.AddServiceDefaults();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-var connectionString = builder.Configuration.GetConnectionString("FoodDelivery");
-if (string.IsNullOrWhiteSpace(connectionString))
-{
-    throw new InvalidOperationException(
-        "Укажите строку подключения PostgreSQL в ConnectionStrings:FoodDelivery или ConnectionStrings__FoodDelivery.");
-}
-
-builder.Services.AddDbContext<FoodDeliveryDbContext>(options => options.UseNpgsql(connectionString));
+builder.AddNpgsqlDbContext<FoodDeliveryDbContext>("FoodDelivery");
 builder.Services.AddScoped<IRepository<Client>, ClientRepository>();
 builder.Services.AddScoped<IRepository<Restaurant>, RestaurantRepository>();
 builder.Services.AddScoped<IRepository<DishCategory>, CategoryRepository>();
