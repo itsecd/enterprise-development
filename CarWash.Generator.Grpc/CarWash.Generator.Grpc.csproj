@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Bogus" Version="35.6.5" />
+		<PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CarWash.Application.Contracts\CarWash.Application.Contracts.csproj" />
+
+		<Protobuf Include="..\CarWash.Application.Contracts\Protos\Orders.proto" GrpcServices="Server">
+			<Link>Protos\Orders.proto</Link>
+		</Protobuf>
+	</ItemGroup>
+
+</Project>

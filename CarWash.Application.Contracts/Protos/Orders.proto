@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+option csharp_namespace = "CarWash.Application.Contracts.Protos";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service OrderGrpcService {
+  rpc GetOrdersStream(google.protobuf.Empty) returns (stream OrderStreamResponse);
+}
+
+message OrderStreamResponse {
+  repeated OrderCreateUpdateMessage orders = 1;
+  bool is_final = 2;
+}
+
+message OrderCreateUpdateMessage {
+  int32 car_id = 1;
+  int32 procedure_id = 2;
+  google.protobuf.Timestamp start_time = 3;
+  int32 wash_box_number = 4;
+}
