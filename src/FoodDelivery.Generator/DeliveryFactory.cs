@@ -1,11 +1,11 @@
+using Bogus;
 using FoodDelivery.Contracts;
 
 namespace FoodDelivery.Generator;
 
 internal static class DeliveryFactory
 {
-    private static readonly string[] Clients = ["Анна Смирнова", "Иван Орлов", "Вера Соколова", "Денис Котов"];
-    private static readonly string[] Streets = ["Лесная", "Садовая", "Полевая", "Молодёжная"];
+    private static readonly Faker Faker = new("ru");
     private static readonly (string Restaurant, string Category, string Dish)[] Menu =
     [
         ("Базилик", "Пицца", "Маргарита"),
@@ -16,21 +16,18 @@ internal static class DeliveryFactory
 
     public static GeneratedDelivery Create()
     {
-        var random = Random.Shared;
-        string Address() => $"ул. {Streets[random.Next(Streets.Length)]}, д. {random.Next(1, 150)}";
-
-        var menu = Menu[random.Next(Menu.Length)];
-        var price = random.Next(200, 900);
-        var quantity = random.Next(1, 5);
+        var menu = Faker.PickRandom(Menu);
+        var price = Faker.Random.Int(200, 899);
+        var quantity = Faker.Random.Int(1, 4);
         var delivered = DateTimeOffset.UtcNow;
-        var created = delivered.AddMinutes(-random.Next(15, 75));
+        var created = delivered.AddMinutes(-Faker.Random.Int(15, 74));
 
         return new GeneratedDelivery(
             Guid.NewGuid(),
-            new ClientDto(0, Clients[random.Next(Clients.Length)], $"+7900{random.Next(10000000):D7}", Address()),
-            new RestaurantDto(0, menu.Restaurant, Address(), random.Next(35, 51) / 10.0, new(8, 0), new(23, 0)),
+            new ClientDto(0, Faker.Name.FullName(), Faker.Phone.PhoneNumber("+7900#######"), Faker.Address.StreetAddress()),
+            new RestaurantDto(0, menu.Restaurant, Faker.Address.StreetAddress(), Faker.Random.Int(35, 50) / 10.0, new(8, 0), new(23, 0)),
             new CategoryDto(0, menu.Category),
-            new DishDto(0, menu.Dish, random.Next(180, 501), price, 0, 0),
+            new DishDto(0, menu.Dish, Faker.Random.Int(180, 500), price, 0, 0),
             new OrderDto(0, 0, 0, created, delivered, price * quantity),
             new OrderItemDto(0, 0, 0, quantity, price));
     }
