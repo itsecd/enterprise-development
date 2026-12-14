@@ -12,9 +12,11 @@ public sealed record KafkaOptions(
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var bootstrapServers = configuration["Kafka:BootstrapServers"]
-            ?? configuration.GetConnectionString("kafka")
-            ?? $"{configuration["KAFKA_HOST"] ?? "localhost"}:{configuration["KAFKA_PORT"] ?? "9092"}";
+        var bootstrapServers =
+            configuration.GetConnectionString("kafka")
+            ?? configuration["Kafka:BootstrapServers"]
+            ?? throw new InvalidOperationException(
+                "Не настроено подключение к Kafka.");
         var topic = configuration["Kafka:Topic"] ?? KafkaTopics.Bookings;
         var groupId = configuration["Kafka:GroupId"] ?? KafkaConsumerGroups.BookingEvents;
 
