@@ -1,0 +1,16 @@
+@page "/specializations"
+@inject ClubApi Api
+
+<CrudTable TItem="SpecializationDto" TForm="UpsertSpecializationDto" Title="Специализации" AddLabel="Новая специализация"
+           Resource="specializations" SearchHint="Название специализации" Load="LoadAsync" GetId="s => s.Id"
+           Describe="s => s.Name" SearchText="s => s.Name" CreateForm="CreateForm" FormType="ClubJson.Default.UpsertSpecializationDto">
+    <Columns><th>Название</th></Columns>
+    <Cells Context="s"><td><strong>@s.Name</strong></td></Cells>
+    <Fields Context="f"><label>Название<InputText @bind-Value="f.Name" /></label></Fields>
+</CrudTable>
+
+@code {
+    private Task<SpecializationDto[]> LoadAsync() => Api.ReadAsync("specializations", ClubJson.Default.SpecializationDtoArray);
+
+    private static UpsertSpecializationDto CreateForm(SpecializationDto? s) => new() { Name = s?.Name ?? "" };
+}

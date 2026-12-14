@@ -1,0 +1,134 @@
+@page "/reports"
+@inherits ApiComponent
+
+<PageTitle>Отчёты и залы · FitnessClub</PageTitle>
+<header class="page-head"><h1 tabindex="-1">Отчёты и залы</h1></header>
+<section class="panel editor">
+    <form @onsubmit="RunReportAsync" @onsubmit:preventDefault>
+        <fieldset class="fields" disabled="@Busy">
+            <label>Отчёт
+                <select @bind="_report" @bind:after="ClearResult">
+                    <option value="@Report.Popular">Популярные тренеры</option>
+                    <option value="@Report.Experienced">Тренеры по стажу</option>
+                    <option value="@Report.Expired">Просроченные абонементы</option>
+                    <option value="@Report.Month">Занятия в зале за месяц</option>
+                    <option value="@Report.Availability">Доступность зала</option>
+                </select>
+            </label>
+            @if (_report == Report.Popular)
+            {
+                <label>Число тренеров<input type="number" min="1" max="100" required @bind="_count" @bind:after="ClearResult" /></label>
+            }
+            @if (_report == Report.Experienced)
+            {
+                <label>Минимальный стаж, лет<input type="number" min="0" max="100" required @bind="_minYears" @bind:after="ClearResult" /></label>
+            }
+            @if (_report is Report.Availability or Report.Month)
+            {
+                <label>Зал<input list="report-halls" required @bind="_hall" @bind:event="oninput" @bind:after="ClearResult" /></label>
+                <datalist id="report-halls">@foreach (var name in _halls) { <option value="@name"></option> }</datalist>
+            }
+            @if (_report == Report.Month)
+            {
+                <label>Год<input type="number" min="2000" max="2100" required @bind="_year" @bind:after="ClearResult" /></label>
+                <label>Месяц<input type="number" min="1" max="12" required @bind="_month" @bind:after="ClearResult" /></label>
+            }
+            @if (_report == Report.Availability)
+            {
+                <label>Момент проверки (по умолчанию сейчас)<input type="datetime-local" @bind="_at" @bind:after="ClearResult" /></label>
+            }
+        </fieldset>
+        <button class="primary" type="submit" disabled="@Busy">Показать результат</button>
+    </form>
+</section>
+@if (Error is not null) { <p class="notice error" role="alert">@Error</p> }
+@if (Busy) { <p role="status">Загружаем данные…</p> }
+@if (_result is not null)
+{
+    <section class="panel results" aria-live="polite">
+        <h2>Результат</h2>
+        @if (_result.Length == 0) { <p>Подходящих записей нет.</p> }
+        else
+        {
+            <ol>
+                @foreach (var row in _result)
+                {
+                    <li><strong>@row.Name</strong><small>@row.Detail</small></li>
+                }
+            </ol>
+        }
+    </section>
+}
+
+@code {
+    private enum Report { Popular, Experienced, Expired, Month, Availability }
+    private Report _report;
+    private int _count = 5;
+    private int _minYears = 5;
+    private int _year = DateTime.Now.Year;
+    private int _month = DateTime.Now.Month;
+    private string _hall = "";
+    private DateTime? _at;
+    private string[] _halls = [];
+    private (string Name, string Detail)[]? _result;
+
+    protected override Task OnInitializedAsync() => RunAsync(async () =>
+    {
+        var bookings = await Api.ReadAsync("bookings", ClubJson.Default.BookingDtoArray);
+        _halls = bookings.Select(b => b.HallName).Distinct().Order().ToArray();
+        _hall = _halls.FirstOrDefault() ?? "";
+    });
+
+    private void ClearResult()
+    {
+        _result = null;
+        Error = null;
+    }
+
+    private Task RunReportAsync() => RunAsync(async () =>
+    {
+        _result = null;
+        var hallName = Uri.EscapeDataString(_hall.Trim());
+        switch (_report)
+        {
+            case Report.Popular:
+                var popular = await Api.ReadAsync($"analytics/trainers/top?count={_count}", ClubJson.Default.PopularTrainerDtoArray);
+                _result = popular.Select(t => (t.FullName, $"Записей: {t.BookingsCount}")).ToArray();
+                break;
+            case Report.Experienced:
+                var trainers = await Api.ReadAsync($"analytics/trainers/experienced?minYears={_minYears}", ClubJson.Default.TrainerDtoArray);
+                _result = trainers.Select(t => (t.FullName, $"{t.SpecializationName} · Стаж, лет: {t.ExperienceYears}")).ToArray();
+                break;
+            case Report.Expired:
+                var clients = await Api.ReadAsync("analytics/clients/expired", ClubJson.Default.ClientDtoArray);
+                _result = clients.Select(c => (c.FullName, $"Абонемент до {c.SubscriptionEnd:dd.MM.yyyy}")).ToArray();
+                break;
+            case Report.Month:
+                var monthBookings = await Api.ReadAsync(
+                    $"analytics/halls/{hallName}/bookings?year={_year}&month={_month}",
+                    ClubJson.Default.BookingDtoArray);
+                if (monthBookings.Length == 0)
+                {
+                    _result = [];
+                    break;
+                }
+                var participants = await BookingParticipants.LoadAsync(Api);
+                _result = monthBookings
+                    .OrderBy(b => b.SessionDateTime)
+                    .Select(b => (
+                        $"{b.SessionDateTime:dd.MM.yyyy HH:mm} · {b.HallName}",
+                        $"Клиент: {participants.ClientName(b)} · Тренер: {participants.TrainerName(b)}"))
+                    .ToArray();
+                break;
+            case Report.Availability:
+                var query = _at.HasValue
+                    ? $"?at={Uri.EscapeDataString(_at.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture))}"
+                    : "";
+                var availability = await Api.ReadAsync($"analytics/halls/{hallName}/availability{query}",
+                    ClubJson.Default.HallAvailabilityDto);
+                _result = [(availability.IsAvailable ? "Зал свободен" : "Зал занят",
+                    $"{availability.HallName} · проверка на {availability.At:dd.MM.yyyy HH:mm}")];
+                break;
+        }
+    });
+}

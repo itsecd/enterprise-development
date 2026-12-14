@@ -1,0 +1,169 @@
+@typeparam TItem where TItem : class
+@typeparam TForm where TForm : class
+@inherits ApiComponent
+
+<PageTitle>@Title · FitnessClub</PageTitle>
+<header class="page-head">
+    <h1 tabindex="-1">@Title</h1>
+    @if (_form is null && _items is not null)
+    {
+        <button class="primary" disabled="@Busy" @onclick="() => Edit(null)"><span aria-hidden="true">＋</span> @AddLabel</button>
+    }
+</header>
+
+@if (Error is not null)
+{
+    <p class="notice error" role="alert">@Error</p>
+}
+@if (_message is not null)
+{
+    <p class="notice success" role="status">@_message</p>
+}
+
+@if (_form is not null)
+{
+    <section class="panel editor">
+        <h2>@(_editingId.HasValue ? "Редактирование" : AddLabel)</h2>
+        <EditForm Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <fieldset disabled="@Busy" class="fields">
+                @Fields(_form)
+            </fieldset>
+            <ValidationSummary />
+            <div class="actions">
+                <button class="primary" type="submit" disabled="@Busy">Сохранить</button>
+                <button type="button" disabled="@Busy" @onclick="CloseForm">Отмена</button>
+            </div>
+        </EditForm>
+    </section>
+}
+else
+{
+    @if (_items is not null && Summary is not null)
+    {
+        @Summary(_items)
+    }
+    <section class="panel" aria-label="@Title" aria-busy="@Busy">
+        <div class="toolbar">
+            <label class="search">Поиск
+                <input type="search" placeholder="@SearchHint" @bind="_query" @bind:event="oninput" />
+            </label>
+            <button disabled="@Busy" @onclick="RefreshAsync">Обновить</button>
+        </div>
+        @if (_items is null)
+        {
+            @if (Busy) { <p class="empty" role="status">Загружаем данные…</p> }
+        }
+        else
+        {
+            var visible = _items.Where(item => SearchText(item).Contains(_query.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+            @if (visible.Length == 0)
+            {
+                <p class="empty">@(_items.Length == 0 ? "Записей пока нет." : "По этому запросу ничего не найдено.")</p>
+            }
+            else
+            {
+                <div class="table-scroll" tabindex="0" aria-label="Таблица записей">
+                    <table>
+                        <thead><tr>@Columns<th scope="col">Действия</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in visible)
+                            {
+                                <tr @key="GetId(item)">
+                                    @Cells(item)
+                                    <td>
+                                        @if (ReferenceEquals(_pendingDelete, item))
+                                        {
+                                            <div class="confirm" role="group" aria-label="Подтверждение удаления">
+                                                <span>Удалить «@Describe(item)»?</span>
+                                                <button class="danger" disabled="@Busy" @onclick="DeleteAsync">Да, удалить</button>
+                                                <button disabled="@Busy" @onclick="() => _pendingDelete = null">Отмена</button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="row-actions">
+                                                <button class="link" disabled="@Busy" aria-label="@($"Изменить: {Describe(item)}")" @onclick="() => Edit(item)">Изменить</button>
+                                                <button class="link secondary" disabled="@Busy" aria-label="@($"Удалить: {Describe(item)}")" @onclick="() => ConfirmDelete(item)">Удалить</button>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string AddLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string Resource { get; set; } = "";
+    [Parameter, EditorRequired] public string SearchHint { get; set; } = "";
+    [Parameter, EditorRequired] public Func<Task<TItem[]>> Load { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<TItem, Guid> GetId { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<TItem, string> Describe { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<TItem, string> SearchText { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<TItem?, TForm> CreateForm { get; set; } = null!;
+    [Parameter, EditorRequired] public JsonTypeInfo<TForm> FormType { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment Columns { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment<TItem> Cells { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment<TForm> Fields { get; set; } = null!;
+    [Parameter] public RenderFragment<TItem[]>? Summary { get; set; }
+
+    private TItem[]? _items;
+    private TItem? _pendingDelete;
+    private TForm? _form;
+    private Guid? _editingId;
+    private string _query = "";
+    private string? _message;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private Task RefreshAsync() => RunAsync(async () =>
+    {
+        _message = null;
+        _pendingDelete = null;
+        _items = await Load();
+    });
+
+    private void Edit(TItem? item)
+    {
+        _message = Error = null;
+        _pendingDelete = null;
+        _editingId = item is null ? null : GetId(item);
+        _form = CreateForm(item);
+    }
+
+    private void CloseForm()
+    {
+        _form = null;
+        Error = null;
+    }
+
+    private void ConfirmDelete(TItem item)
+    {
+        _message = Error = null;
+        _pendingDelete = item;
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        await Api.SaveAsync(Resource, _editingId, _form!, FormType);
+        CloseForm();
+        _message = "Изменения сохранены.";
+        _query = "";
+        _items = await Load();
+    });
+
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        await Api.DeleteAsync(Resource, GetId(_pendingDelete!));
+        _pendingDelete = null;
+        _message = "Запись удалена.";
+        _items = await Load();
+    });
+}

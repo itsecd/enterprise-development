@@ -1,0 +1,13 @@
+{
+    "profiles": {
+        "http": {
+            "commandName": "Project",
+            "launchBrowser": false,
+            "applicationUrl": "http://localhost:5309",
+            "environmentVariables": {
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "ApiEndpoint": "http://localhost:5209"
+            }
+        }
+    }
+}

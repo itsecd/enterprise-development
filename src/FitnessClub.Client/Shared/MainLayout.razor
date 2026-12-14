@@ -1,0 +1,16 @@
+@inherits LayoutComponentBase
+
+<a class="skip" href="#content">К содержанию</a>
+<div class="shell">
+    <aside>
+        <a href="/" class="brand" aria-label="FitnessClub, записи на занятия"><i aria-hidden="true"></i>Fitness<span>Club</span></a>
+        <nav aria-label="Разделы клуба">
+            <NavLink href="/" Match="NavLinkMatch.All">Расписание</NavLink>
+            <NavLink href="/clients">Клиенты</NavLink>
+            <NavLink href="/trainers">Тренеры</NavLink>
+            <NavLink href="/specializations">Специализации</NavLink>
+            <NavLink href="/reports">Отчёты и залы</NavLink>
+        </nav>
+    </aside>
+    <main id="content">@Body</main>
+</div>

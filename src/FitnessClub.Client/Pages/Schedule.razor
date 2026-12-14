@@ -1,0 +1,57 @@
+@page "/"
+@inject ClubApi Api
+
+<CrudTable TItem="BookingDto" TForm="UpsertBookingDto" Title="Расписание" AddLabel="Новая запись"
+           Resource="bookings" SearchHint="Клиент, тренер или зал" Load="LoadAsync" GetId="b => b.Id"
+           Describe="Describe" SearchText="SearchText" CreateForm="CreateForm" FormType="ClubJson.Default.UpsertBookingDto">
+    <Summary Context="bookings">
+        <div class="stats">
+            <div><span>Всего записей</span><strong>@bookings.Length</strong></div>
+            <div><span>Пробных занятий</span><strong>@bookings.Count(b => b.IsTrial)</strong></div>
+            <div><span>Залов в расписании</span><strong>@bookings.Select(b => b.HallName).Distinct().Count()</strong></div>
+        </div>
+    </Summary>
+    <Columns><th>Дата и время</th><th>Клиент и тренер</th><th>Зал</th><th>Тип занятия</th></Columns>
+    <Cells Context="b">
+        <td><strong>@b.SessionDateTime.ToString("dd.MM.yyyy")</strong><small>@b.SessionDateTime.ToString("HH:mm")</small></td>
+        <td><strong>@_participants.ClientName(b)</strong><small>@_participants.TrainerName(b)</small></td>
+        <td>@b.HallName</td>
+        <td><span class="@(b.IsTrial ? "tag trial" : "tag")">@(b.IsTrial ? "Пробное" : "Персональное")</span></td>
+    </Cells>
+    <Fields Context="f">
+        <label>Клиент<InputSelect @bind-Value="f.ClientId"><option value="">Выберите клиента</option>
+            @foreach (var client in _participants.Clients) { <option value="@client.Key">@client.Value</option> }
+        </InputSelect></label>
+        <label>Тренер<InputSelect @bind-Value="f.TrainerId"><option value="">Выберите тренера</option>
+            @foreach (var trainer in _participants.Trainers) { <option value="@trainer.Key">@trainer.Value</option> }
+        </InputSelect></label>
+        <label>Дата и время занятия<InputDate Type="InputDateType.DateTimeLocal" @bind-Value="f.SessionDateTime" /></label>
+        <label>Зал<InputText @bind-Value="f.HallName" list="known-halls" /></label>
+        <datalist id="known-halls">@foreach (var hall in _halls) { <option value="@hall"></option> }</datalist>
+        <label class="check"><InputCheckbox @bind-Value="f.IsTrial" /> Пробное занятие</label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private BookingParticipants _participants = new([], []);
+    private string[] _halls = [];
+
+    private async Task<BookingDto[]> LoadAsync()
+    {
+        var participants = BookingParticipants.LoadAsync(Api);
+        var bookings = Api.ReadAsync("bookings", ClubJson.Default.BookingDtoArray);
+        await Task.WhenAll(participants, bookings);
+        _participants = await participants;
+        _halls = (await bookings).Select(b => b.HallName).Distinct().Order().ToArray();
+        return (await bookings).OrderByDescending(b => b.SessionDateTime).ThenBy(b => b.Id).ToArray();
+    }
+
+    private string Describe(BookingDto b) => $"{_participants.ClientName(b)}, {b.SessionDateTime:dd.MM.yyyy HH:mm}";
+    private string SearchText(BookingDto b) => $"{_participants.ClientName(b)} {_participants.TrainerName(b)} {b.HallName}";
+
+    private static UpsertBookingDto CreateForm(BookingDto? b) => b is null ? new() : new()
+    {
+        ClientId = b.ClientId, TrainerId = b.TrainerId, SessionDateTime = b.SessionDateTime,
+        HallName = b.HallName, IsTrial = b.IsTrial,
+    };
+}

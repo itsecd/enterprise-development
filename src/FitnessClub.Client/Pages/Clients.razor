@@ -1,0 +1,45 @@
+@page "/clients"
+@inject ClubApi Api
+
+<CrudTable TItem="ClientDto" TForm="UpsertClientDto" Title="Клиенты" AddLabel="Новый клиент"
+           Resource="clients" SearchHint="Фамилия или телефон" Load="LoadAsync" GetId="c => c.Id"
+           Describe="c => c.FullName" SearchText="c => c.FullName + ' ' + c.Phone" CreateForm="CreateForm" FormType="ClubJson.Default.UpsertClientDto">
+    <Columns><th>Клиент</th><th>Телефон</th><th>Абонемент</th></Columns>
+    <Cells Context="c">
+        <td><strong>@c.FullName</strong></td><td>@c.Phone</td>
+        <td>@c.SubscriptionStart.ToString("dd.MM.yyyy") – @c.SubscriptionEnd.ToString("dd.MM.yyyy")</td>
+    </Cells>
+    <Fields Context="f">
+        <label>Фамилия<InputText @bind-Value="f.LastName" /></label>
+        <label>Имя<InputText @bind-Value="f.FirstName" /></label>
+        <label>Номер паспорта<InputText @bind-Value="f.PassportNumber" /></label>
+        <label>Пол<InputSelect @bind-Value="f.Gender"><GenderOptions /></InputSelect></label>
+        <label>Дата рождения<InputDate @bind-Value="f.BirthDate" /></label>
+        <label>Телефон<InputText type="tel" @bind-Value="f.Phone" /></label>
+        <label>Начало абонемента<InputDate @bind-Value="f.SubscriptionStart" /></label>
+        <label>Окончание абонемента<InputDate @bind-Value="f.SubscriptionEnd" /></label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private Task<ClientDto[]> LoadAsync() => Api.ReadAsync("clients", ClubJson.Default.ClientDtoArray);
+
+    private static UpsertClientDto CreateForm(ClientDto? c)
+    {
+        if (c is null)
+        {
+            return new();
+        }
+
+        // Ответ сервера содержит только FullName («Фамилия Имя»), поэтому
+        // для формы редактирования имя и фамилия разбираются обратно.
+        var parts = c.FullName.Split(' ', 2);
+        return new()
+        {
+            LastName = parts[0],
+            FirstName = parts.Length > 1 ? parts[1] : "",
+            PassportNumber = c.PassportNumber, Gender = c.Gender, BirthDate = c.BirthDate,
+            Phone = c.Phone, SubscriptionStart = c.SubscriptionStart, SubscriptionEnd = c.SubscriptionEnd,
+        };
+    }
+}

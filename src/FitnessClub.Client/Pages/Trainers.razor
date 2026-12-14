@@ -1,0 +1,47 @@
+@page "/trainers"
+@inject ClubApi Api
+
+<CrudTable TItem="TrainerDto" TForm="UpsertTrainerDto" Title="Тренеры" AddLabel="Новый тренер"
+           Resource="trainers" SearchHint="Фамилия или специализация" Load="LoadAsync" GetId="t => t.Id"
+           Describe="t => t.FullName" SearchText="t => t.FullName + ' ' + t.SpecializationName" CreateForm="CreateForm" FormType="ClubJson.Default.UpsertTrainerDto">
+    <Columns><th>Тренер</th><th>Специализация</th><th>Стаж, лет</th></Columns>
+    <Cells Context="t"><td><strong>@t.FullName</strong></td><td>@t.SpecializationName</td><td>@t.ExperienceYears</td></Cells>
+    <Fields Context="f">
+        <label>Фамилия<InputText @bind-Value="f.LastName" /></label>
+        <label>Имя<InputText @bind-Value="f.FirstName" /></label>
+        <label>Номер паспорта<InputText @bind-Value="f.PassportNumber" /></label>
+        <label>Пол<InputSelect @bind-Value="f.Gender"><GenderOptions /></InputSelect></label>
+        <label>Дата рождения<InputDate @bind-Value="f.BirthDate" /></label>
+        <label>Специализация<InputSelect @bind-Value="f.SpecializationId"><option value="">Выберите специализацию</option>
+            @foreach (var s in _specializations) { <option value="@s.Id">@s.Name</option> }
+        </InputSelect></label>
+        <label>Стаж, лет<InputNumber min="0" max="100" @bind-Value="f.ExperienceYears" /></label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private SpecializationDto[] _specializations = [];
+
+    private async Task<TrainerDto[]> LoadAsync()
+    {
+        _specializations = await Api.ReadAsync("specializations", ClubJson.Default.SpecializationDtoArray);
+        return await Api.ReadAsync("trainers", ClubJson.Default.TrainerDtoArray);
+    }
+
+    private static UpsertTrainerDto CreateForm(TrainerDto? t)
+    {
+        if (t is null)
+        {
+            return new();
+        }
+
+        var parts = t.FullName.Split(' ', 2);
+        return new()
+        {
+            LastName = parts[0],
+            FirstName = parts.Length > 1 ? parts[1] : "",
+            PassportNumber = t.PassportNumber, Gender = t.Gender, BirthDate = t.BirthDate,
+            SpecializationId = t.SpecializationId, ExperienceYears = t.ExperienceYears,
+        };
+    }
+}
