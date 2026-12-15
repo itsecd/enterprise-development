@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
+using FitnessClub.Contracts.Exceptions;
 using FitnessClub.Contracts.Interfaces;
 using FitnessClub.Contracts.Messaging;
 using Microsoft.Extensions.Logging;
@@ -11,13 +12,10 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
     KafkaOptions options,
     ILogger<KafkaEntityEventPublisher<TDto>> logger) : IEntityEventPublisher<TDto>, IDisposable
 {
-    private readonly IProducer<string, string> _producer = new ProducerBuilder<string, string>(
-        new ProducerConfig
-        {
-            BootstrapServers = options.BootstrapServers,
-            Acks = Acks.All,
-            EnableIdempotence = true
-        }).Build();
+    private readonly IProducer<string, string> _producer =
+        new ProducerBuilder<string, string>(
+            KafkaClientConfigFactory.CreateProducer(options))
+        .Build();
 
     public async Task PublishAsync(
         EntityChangedEvent<TDto> entityChangedEvent,
@@ -39,14 +37,19 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
         {
             await _producer.ProduceAsync(options.Topic, message, cancellationToken);
         }
-        catch (ProduceException<string, string> exception)
+        catch (KafkaException exception)
         {
-            logger.LogError(
-                exception,
-                "Не удалось отправить событие {EventType} в топик {Topic}",
-                entityChangedEvent.EventType,
-                options.Topic);
-            throw;
+            var isTransient = !exception.Error.IsFatal &&
+                exception.Error.Code is 
+                    ErrorCode.Local_MsgTimedOut or
+                    ErrorCode.Local_QueueFull or
+                    ErrorCode.Local_Transport or
+                    ErrorCode.Local_AllBrokersDown ;
+            throw new EventPublicationException(
+                "Не удалось опубликовать событие" + 
+                $"{entityChangedEvent.EventType} в топик {options.Topic}",
+                isTransient,
+                exception);
         }
     }
 

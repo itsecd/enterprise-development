@@ -19,13 +19,10 @@ public sealed class KafkaConsumerWorker<TDto>(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var consumer = new ConsumerBuilder<string, string>(new ConsumerConfig
-        {
-            BootstrapServers = options.BootstrapServers,
-            GroupId = options.GroupId,
-            AutoOffsetReset = AutoOffsetReset.Earliest,
-            EnableAutoCommit = false
-        }).Build();
+        using var consumer = 
+            new ConsumerBuilder<string, string>
+                (KafkaClientConfigFactory.CreateConsumer(options))
+            .Build();
 
         consumer.Subscribe(options.Topic);
 

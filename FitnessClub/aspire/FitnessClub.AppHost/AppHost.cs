@@ -17,9 +17,10 @@ var kafkaTopic = builder.Configuration["Kafka:Topic"] ?? KafkaTopics.Bookings;
 var kafkaGroupId = builder.Configuration["Kafka:GroupId"] ?? KafkaConsumerGroups.BookingEvents;
 
 if (!ephemeral)
+{
     kafka.WithDataVolume("fitnessclub-kafka-data");
     mysql.WithDataVolume("fitnessclub-mysql-data");
- 
+}
 
 builder.AddProject<Projects.FitnessClub_BookingEvents_Consumer>(
         "fitnessclub-booking-events-consumer")

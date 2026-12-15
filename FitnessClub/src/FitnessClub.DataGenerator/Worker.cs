@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Confluent.Kafka;
 using FitnessClub.Contracts.Dtos.Read;
+using FitnessClub.Contracts.Exceptions;
 using FitnessClub.Contracts.Interfaces;
 using FitnessClub.DataGenerator.Clients;
 using FitnessClub.DataGenerator.Generators;
@@ -20,7 +20,6 @@ public sealed class Worker(
     {
         var intervalSeconds = configuration.GetValue(
             "Generator:IntervalSeconds", 5);
-
         if (intervalSeconds <= 0)
         {
             throw new InvalidOperationException(
@@ -57,31 +56,23 @@ public sealed class Worker(
                         clientIds,
                         trainerIds,
                         hallIds);
-                    while (!stoppingToken.IsCancellationRequested)
+                    try
                     {
-                        try
+                        await publisher.PublishAsync(entityEvent, stoppingToken);
+                        if (logger.IsEnabled(LogLevel.Information))
                         {
-                            await publisher.PublishAsync(
-                                entityEvent,
-                                stoppingToken);
-                            if (logger.IsEnabled(LogLevel.Information))
-                                logger.LogInformation(
-                                    "Отправлено событие {EventType} для бронирования {BookingId}",
-                                    entityEvent.EventType,
-                                    entityEvent.EntityId);
-
-                            break;
+                            logger.LogInformation(
+                                "Отправлено событие {EventType} для бронирования {BookingId}",
+                                entityEvent.EventType,
+                                entityEvent.EntityId);
                         }
-                        catch (ProduceException<string, string> exception)
-                            when (!exception.Error.IsFatal)
-                        {
-                            logger.LogWarning(
-                                exception,
-                                "Ошибка публикации. Повтор через 5 секунд");
-                            await Task.Delay(
-                                TimeSpan.FromSeconds(5),
-                                stoppingToken);
-                        }
+                    }
+                    catch (EventPublicationException exception) when (exception.IsTransient)
+                    {
+                        logger.LogWarning(
+                            exception,
+                            "Не удалось подтвердить публикацию бронирования {BookingId}",
+                            entityEvent.EntityId);
                     }
                 }
             }
@@ -92,13 +83,9 @@ public sealed class Worker(
                 exception is OperationCanceledException &&
                 !stoppingToken.IsCancellationRequested)
             {
-                logger.LogWarning(
-                    exception,
-                    "Не удалось получить данные из API");
+                logger.LogWarning(exception, "Не удалось получить данные из API");
             }
-            await Task.Delay(
-                TimeSpan.FromSeconds(intervalSeconds),
-                stoppingToken);
+            await Task.Delay(TimeSpan.FromSeconds(intervalSeconds), stoppingToken);
         }
     }
 }
