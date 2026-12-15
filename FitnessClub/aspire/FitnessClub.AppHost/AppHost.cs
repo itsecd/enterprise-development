@@ -13,8 +13,7 @@ var mysql = builder.AddMySql("mysql", mysqlPassword, port: ephemeral ? null : 33
 
 var db = mysql.AddDatabase("fitnessclub-db");
 var kafka = builder.AddKafka("kafka").WithKafkaUI();
-var kafkaTopic = builder.Configuration["Kafka:Topic"] ?? KafkaTopics.Bookings;
-var kafkaGroupId = builder.Configuration["Kafka:GroupId"] ?? KafkaConsumerGroups.BookingEvents;
+
 
 if (!ephemeral)
 {
@@ -22,12 +21,12 @@ if (!ephemeral)
     mysql.WithDataVolume("fitnessclub-mysql-data");
 }
 
-builder.AddProject<Projects.FitnessClub_BookingEvents_Consumer>(
-        "fitnessclub-booking-events-consumer")
+var consumer = builder.AddProject<Projects.FitnessClub_EntityEvents_Consumer>(
+        "fitnessclub-entity-events-consumer")
     .WithReference(kafka)
-    .WithEnvironment("Kafka__Topic", kafkaTopic)
-    .WithEnvironment("Kafka__GroupId", kafkaGroupId)
     .WaitFor(kafka);
+
+ConfigureKafka(consumer);
 
 var migrations = builder
     .AddProject<Projects.FitnessClub_MigrationService>("fitnessclub-migrations")
@@ -41,21 +40,39 @@ var api = builder.AddProject<Projects.FitnessClub_Api>("fitnessclub-api")
     .WithHttpHealthCheck("/health")
     .WithReference(db)
     .WithReference(kafka)
-    .WithEnvironment("Kafka__Topic", kafkaTopic)
     .WaitFor(db)
     .WaitFor(kafka)
     .WaitForCompletion(migrations);
 
+ConfigureKafka(api);
+
 if (!ephemeral && builder.Configuration.GetValue("Generator:Enabled", true))
 {
-    builder
-        .AddProject<Projects.FitnessClub_DataGenerator>(
+    var generator = builder.AddProject<Projects.FitnessClub_DataGenerator>(
             "fitnessclub-data-generator")
         .WithReference(kafka)
         .WithReference(api)
-        .WithEnvironment("Kafka__Topic", kafkaTopic)
         .WaitFor(kafka)
         .WaitFor(api);
+        
+    ConfigureKafka(generator);
 }
 
 builder.Build().Run();
+
+
+void ConfigureKafka(IResourceBuilder<ProjectResource> resource)
+{
+    foreach (var setting in builder.Configuration
+        .GetSection("Kafka")
+        .AsEnumerable())
+    {
+        if (setting.Value is null)
+        {
+            continue;
+        }
+        resource.WithEnvironment(
+            setting.Key.Replace(":", "__"),
+            setting.Value);
+    }
+}

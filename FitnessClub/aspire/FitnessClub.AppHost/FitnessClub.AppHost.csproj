@@ -17,7 +17,7 @@
                   IsAspireProjectResource="false" />
     <ProjectReference Include="..\..\src\FitnessClub.DataGenerator\FitnessClub.DataGenerator.csproj" />
     <ProjectReference Include="..\..\src\FitnessClub.MigrationService\FitnessClub.MigrationService.csproj" />
-    <ProjectReference Include="..\..\src\FitnessClub.BookingEvents.Consumer\FitnessClub.BookingEvents.Consumer.csproj" />
+    <ProjectReference Include="..\..\src\FitnessClub.EntityEvents.Consumer\FitnessClub.EntityEvents.Consumer.csproj" />
   </ItemGroup>
 
   <ItemGroup>
