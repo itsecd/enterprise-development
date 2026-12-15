@@ -15,7 +15,7 @@ public class Order
     /// </summary>
     [Key]
     public int Id { get; set; }
-    
+
     /// <summary>
     /// Идентификатор клиента, оформившего заказ
     /// </summary>

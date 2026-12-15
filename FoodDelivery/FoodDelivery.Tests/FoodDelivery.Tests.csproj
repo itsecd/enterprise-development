@@ -23,8 +23,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\FoodDelivery.Domain\FoodDelivery.Domain.csproj" />
-
-		<ProjectReference Include="..\FoodDelivery.Generator\FoodDelivery.Generator.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
