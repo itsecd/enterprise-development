@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>dotnet-FitnessClub.BookingEvents.Consumer-aee1e6f2-ff27-4b5b-a5f9-ace3a8021dbc</UserSecretsId>
+    <UserSecretsId>dotnet-FitnessClub.EntityEvents.Consumer-bd2d2386-5bdf-486f-b8eb-e712ffe54be3</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
