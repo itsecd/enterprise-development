@@ -26,7 +26,7 @@ public class KafkaOrderConsumerTests
     private readonly CancellationToken _testToken = TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ExecuteAsync_DeserializesAndSavesOrderBeforeCommit()
+    public async Task ExecuteAsyncDeserializesAndSavesOrderBeforeCommit()
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_testToken);
         var saving = new TaskCompletionSource<OrderDto>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -67,7 +67,7 @@ public class KafkaOrderConsumerTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_TemporaryDatabaseFailureDoesNotCommitOrConsumeNextOrder()
+    public async Task ExecuteAsyncTemporaryDatabaseFailureDoesNotCommitOrConsumeNextOrder()
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_testToken);
         SetMessage(JsonSerializer.Serialize(Order), cancellation);
@@ -91,7 +91,7 @@ public class KafkaOrderConsumerTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_RetriesKafkaCommitWithoutSavingOrderAgain()
+    public async Task ExecuteAsyncRetriesKafkaCommitWithoutSavingOrderAgain()
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_testToken);
         var result = SetMessage(JsonSerializer.Serialize(Order), cancellation);
@@ -116,7 +116,7 @@ public class KafkaOrderConsumerTests
     [InlineData("{")]
     [InlineData("{}")]
     [InlineData("null")]
-    public async Task ExecuteAsync_SkipsMalformedMessages(string json)
+    public async Task ExecuteAsyncSkipsMalformedMessages(string json)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_testToken);
         var result = SetMessage(json, cancellation);
@@ -131,7 +131,7 @@ public class KafkaOrderConsumerTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_SkipsInvalidOrderAndCommitsItsOffset()
+    public async Task ExecuteAsyncSkipsInvalidOrderAndCommitsItsOffset()
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_testToken);
         var result = SetMessage(JsonSerializer.Serialize(Order), cancellation);
@@ -148,7 +148,7 @@ public class KafkaOrderConsumerTests
     }
 
     [Fact]
-    public async Task StopAsync_CancelsReadAndClosesConsumer()
+    public async Task StopAsyncCancelsReadAndClosesConsumer()
     {
         var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _consumer.Consume(Arg.Any<CancellationToken>()).Returns(call =>

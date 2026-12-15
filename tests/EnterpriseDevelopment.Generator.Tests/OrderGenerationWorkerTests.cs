@@ -23,7 +23,7 @@ public class OrderGenerationWorkerTests
     private readonly CancellationToken _testToken = TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ExecuteAsync_SkipsInvalidCatalogsAndPublishesConfiguredOrders()
+    public async Task ExecuteAsyncSkipsInvalidCatalogsAndPublishesConfiguredOrders()
     {
         _consumer.Consume(Arg.Any<CancellationToken>()).Returns(
             _ => throw new ConsumeException(new ConsumeResult<byte[], byte[]>(),
@@ -62,7 +62,7 @@ public class OrderGenerationWorkerTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ExecuteAsync_StopsWithoutOrdersOnCancellationOrCatalogTimeout(bool cancel)
+    public async Task ExecuteAsyncStopsWithoutOrdersOnCancellationOrCatalogTimeout(bool cancel)
     {
         var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _consumer.Consume(Arg.Any<CancellationToken>()).Returns(call =>
@@ -87,7 +87,7 @@ public class OrderGenerationWorkerTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_StopsSendingAfterKafkaFailure()
+    public async Task ExecuteAsyncStopsSendingAfterKafkaFailure()
     {
         _consumer.Consume(Arg.Any<CancellationToken>()).Returns(Result(JsonSerializer.Serialize(Catalog)));
         var failure = new KafkaException(new Error(ErrorCode.TopicAuthorizationFailed));

@@ -33,7 +33,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка блюд
     /// </summary>
     [Fact]
-    public async Task GetAll_ReturnsDishes()
+    public async Task GetAllReturnsDishes()
     {
         Assert.NotEmpty(await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -42,7 +42,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение существующего блюда по идентификатору
     /// </summary>
     [Fact]
-    public async Task GetById_ExistingDish_ReturnsDish()
+    public async Task GetByIdExistingDishReturnsDish()
     {
         Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -51,7 +51,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение null для несуществующего блюда
     /// </summary>
     [Fact]
-    public async Task GetById_UnknownDish_ReturnsNull()
+    public async Task GetByIdUnknownDishReturnsNull()
     {
         Assert.Null(await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -60,7 +60,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет создание блюда и установку связей с рестораном и категорией
     /// </summary>
     [Fact]
-    public async Task Create_ValidDish_AddsDish()
+    public async Task CreateValidDishAddsDish()
     {
         var created = await _service.CreateAsync(
             new CreateDishDto("Тестовая пицца", 400, 500m, 1, 1),
@@ -76,7 +76,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет изменение названия существующего блюда
     /// </summary>
     [Fact]
-    public async Task Update_ExistingDish_ChangesName()
+    public async Task UpdateExistingDishChangesName()
     {
         var updated = new UpdateDishDto(
             "Обновлённое блюдо", 350, 450m, 1, 1);
@@ -89,7 +89,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет запрет удаления блюда, входящего в заказ
     /// </summary>
     [Fact]
-    public async Task Delete_DishUsedInOrder_ThrowsInvalidOperationException()
+    public async Task DeleteDishUsedInOrderThrowsInvalidOperationException()
     {
         var repositories = _fixture.CreateRepositories();
 
@@ -111,7 +111,7 @@ public class DishServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет удаление блюда, не используемого в заказах
     /// </summary>
     [Fact]
-    public async Task Delete_NewDish_RemovesDish()
+    public async Task DeleteNewDishRemovesDish()
     {
         var created = await _service.CreateAsync(
             new CreateDishDto("Блюдо для удаления", 200, 250m, 1, 1),

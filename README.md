@@ -114,7 +114,8 @@ EnterpriseDevelopment.Domain.slnx
     ├── EnterpriseDevelopment.Api.Tests/
     │                                     — тесты обработки сообщений
     └── EnterpriseDevelopment.Integration.Tests/
-                                          — интеграционные тесты Aspire
+        ├── AspireFixture.cs              — запуск и остановка Aspire
+        └── OrderGenerationTests.cs       — интеграционные сценарии
 ```
 
 ## Как проходит генерация заказа
@@ -214,8 +215,36 @@ flowchart TD
 PostgreSQL, Apache Kafka, API и генератор запускаются
 автоматически через Aspire.
 
+Скриншоты приложения — [Aspire Dashboard](docs/aspire-dashboard.png)
+и [документация API в Scalar](docs/scalar-api.png).
+
 Для лабораторной работы № 4 используется отдельная база данных
 `fooddeliverydb_lab4`.
+
+Имена таблиц и столбцов задаёт `NpgsqlSnakeCaseNameTranslator`
+в контексте EF Core. Миграция `UseSnakeCase` переименовывает существующие
+таблицы и столбцы. Служебная таблица `__EFMigrationsHistory` сохраняет
+стандартное имя EF Core.
+
+### Миграции PostgreSQL
+
+При запуске в режиме Development API автоматически применяет миграции.
+Для команд ниже нужен `dotnet-ef` версии 10.x. Фабрика контекста и пакет
+`Microsoft.EntityFrameworkCore.Design` находятся в проекте EF Core.
+Выполняйте команды из корня репозитория.
+
+Проверка соответствия модели последней миграции:
+
+```powershell
+dotnet ef migrations has-pending-model-changes --project src/EnterpriseDevelopment.Infrastructure.EFCore
+```
+
+Для создания следующей миграции после изменения модели замените
+`MigrationName` её именем. Миграция `UseSnakeCase` уже есть в проекте.
+
+```powershell
+dotnet ef migrations add MigrationName --project src/EnterpriseDevelopment.Infrastructure.EFCore
+```
 
 ## Тестирование
 
@@ -227,16 +256,21 @@ PostgreSQL, Apache Kafka, API и генератор запускаются
 dotnet test EnterpriseDevelopment.Domain.slnx --filter "Category!=Integration"
 ```
 
-Запуск интеграционного теста при работающем Docker:
+Запуск интеграционных тестов при работающем Docker:
 
 ```powershell
 $env:RUN_ASPIRE_INTEGRATION_TESTS = "1"
 dotnet test tests/EnterpriseDevelopment.Integration.Tests
 ```
 
-Интеграционный тест проверяет взаимодействие генератора,
-Kafka, API и PostgreSQL, корректность сохранения заказов
-и работу REST API.
+Без `RUN_ASPIRE_INTEGRATION_TESTS=1` интеграционные тесты пропускаются.
+
+`AspireFixture` запускает AppHost один раз на класс тестов,
+ожидает готовности ресурсов и освобождает их после выполнения тестов.
+PostgreSQL использует временную базу `fooddeliverydb_test` без рабочего тома.
+Отдельные тесты проверяют миграции, каталог в REST API и публикацию в Kafka.
+Только сценарий генерации запускает и перезапускает генератор.
+Он проверяет по 15 новых заказов за каждый запуск и состав их позиций.
 
 Автоматическая сборка и запуск модульных тестов
 выполняются через GitHub Actions.

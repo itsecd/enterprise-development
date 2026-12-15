@@ -1,6 +1,7 @@
 ﻿using EnterpriseDevelopment.Domain;
 using EnterpriseDevelopment.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql.NameTranslation;
 
 namespace EnterpriseDevelopment.Infrastructure.EFCore.Persistence;
 
@@ -105,6 +106,17 @@ public class ApplicationDbContext(
             .HasIdentityOptions(startValue: 100);
 
         ConfigureSeedData(modelBuilder);
+
+        // Меняем только прикладную модель, сохраняя формат истории миграций EF Core.
+        var translator = new NpgsqlSnakeCaseNameTranslator();
+        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        {
+            entity.SetTableName(translator.TranslateTypeName(entity.GetTableName()!));
+            foreach (var property in entity.GetProperties())
+            {
+                property.SetColumnName(translator.TranslateMemberName(property.Name));
+            }
+        }
     }
 
     /// <summary>

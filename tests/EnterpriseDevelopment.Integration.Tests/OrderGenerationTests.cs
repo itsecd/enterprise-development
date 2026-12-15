@@ -7,145 +7,127 @@ using Npgsql;
 
 namespace EnterpriseDevelopment.Integration.Tests;
 
-/// <summary>
-/// Проверяет генерацию и сохранение заказов в изолированном приложении Aspire
-/// </summary>
-public class OrderGenerationTests
+[Trait("Category", "Integration")]
+public class OrderGenerationTests(AspireFixture fixture) : IClassFixture<AspireFixture>
 {
-    private const string DatabaseName = "fooddeliverydb_test";
-    private const int BatchCount = 3;
-    private const int BatchSize = 5;
+    private const string SkipReason = "Для запуска с Docker установите RUN_ASPIRE_INTEGRATION_TESTS=1";
+    public static bool DockerTestsEnabled => AspireFixture.Enabled;
 
-    /// <summary>
-    /// Признак явного запуска тестов с Docker
-    /// </summary>
-    public static bool DockerTestsEnabled =>
-        Environment.GetEnvironmentVariable("RUN_ASPIRE_INTEGRATION_TESTS") == "1";
+    [Fact(Skip = SkipReason, SkipUnless = nameof(DockerTestsEnabled))]
+    public async Task ApiAppliesMigrationsToTestDatabase()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync(token);
+        Assert.Equal("fooddeliverydb_test", await ScalarAsync<string>(connection, "SELECT current_database()", token));
+        Assert.Equal(2L, await ScalarAsync<long>(connection,
+            """
+            SELECT count(*) FROM "__EFMigrationsHistory"
+            WHERE "MigrationId" IN ('20261201182346_InitialCreate', '20261215201241_UseSnakeCase')
+            """, token));
+        // У начального заказа №2 две порции блюда №2. Генератор создаёт другие заказы.
+        Assert.Equal(2, await ScalarAsync<int>(connection,
+            "SELECT quantity FROM order_items WHERE order_id = 2 AND dish_id = 2", token));
+    }
 
-    /// <summary>
-    /// Проверяет публикацию каталога, запись заказов и одноразовую генерацию при каждом запуске
-    /// </summary>
-    [Fact(Skip = "Для запуска с Docker установите RUN_ASPIRE_INTEGRATION_TESTS=1",
-        SkipUnless = nameof(DockerTestsEnabled))]
-    [Trait("Category", "Integration")]
-    public async Task AppHost_GeneratesAndSavesOrdersFromKafkaCatalog()
+    [Fact(Skip = SkipReason, SkipUnless = nameof(DockerTestsEnabled))]
+    public async Task ApiReturnsSeededCatalog()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var health = await fixture.Api.GetAsync("/health", token);
+        health.EnsureSuccessStatusCode();
+        foreach (var path in new[] { "/clients", "/restaurants", "/dishes" })
+        {
+            using var data = JsonDocument.Parse(await fixture.Api.GetStringAsync(path, token));
+            Assert.NotEmpty(data.RootElement.EnumerateArray());
+        }
+    }
+
+    [Fact(Skip = SkipReason, SkipUnless = nameof(DockerTestsEnabled))]
+    public async Task KafkaCatalogContainsDishesOfPublishedRestaurants()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var kafka = await fixture.App.GetConnectionStringAsync("kafka", token);
+        using var catalog = await ReadCatalogAsync(kafka!, token);
+        var root = catalog.RootElement;
+        Assert.NotEmpty(root.GetProperty("Clients").EnumerateArray());
+        var restaurants = root.GetProperty("Restaurants").EnumerateArray()
+            .Select(restaurant => restaurant.GetProperty("Id").GetInt32()).ToHashSet();
+        var dishes = root.GetProperty("Dishes").EnumerateArray();
+        Assert.NotEmpty(dishes);
+        Assert.All(dishes, dish => Assert.Contains(dish.GetProperty("RestaurantId").GetInt32(), restaurants));
+    }
+
+    // Только этот сценарий запускает генератор. Остальные не зависят от числа заказов.
+    [Fact(Skip = SkipReason, SkipUnless = nameof(DockerTestsEnabled))]
+    public async Task GeneratorSavesConfiguredOrdersOncePerStart()
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(4));
         var token = timeout.Token;
+        var app = fixture.App;
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync(token);
+        var baseline = await ScalarAsync<long>(connection, "SELECT count(*) FROM orders", token);
+        var lastSeedId = await ScalarAsync<int>(connection, "SELECT coalesce(max(id), 0) FROM orders", token);
+        var kafka = await app.GetConnectionStringAsync("kafka", token);
+        using var catalog = await ReadCatalogAsync(kafka!, token);
+        var clientIds = catalog.RootElement.GetProperty("Clients").EnumerateArray()
+            .Select(client => client.GetProperty("Id").GetInt32()).ToHashSet();
+        var restaurantIds = catalog.RootElement.GetProperty("Restaurants").EnumerateArray()
+            .Select(restaurant => restaurant.GetProperty("Id").GetInt32()).ToHashSet();
+        var dishes = catalog.RootElement.GetProperty("Dishes").EnumerateArray()
+            .ToDictionary(dish => dish.GetProperty("Id").GetInt32(),
+                dish => dish.GetProperty("RestaurantId").GetInt32());
+        Assert.NotEmpty(clientIds);
+        Assert.NotEmpty(restaurantIds);
+        Assert.NotEmpty(dishes);
 
-        await using var builder =
-            await DistributedApplicationTestingBuilder.CreateAsync<Projects.EnterpriseDevelopment_AppHost>(
-                ["--environment=Development", "--IntegrationTesting=true"], token);
-        var postgres = builder.CreateResourceBuilder<ContainerResource>("postgres").Resource;
-        var database = builder.CreateResourceBuilder<PostgresDatabaseResource>("fooddeliverydb").Resource;
-        Assert.Empty(postgres.Annotations.OfType<ContainerMountAnnotation>());
-        Assert.Equal(DatabaseName, database.DatabaseName);
+        var firstRun = await app.ResourceCommands.ExecuteCommandAsync(
+            "generator", KnownResourceCommands.StartCommand, token);
+        Assert.True(firstRun.Success, firstRun.Message);
+        await app.ResourceNotifications.WaitForResourceAsync("generator", KnownResourceStates.Running, token);
 
-        builder.CreateResourceBuilder<ProjectResource>("generator")
-            .WithExplicitStart()
-            .WithEnvironment("OrderGeneration__BatchCount", BatchCount.ToString())
-            .WithEnvironment("OrderGeneration__BatchSize", BatchSize.ToString());
+        var countAfterFirstRun = baseline + AspireFixture.BatchCount * AspireFixture.BatchSize;
+        await WaitForOrdersAsync(connection, countAfterFirstRun, token);
 
-        await using var app = await builder.BuildAsync(token);
-        try
+        var restart = await app.ResourceCommands.ExecuteCommandAsync(
+            "generator", KnownResourceCommands.RestartCommand, token);
+        Assert.True(restart.Success, restart.Message);
+        var finalCount = countAfterFirstRun + AspireFixture.BatchCount * AspireFixture.BatchSize;
+        await WaitForOrdersAsync(connection, finalCount, token);
+
+        var orderIds = new HashSet<int>();
+        await using (var command = new NpgsqlCommand(
+            """
+            SELECT o.id, o.client_id, o.restaurant_id, oi.dish_id, oi.quantity, d.restaurant_id
+            FROM orders o
+            LEFT JOIN order_items oi ON oi.order_id = o.id
+            LEFT JOIN dishes d ON d.id = oi.dish_id
+            WHERE o.id > @lastSeedId
+            """, connection))
         {
-            await app.StartAsync(token);
-            foreach (var resource in new[] { "postgres", "fooddeliverydb", "kafka", "api" })
+            command.Parameters.AddWithValue("lastSeedId", lastSeedId);
+            await using var rows = await command.ExecuteReaderAsync(token);
+            while (await rows.ReadAsync(token))
             {
-                await app.ResourceNotifications.WaitForResourceHealthyAsync(
-                    resource, WaitBehavior.StopOnResourceUnavailable, token);
+                orderIds.Add(rows.GetInt32(0));
+                Assert.Contains(rows.GetInt32(1), clientIds);
+                var restaurantId = rows.GetInt32(2);
+                Assert.Contains(restaurantId, restaurantIds);
+                Assert.False(rows.IsDBNull(3), "Сгенерированный заказ должен содержать блюдо");
+                Assert.Equal(restaurantId, dishes[rows.GetInt32(3)]);
+                Assert.Equal(1, rows.GetInt32(4));
+                Assert.Equal(restaurantId, rows.GetInt32(5));
             }
 
-            var connectionString = await app.GetConnectionStringAsync("fooddeliverydb", token);
-            Assert.Equal(DatabaseName, new NpgsqlConnectionStringBuilder(connectionString!).Database);
-            await using var connection = new NpgsqlConnection(connectionString);
-            await connection.OpenAsync(token);
-            Assert.Equal(DatabaseName, await ScalarAsync<string>(connection, "SELECT current_database()", token));
-            Assert.Equal(1L, await ScalarAsync<long>(connection,
-                """
-                SELECT count(*) FROM "__EFMigrationsHistory"
-                WHERE "MigrationId" = '20261201182346_InitialCreate'
-                """, token));
-
-            var baseline = await ScalarAsync<long>(connection, """SELECT count(*) FROM "Orders" """, token);
-            var lastSeedId = await ScalarAsync<int>(connection, """SELECT coalesce(max("Id"), 0) FROM "Orders" """, token);
-            var kafka = await app.GetConnectionStringAsync("kafka", token);
-            using var catalog = await ReadCatalogAsync(kafka!, token);
-            var clientIds = catalog.RootElement.GetProperty("Clients").EnumerateArray()
-                .Select(client => client.GetProperty("Id").GetInt32()).ToHashSet();
-            var restaurantIds = catalog.RootElement.GetProperty("Restaurants").EnumerateArray()
-                .Select(restaurant => restaurant.GetProperty("Id").GetInt32()).ToHashSet();
-            var dishes = catalog.RootElement.GetProperty("Dishes").EnumerateArray()
-                .ToDictionary(dish => dish.GetProperty("Id").GetInt32(),
-                    dish => dish.GetProperty("RestaurantId").GetInt32());
-            Assert.NotEmpty(clientIds);
-            Assert.NotEmpty(restaurantIds);
-            Assert.NotEmpty(dishes);
-
-            var firstRun = await app.ResourceCommands.ExecuteCommandAsync(
-                "generator", KnownResourceCommands.StartCommand, token);
-            Assert.True(firstRun.Success, firstRun.Message);
-            await app.ResourceNotifications.WaitForResourceAsync("generator", KnownResourceStates.Running, token);
-
-            var countAfterFirstRun = baseline + BatchCount * BatchSize;
-            await WaitForOrdersAsync(connection, countAfterFirstRun, token);
-            await Task.Delay(TimeSpan.FromSeconds(7), token);
-            Assert.Equal(countAfterFirstRun,
-                await ScalarAsync<long>(connection, """SELECT count(*) FROM "Orders" """, token));
-
-            var restart = await app.ResourceCommands.ExecuteCommandAsync(
-                "generator", KnownResourceCommands.RestartCommand, token);
-            Assert.True(restart.Success, restart.Message);
-            var finalCount = countAfterFirstRun + BatchCount * BatchSize;
-            await WaitForOrdersAsync(connection, finalCount, token);
-
-            await using (var command = new NpgsqlCommand(
-                """
-                SELECT o."Id", o."ClientId", o."RestaurantId", oi."DishId", oi."Quantity", d."RestaurantId"
-                FROM "Orders" o
-                LEFT JOIN "OrderItems" oi ON oi."OrderId" = o."Id"
-                LEFT JOIN "Dishes" d ON d."Id" = oi."DishId"
-                WHERE o."Id" > @lastSeedId
-                """, connection))
-            {
-                command.Parameters.AddWithValue("lastSeedId", lastSeedId);
-                var orderIds = new HashSet<int>();
-                await using var rows = await command.ExecuteReaderAsync(token);
-                while (await rows.ReadAsync(token))
-                {
-                    orderIds.Add(rows.GetInt32(0));
-                    Assert.Contains(rows.GetInt32(1), clientIds);
-                    var restaurantId = rows.GetInt32(2);
-                    Assert.Contains(restaurantId, restaurantIds);
-                    Assert.False(rows.IsDBNull(3), "Сгенерированный заказ должен содержать блюдо");
-                    Assert.Equal(restaurantId, dishes[rows.GetInt32(3)]);
-                    Assert.Equal(1, rows.GetInt32(4));
-                    Assert.Equal(restaurantId, rows.GetInt32(5));
-                }
-
-                Assert.Equal(2 * BatchCount * BatchSize, orderIds.Count);
-            }
-
-            using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false })
-            {
-                BaseAddress = app.GetEndpoint("api", "http"),
-                Timeout = TimeSpan.FromSeconds(15)
-            };
-            foreach (var path in new[] { "/health", "/clients", "/restaurants", "/dishes" })
-            {
-                using var response = await client.GetAsync(path, token);
-                response.EnsureSuccessStatusCode();
-            }
-
-            using var orders = JsonDocument.Parse(await client.GetStringAsync("/orders", token));
-            Assert.Equal(finalCount, orders.RootElement.GetArrayLength());
+            Assert.Equal(2 * AspireFixture.BatchCount * AspireFixture.BatchSize, orderIds.Count);
         }
-        finally
-        {
-            using var shutdown = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-            await app.StopAsync(shutdown.Token);
-        }
+
+        using var orders = JsonDocument.Parse(await fixture.Api.GetStringAsync("/orders", token));
+        Assert.Equal(finalCount, orders.RootElement.GetArrayLength());
+        var apiIds = orders.RootElement.EnumerateArray().Select(order => order.GetProperty("id").GetInt32());
+        Assert.True(orderIds.IsSubsetOf(apiIds), "API должен вернуть все сгенерированные заказы");
     }
 
     private static async Task<JsonDocument> ReadCatalogAsync(string connectionString, CancellationToken token)
@@ -169,8 +151,9 @@ public class OrderGenerationTests
                 {
                     return JsonDocument.Parse(consumer.Consume(timeout.Token).Message.Value);
                 }
-                catch (ConsumeException exception) when (exception.Error.Code is
-                    ErrorCode.UnknownTopicOrPart or ErrorCode.Local_UnknownTopic)
+                catch (ConsumeException exception) when (!exception.Error.IsFatal && exception.Error.Code is
+                    ErrorCode.UnknownTopicOrPart or ErrorCode.Local_UnknownTopic or ErrorCode.LeaderNotAvailable or
+                    ErrorCode.Local_Transport or ErrorCode.Local_AllBrokersDown or ErrorCode.Local_TimedOut)
                 {
                     await Task.Delay(250, timeout.Token);
                 }
@@ -190,10 +173,14 @@ public class OrderGenerationTests
         do
         {
             await Task.Delay(250, timeout.Token);
-            count = await ScalarAsync<long>(connection, """SELECT count(*) FROM "Orders" """, timeout.Token);
+            count = await ScalarAsync<long>(connection, "SELECT count(*) FROM orders", timeout.Token);
         } while (count < expected);
 
         Assert.Equal(expected, count);
+
+        // После получения всех пакетов даём время обнаружить ошибочный повтор цикла.
+        await Task.Delay(TimeSpan.FromSeconds(7), token);
+        Assert.Equal(expected, await ScalarAsync<long>(connection, "SELECT count(*) FROM orders", token));
     }
 
     private static async Task<T> ScalarAsync<T>(NpgsqlConnection connection, string sql, CancellationToken token)

@@ -19,7 +19,7 @@ public class KafkaOrderProducerTests
     private readonly IProducer<Null, string> _producer = Substitute.For<IProducer<Null, string>>();
 
     [Fact]
-    public async Task ProduceAsync_SendsOrderAsJsonAndWaitsForDelivery()
+    public async Task ProduceAsyncSendsOrderAsJsonAndWaitsForDelivery()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var delivery = new TaskCompletionSource<DeliveryResult<Null, string>>(
@@ -42,7 +42,7 @@ public class KafkaOrderProducerTests
     [Theory]
     [InlineData(ErrorCode.TopicAuthorizationFailed)]
     [InlineData(ErrorCode.Local_MsgTimedOut)]
-    public async Task ProduceAsync_PropagatesDeliveryErrorWithoutSendingAgain(ErrorCode errorCode)
+    public async Task ProduceAsyncPropagatesDeliveryErrorWithoutSendingAgain(ErrorCode errorCode)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var failure = new ProduceException<Null, string>(
@@ -59,7 +59,7 @@ public class KafkaOrderProducerTests
     }
 
     [Fact]
-    public async Task ProduceAsync_WithCanceledToken_DoesNotSendOrder()
+    public async Task ProduceAsyncWithCanceledTokenDoesNotSendOrder()
     {
         var cancellationToken = new CancellationToken(canceled: true);
 

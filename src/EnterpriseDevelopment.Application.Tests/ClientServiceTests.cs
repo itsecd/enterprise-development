@@ -28,7 +28,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка клиентов
     /// </summary>
     [Fact]
-    public async Task GetAll_ReturnsClients()
+    public async Task GetAllReturnsClients()
     {
         Assert.NotEmpty(await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -37,7 +37,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение существующего клиента
     /// </summary>
     [Fact]
-    public async Task GetById_ExistingClient_ReturnsClient()
+    public async Task GetByIdExistingClientReturnsClient()
     {
         Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -46,7 +46,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение null для несуществующего клиента
     /// </summary>
     [Fact]
-    public async Task GetById_UnknownClient_ReturnsNull()
+    public async Task GetByIdUnknownClientReturnsNull()
     {
         Assert.Null(await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -55,7 +55,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет создание нового клиента
     /// </summary>
     [Fact]
-    public async Task Create_ValidClient_AddsClient()
+    public async Task CreateValidClientAddsClient()
     {
         var client = new CreateClientDto(
             "Тестовый Клиент",
@@ -72,7 +72,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет изменение имени существующего клиента
     /// </summary>
     [Fact]
-    public async Task Update_ExistingClient_ChangesName()
+    public async Task UpdateExistingClientChangesName()
     {
         var updated = new UpdateClientDto(
             "Новое имя",
@@ -87,7 +87,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет запрет удаления клиента с заказами
     /// </summary>
     [Fact]
-    public async Task Delete_ClientWithOrders_ReturnsFalse()
+    public async Task DeleteClientWithOrdersReturnsFalse()
     {
         Assert.False(await _service.DeleteAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -96,7 +96,7 @@ public class ClientServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет удаление клиента без заказов
     /// </summary>
     [Fact]
-    public async Task Delete_NewClient_RemovesClient()
+    public async Task DeleteNewClientRemovesClient()
     {
         var created = await _service.CreateAsync(
             new CreateClientDto(

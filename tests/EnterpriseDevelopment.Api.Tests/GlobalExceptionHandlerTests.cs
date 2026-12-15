@@ -8,7 +8,7 @@ namespace EnterpriseDevelopment.Api.Tests;
 public class GlobalExceptionHandlerTests
 {
     [Fact]
-    public async Task TryHandleAsync_WhenDishBelongsToAnotherRestaurant_ReturnsConflict()
+    public async Task TryHandleAsyncWhenDishBelongsToAnotherRestaurantReturnsConflict()
     {
         await using var response = new MemoryStream();
         var context = new DefaultHttpContext();

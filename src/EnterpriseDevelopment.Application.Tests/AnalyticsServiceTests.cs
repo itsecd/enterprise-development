@@ -27,7 +27,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение пяти ресторанов с сортировкой по количеству заказов
     /// </summary>
     [Fact]
-    public async Task GetTopRestaurants_ReturnsFiveRestaurantsInDescendingOrder()
+    public async Task GetTopRestaurantsReturnsFiveRestaurantsInDescendingOrder()
     {
         var result = await _service.GetTopRestaurantsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -45,7 +45,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение всех заказов с минимальным временем доставки
     /// </summary>
     [Fact]
-    public async Task GetFastestOrders_ReturnsAllOrdersWithMinimumDeliveryTime()
+    public async Task GetFastestOrdersReturnsAllOrdersWithMinimumDeliveryTime()
     {
         var result = await _service.GetFastestOrdersAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -62,7 +62,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение уникальных клиентов ресторана
     /// </summary>
     [Fact]
-    public async Task GetRestaurantClients_ReturnsUniqueClients()
+    public async Task GetRestaurantClientsReturnsUniqueClients()
     {
         var result = await _service.GetRestaurantClientsAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -77,7 +77,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет статистику категорий блюд за выбранный период
     /// </summary>
     [Fact]
-    public async Task GetCategoryStatistics_ReturnsCategoriesForSelectedPeriod()
+    public async Task GetCategoryStatisticsReturnsCategoriesForSelectedPeriod()
     {
         var startDate = new DateTimeOffset(
             2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -99,7 +99,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет определение клиента с максимальной суммой заказов
     /// </summary>
     [Fact]
-    public async Task GetTopClients_ReturnsClientWithHighestSpending()
+    public async Task GetTopClientsReturnsClientWithHighestSpending()
     {
         var result = await _service.GetTopClientsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -113,7 +113,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет ошибку при запросе клиентов несуществующего ресторана
     /// </summary>
     [Fact]
-    public async Task GetRestaurantClients_UnknownRestaurant_ThrowsKeyNotFoundException()
+    public async Task GetRestaurantClientsUnknownRestaurantThrowsKeyNotFoundException()
     {
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _service.GetRestaurantClientsAsync(999, cancellationToken: TestContext.Current.CancellationToken));
@@ -123,7 +123,7 @@ public class AnalyticsServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет отсутствие статистики за период без заказов
     /// </summary>
     [Fact]
-    public async Task GetCategoryStatistics_FuturePeriod_ReturnsEmptyCollection()
+    public async Task GetCategoryStatisticsFuturePeriodReturnsEmptyCollection()
     {
         var startDate = new DateTimeOffset(
             2099, 1, 1, 0, 0, 0, TimeSpan.Zero);

@@ -34,7 +34,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка заказов
     /// </summary>
     [Fact]
-    public async Task GetAll_ReturnsOrders()
+    public async Task GetAllReturnsOrders()
     {
         Assert.NotEmpty(await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -43,7 +43,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение существующего заказа
     /// </summary>
     [Fact]
-    public async Task GetById_ExistingOrder_ReturnsOrder()
+    public async Task GetByIdExistingOrderReturnsOrder()
     {
         Assert.NotNull(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -52,7 +52,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение null для несуществующего заказа
     /// </summary>
     [Fact]
-    public async Task GetById_UnknownOrder_ReturnsNull()
+    public async Task GetByIdUnknownOrderReturnsNull()
     {
         Assert.Null(await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -61,7 +61,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет создание заказа с корректными данными
     /// </summary>
     [Fact]
-    public async Task Create_ValidOrder_AddsOrder()
+    public async Task CreateValidOrderAddsOrder()
     {
         var createdAt = new DateTimeOffset(
             2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
@@ -85,7 +85,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет изменение времени доставки существующего заказа
     /// </summary>
     [Fact]
-    public async Task Update_ExistingOrder_ChangesDeliveryTime()
+    public async Task UpdateExistingOrderChangesDeliveryTime()
     {
         var createdAt = new DateTimeOffset(
             2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
@@ -109,7 +109,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет удаление существующего заказа
     /// </summary>
     [Fact]
-    public async Task Delete_ExistingOrder_RemovesOrder()
+    public async Task DeleteExistingOrderRemovesOrder()
     {
         Assert.True(await _service.DeleteAsync(1, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Null(await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken));
@@ -119,7 +119,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет результат удаления несуществующего заказа
     /// </summary>
     [Fact]
-    public async Task Delete_UnknownOrder_ReturnsFalse()
+    public async Task DeleteUnknownOrderReturnsFalse()
     {
         Assert.False(await _service.DeleteAsync(999, cancellationToken: TestContext.Current.CancellationToken));
     }
@@ -129,7 +129,7 @@ public class OrderServiceTests : IClassFixture<TestRepositoriesFixture>
     /// с несуществующим клиентом
     /// </summary>
     [Fact]
-    public async Task Create_UnknownClient_ThrowsKeyNotFoundException()
+    public async Task CreateUnknownClientThrowsKeyNotFoundException()
     {
         var createdAt = new DateTimeOffset(
             2026, 10, 20, 12, 0, 0, TimeSpan.Zero);

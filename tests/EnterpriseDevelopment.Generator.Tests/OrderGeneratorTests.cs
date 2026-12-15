@@ -25,7 +25,7 @@ public class OrderGeneratorTests
     ];
 
     [Fact]
-    public async Task GenerateBatchesAsync_CreatesOrdersFromCatalog()
+    public async Task GenerateBatchesAsyncCreatesOrdersFromCatalog()
     {
         var generator = CreateGenerator();
         var batches = new List<IReadOnlyList<CreateOrderDto>>();
@@ -57,7 +57,7 @@ public class OrderGeneratorTests
     [InlineData(false, true, true)]
     [InlineData(true, false, true)]
     [InlineData(true, true, false)]
-    public async Task GenerateBatchesAsync_ReturnsNoOrdersWithoutRequiredData(
+    public async Task GenerateBatchesAsyncReturnsNoOrdersWithoutRequiredData(
         bool hasClients, bool hasRestaurants, bool hasMatchingDishes)
     {
         var generator = CreateGenerator();

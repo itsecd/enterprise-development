@@ -17,7 +17,7 @@ namespace EnterpriseDevelopment.Api.Tests;
 public class CatalogPublisherTests
 {
     [Fact]
-    public async Task ExecuteAsync_PublishesFreshSnapshotsFromScopedServices()
+    public async Task ExecuteAsyncPublishesFreshSnapshotsFromScopedServices()
     {
         var token = TestContext.Current.CancellationToken;
         var clients = Substitute.For<IClientService>();

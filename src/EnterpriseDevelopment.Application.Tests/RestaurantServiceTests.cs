@@ -29,7 +29,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение списка ресторанов
     /// </summary>
     [Fact]
-    public async Task GetAll_ReturnsRestaurants()
+    public async Task GetAllReturnsRestaurants()
     {
         var result = await _service.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -40,7 +40,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение существующего ресторана
     /// </summary>
     [Fact]
-    public async Task GetById_ExistingRestaurant_ReturnsRestaurant()
+    public async Task GetByIdExistingRestaurantReturnsRestaurant()
     {
         var restaurant = await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -52,7 +52,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет получение null для несуществующего ресторана
     /// </summary>
     [Fact]
-    public async Task GetById_UnknownRestaurant_ReturnsNull()
+    public async Task GetByIdUnknownRestaurantReturnsNull()
     {
         var restaurant = await _service.GetByIdAsync(999, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -63,7 +63,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет результат удаления несуществующего ресторана
     /// </summary>
     [Fact]
-    public async Task Delete_UnknownRestaurant_ReturnsFalse()
+    public async Task DeleteUnknownRestaurantReturnsFalse()
     {
         var result = await _service.DeleteAsync(999, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -74,7 +74,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет запрет удаления ресторана с существующими заказами
     /// </summary>
     [Fact]
-    public async Task Delete_RestaurantWithOrders_ReturnsFalse()
+    public async Task DeleteRestaurantWithOrdersReturnsFalse()
     {
         var result = await _service.DeleteAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -86,7 +86,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет создание нового ресторана
     /// </summary>
     [Fact]
-    public async Task Create_ValidRestaurant_AddsRestaurant()
+    public async Task CreateValidRestaurantAddsRestaurant()
     {
         var restaurant = new CreateRestaurantDto(
             "Новый ресторан",
@@ -106,7 +106,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет изменение названия существующего ресторана
     /// </summary>
     [Fact]
-    public async Task Update_ExistingRestaurant_ChangesName()
+    public async Task UpdateExistingRestaurantChangesName()
     {
         var restaurant = await _service.GetByIdAsync(1, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -131,7 +131,7 @@ public class RestaurantServiceTests : IClassFixture<TestRepositoriesFixture>
     /// Проверяет удаление ресторана без связанных заказов и блюд
     /// </summary>
     [Fact]
-    public async Task Delete_NewRestaurant_RemovesRestaurant()
+    public async Task DeleteNewRestaurantRemovesRestaurant()
     {
         var restaurant = new CreateRestaurantDto(
             "Ресторан для удаления",
