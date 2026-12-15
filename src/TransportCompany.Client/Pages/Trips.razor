@@ -16,24 +16,28 @@ else
 {
     <table>
         <thead>
-            <tr><th>ID</th><th>Откуда</th><th>Куда</th><th>Дата</th><th>Водитель</th><th>ТС</th><th>Клиент</th><th>Статус</th><th></th></tr>
+            <tr><th>Откуда</th><th>Куда</th><th>Дата</th><th>Водитель</th><th>ТС</th><th>Клиент</th><th>Статус</th><th>Действия</th></tr>
         </thead>
         <tbody>
             @foreach (var trip in trips)
             {
                 <tr>
-                    <td>@trip.Id</td><td>@trip.Origin</td><td>@trip.Destination</td>
-                    <td>@trip.Date?.ToShortDateString()</td><td>@trip.DriverId</td><td>@trip.VehicleId</td>
-                    <td>@trip.ClientId</td><td>@trip.Status</td>
-                    <td><button type="button" @onclick="() => DeleteAsync(trip.Id)">Удалить</button></td>
+                    <td>@trip.Origin</td><td>@trip.Destination</td>
+                    <td>@trip.Date?.ToShortDateString()</td><td>@GetDriverName(trip.DriverId)</td>
+                    <td>@GetVehicleName(trip.VehicleId)</td><td>@GetClientName(trip.ClientId)</td>
+                    <td>@GetStatusName(trip.Status)</td>
+                    <td>
+                        <button type="button" @onclick="() => StartEdit(trip)">Изменить</button>
+                        <button type="button" @onclick="() => DeleteAsync(trip.Id)">Удалить</button>
+                    </td>
                 </tr>
             }
         </tbody>
     </table>
 }
 
-<h2>Новый рейс</h2>
-<EditForm Model="@form" OnValidSubmit="CreateAsync">
+<h2>@(editingTripId.HasValue ? "Редактировать рейс" : "Новый рейс")</h2>
+<EditForm Model="@form" OnValidSubmit="SaveAsync">
     <DataAnnotationsValidator />
     <ValidationSummary />
     <label>Водитель
@@ -72,11 +76,15 @@ else
         <InputSelect @bind-Value="form.Status">
             @foreach (var status in Enum.GetValues<TripStatus>())
             {
-                <option value="@status">@status</option>
+                <option value="@status">@GetStatusName(status)</option>
             }
         </InputSelect>
     </label>
-    <button type="submit">Создать</button>
+    <button type="submit">@(editingTripId.HasValue ? "Сохранить" : "Создать")</button>
+    @if (editingTripId.HasValue)
+    {
+        <button type="button" @onclick="CancelEdit">Отмена</button>
+    }
 </EditForm>
 
 @code {
@@ -85,6 +93,7 @@ else
     private IReadOnlyList<VehicleDto> vehicles = [];
     private IReadOnlyList<ClientDto> clients = [];
     private TripFormModel form = new();
+    private int? editingTripId;
     private string? error;
 
     protected override async Task OnInitializedAsync()
@@ -104,13 +113,22 @@ else
 
     private async Task ReloadAsync() => trips = await Api.GetListAsync<TripDto>("api/Trip");
 
-    private async Task CreateAsync()
+    private async Task SaveAsync()
     {
         try
         {
             error = null;
-            await Api.CreateTripAsync(form.ToDto());
+            if (editingTripId.HasValue)
+            {
+                await Api.UpdateTripAsync(editingTripId.Value, form.ToDto());
+            }
+            else
+            {
+                await Api.CreateTripAsync(form.ToDto());
+            }
+
             form = new();
+            editingTripId = null;
             await ReloadAsync();
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
@@ -132,4 +150,44 @@ else
             error = ex.Message;
         }
     }
+
+    private void StartEdit(TripDto trip)
+    {
+        editingTripId = trip.Id;
+        form = new()
+        {
+            DriverId = trip.DriverId,
+            VehicleId = trip.VehicleId,
+            ClientId = trip.ClientId,
+            Origin = trip.Origin,
+            Destination = trip.Destination,
+            Date = trip.Date ?? DateTime.Today,
+            CargoWeight = trip.CargoWeight ?? 1,
+            TransportationCost = trip.TransportationCost ?? 0,
+            Status = trip.Status ?? TripStatus.Planned
+        };
+    }
+
+    private void CancelEdit()
+    {
+        editingTripId = null;
+        form = new();
+    }
+
+    private string GetDriverName(int id) =>
+        drivers.FirstOrDefault(driver => driver.Id == id)?.FullName ?? "Не найден";
+
+    private string GetVehicleName(int id) =>
+        vehicles.FirstOrDefault(vehicle => vehicle.Id == id)?.LicensePlate ?? "Не найден";
+
+    private string GetClientName(int id) =>
+        clients.FirstOrDefault(client => client.Id == id)?.Name ?? "Не найден";
+
+    private static string GetStatusName(TripStatus? status) => status switch
+    {
+        TripStatus.Planned => "Запланирован",
+        TripStatus.InTransit => "В пути",
+        TripStatus.Completed => "Завершён",
+        _ => "Не указан"
+    };
 }

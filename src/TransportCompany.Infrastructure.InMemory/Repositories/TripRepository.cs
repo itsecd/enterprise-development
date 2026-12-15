@@ -47,13 +47,13 @@ public class TripRepository(InMemoryDbContext context) : ITripRepository
             existing.DriverId = entity.DriverId;
             existing.VehicleId = entity.VehicleId;
             existing.ClientId = entity.ClientId;
-            existing.Origin = entity.Origin;           
-            existing.Destination = entity.Destination; 
+            existing.Origin = entity.Origin;
+            existing.Destination = entity.Destination;
             existing.Date = entity.Date;
             existing.CargoWeight = entity.CargoWeight;
             existing.TransportationCost = entity.TransportationCost;
             existing.Status = entity.Status;
-            
+
             return Task.FromResult<Trip?>(existing);
         }
         return Task.FromResult<Trip?>(null);
