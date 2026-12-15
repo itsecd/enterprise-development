@@ -17,6 +17,7 @@
 		<ProjectReference Include="..\..\src\CarWash.Domain\CarWash.Domain.csproj" />
 		<ProjectReference Include="..\..\src\CarWash.Application\CarWash.Application.csproj" />
 		<ProjectReference Include="..\..\src\CarWash.Infrastructure.InMemory\CarWash.Infrastructure.InMemory.csproj" />
+		<ProjectReference Include="..\..\src\CarWash.Generator\CarWash.Generator.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
