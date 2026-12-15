@@ -8,6 +8,14 @@ namespace BeautySalon.Tests;
 public class DomainTests
 {
     /// <summary>
+    /// Гарантирует, что статические данные инициализированы перед каждым тестом.
+    /// </summary>
+    public DomainTests()
+    {
+        SeederData.Initialize();
+    }
+    
+    /// <summary>
     /// 1. Мастера со стажем не менее 5 лет
     /// </summary>
     [Fact]
