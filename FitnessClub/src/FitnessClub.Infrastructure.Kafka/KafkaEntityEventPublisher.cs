@@ -4,13 +4,17 @@ using Confluent.Kafka;
 using FitnessClub.Contracts.Exceptions;
 using FitnessClub.Contracts.Interfaces;
 using FitnessClub.Contracts.Messaging;
+using FitnessClub.Infrastructure.Kafka.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace FitnessClub.Infrastructure.Kafka;
 
 internal sealed class KafkaEntityEventPublisher<TDto>(
-    KafkaOptions options,
-    ILogger<KafkaEntityEventPublisher<TDto>> logger) : IEntityEventPublisher<TDto>, IDisposable
+    KafkaConnectionOptions connection,
+    KafkaProducerOptions options,
+    string topic,
+    ILogger<KafkaEntityEventPublisher<TDto>> logger)
+    : IEntityEventPublisher<TDto>, IDisposable
 {
     private readonly IProducer<string, string> _producer =
         new ProducerBuilder<string, string>(
