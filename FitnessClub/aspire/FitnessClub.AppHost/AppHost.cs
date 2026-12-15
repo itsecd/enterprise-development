@@ -14,17 +14,25 @@ var mysql = builder.AddMySql("mysql", mysqlPassword, port: ephemeral ? null : 33
 var db = mysql.AddDatabase("fitnessclub-db");
 var kafka = builder.AddKafka("kafka").WithKafkaUI();
 
-
 if (!ephemeral)
 {
     kafka.WithDataVolume("fitnessclub-kafka-data");
     mysql.WithDataVolume("fitnessclub-mysql-data");
 }
 
+var kafkaInitialization = builder
+    .AddProject<Projects.FitnessClub_KafkaInitializationService>(
+        "fitnessclub-kafka-initialization")
+    .WithReference(kafka)
+    .WaitFor(kafka);
+
+ConfigureKafka(kafkaInitialization);
+
 var consumer = builder.AddProject<Projects.FitnessClub_EntityEvents_Consumer>(
         "fitnessclub-entity-events-consumer")
     .WithReference(kafka)
-    .WaitFor(kafka);
+    .WaitFor(kafka)
+    .WaitForCompletion(kafkaInitialization);
 
 ConfigureKafka(consumer);
 
@@ -42,6 +50,7 @@ var api = builder.AddProject<Projects.FitnessClub_Api>("fitnessclub-api")
     .WithReference(kafka)
     .WaitFor(db)
     .WaitFor(kafka)
+    .WaitForCompletion(kafkaInitialization)
     .WaitForCompletion(migrations);
 
 ConfigureKafka(api);
@@ -53,7 +62,8 @@ if (!ephemeral && builder.Configuration.GetValue("Generator:Enabled", true))
         .WithReference(kafka)
         .WithReference(api)
         .WaitFor(kafka)
-        .WaitFor(api);
+        .WaitFor(api)
+        .WaitForCompletion(kafkaInitialization);
         
     ConfigureKafka(generator);
 }
