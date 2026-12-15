@@ -9,6 +9,14 @@ public static class KafkaTopics
     /// Топик событий бронирований
     /// </summary>
     public const string Bookings = "fitnessclub.bookings.v1";
+    /// <summary>
+    /// Топик повторных попыток обработки событий бронирований
+    /// </summary>
+    public const string BookingsRetry = "fitnessclub.bookings.retry.v1";
+    /// <summary>
+    /// Топик сообщений в очередь(типа) dead letter
+    /// </summary>
+    public const string BookingsDeadLetter = "fitnessclub.bookings.deadletter.v1";
 }
 
 /// <summary>
