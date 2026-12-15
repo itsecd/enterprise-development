@@ -1,6 +1,6 @@
-using FitnessClub.BookingEvents.Consumer.EntityEventHandlers;
 using FitnessClub.Contracts.Dtos.Read;
 using FitnessClub.Contracts.Messaging;
+using FitnessClub.EntityEvents.Consumer.EntityEventHandlers;
 using FitnessClub.Infrastructure.Kafka;
 
 var builder = Host.CreateApplicationBuilder(args);
