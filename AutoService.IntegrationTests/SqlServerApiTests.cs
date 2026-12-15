@@ -7,7 +7,8 @@ namespace AutoService.IntegrationTests;
 
 /// <summary>Проверяет миграции, CRUD, связи и аналитические запросы через API.</summary>
 /// <param name="fixture">Оркестрируемый экземпляр API и базы.</param>
-public sealed class SqlServerApiTests(SqlServerApiFixture fixture) : IClassFixture<SqlServerApiFixture>
+[Collection(nameof(SqlServerApiCollection))]
+public sealed class SqlServerApiTests(SqlServerApiFixture fixture)
 {
     private HttpClient Client => fixture.Client;
 
@@ -137,7 +138,8 @@ public sealed class SqlServerApiTests(SqlServerApiFixture fixture) : IClassFixtu
         await using (var db = await fixture.CreateDbContextAsync(ct))
         {
             var migrations = (await db.Database.GetAppliedMigrationsAsync(ct)).ToArray();
-            Assert.Equal(2, migrations.Length);
+            Assert.Equal(3, migrations.Length);
+            Assert.EndsWith("_RecordOrderImports", migrations[^1]);
             Assert.Equal(db.Database.GetMigrations(), migrations);
             var clientCount = await db.Clients.CountAsync(ct);
 

@@ -23,6 +23,7 @@ public static class PersistenceRegistration
         builder.Services.AddScoped<IMechanicRepository, MechanicRepository>();
         builder.Services.AddScoped<IWorkTypeRepository, WorkTypeRepository>();
         builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+        builder.Services.AddScoped<IOrderImportReceiptRepository, OrderImportReceiptRepository>();
         builder.Services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
         builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
     }

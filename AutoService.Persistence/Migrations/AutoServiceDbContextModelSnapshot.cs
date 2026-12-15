@@ -554,6 +554,16 @@ namespace AutoService.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AutoService.Domain.OrderImportReceipt", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("MessageId");
+
+                    b.ToTable("OrderImportReceipts");
+                });
+
             modelBuilder.Entity("AutoService.Domain.WorkType", b =>
                 {
                     b.Property<int>("Id")

@@ -23,6 +23,9 @@ public sealed class AutoServiceDbContext(DbContextOptions<AutoServiceDbContext> 
     /// <summary>Заказы на обслуживание.</summary>
     public DbSet<Order> Orders => Set<Order>();
 
+    /// <summary>Идентификаторы заказов, принятых из RabbitMQ.</summary>
+    public DbSet<OrderImportReceipt> OrderImportReceipts => Set<OrderImportReceipt>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,6 +34,7 @@ public sealed class AutoServiceDbContext(DbContextOptions<AutoServiceDbContext> 
         modelBuilder.ApplyConfiguration(new MechanicConfiguration());
         modelBuilder.ApplyConfiguration(new WorkTypeConfiguration());
         modelBuilder.ApplyConfiguration(new OrderConfiguration());
+        modelBuilder.ApplyConfiguration(new OrderImportReceiptConfiguration());
 
         AutoServiceSeedConfiguration.Apply(modelBuilder);
     }

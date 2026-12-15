@@ -4,8 +4,10 @@
   <Project Path="AutoService.Application/AutoService.Application.csproj" />
   <Project Path="AutoService.Contracts/AutoService.Contracts.csproj" />
   <Project Path="AutoService.Domain/AutoService.Domain.csproj" />
+  <Project Path="AutoService.Generator/AutoService.Generator.csproj" />
   <Project Path="AutoService.Host/AutoService.Host.csproj" />
   <Project Path="AutoService.IntegrationTests/AutoService.IntegrationTests.csproj" />
+  <Project Path="AutoService.Messaging/AutoService.Messaging.csproj" />
   <Project Path="AutoService.Migrator/AutoService.Migrator.csproj" />
   <Project Path="AutoService.Persistence/AutoService.Persistence.csproj" />
   <Project Path="AutoService.Tests/AutoService.Tests.csproj" />

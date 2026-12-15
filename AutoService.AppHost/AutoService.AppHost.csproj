@@ -10,8 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
     <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <ProjectReference Include="../AutoService.Generator/AutoService.Generator.csproj" />
     <ProjectReference Include="../AutoService.Host/AutoService.Host.csproj" />
     <ProjectReference Include="../AutoService.Migrator/AutoService.Migrator.csproj" />
   </ItemGroup>

@@ -10,11 +10,13 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" Version="13.6.5" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
     <Using Include="Xunit" />
     <ProjectReference Include="../AutoService.AppHost/AutoService.AppHost.csproj" />
+    <ProjectReference Include="../AutoService.Contracts/AutoService.Contracts.csproj" />
     <ProjectReference Include="../AutoService.Persistence/AutoService.Persistence.csproj" />
   </ItemGroup>
 

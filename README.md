@@ -1,10 +1,10 @@
-# Автосервис. Лабораторные работы 2 и 3
+# Автосервис. Лабораторная работа 4
 
 Вариант 42. REST API на ASP.NET Core и .NET 10 хранит данные в Microsoft SQL Server 2022 через EF Core 10. Aspire 13.6.5 запускает SQL Server, приложение миграций и API, передавая им строку подключения. Эта версия Aspire содержит исправления безопасности для AppHost и Dashboard.
 
 ## Состав работы
 
-В лабораторной работе 2 реализованы REST API с CRUD для пяти сущностей и пять аналитических отчётов. В лабораторной работе 3 тот же API работает с SQL Server. EF Core применяет миграции схемы и данных, а Aspire управляет запуском. Публикация заказов через RabbitMQ относится к лабораторной работе 4.
+В лабораторной работе 2 реализованы REST API с CRUD для пяти сущностей и пять аналитических отчётов. В лабораторной работе 3 тот же API работает с SQL Server. В лабораторной работе 4 Bogus-генератор создаёт заказы по актуальным справочникам и отправляет их через RabbitMQ. Сервер проверяет заказы и сохраняет их в SQL Server.
 
 ## Архитектура
 
@@ -17,7 +17,9 @@
 | `AutoService.Api` | Контроллеры, документация OpenAPI и Scalar, логирование HTTP-операций и обработка ошибок. |
 | `AutoService.Host` | Регистрация сервисов и инфраструктуры при запуске API. |
 | `AutoService.Migrator` | Однократное применение миграций перед запуском API. |
-| `AutoService.AppHost` | Оркестрация SQL Server, приложения миграций и Host. |
+| `AutoService.Messaging` | Приём заказов из RabbitMQ и передача в сервис заказов. |
+| `AutoService.Generator` | Генерация заказов на Bogus. Ссылка из решения только на `AutoService.Contracts`. |
+| `AutoService.AppHost` | Оркестрация SQL Server, RabbitMQ, миграций, API и генератора. |
 
 `Api → Application → Domain` и `Persistence → Domain`. Проекты API и Application используют `Contracts`. Сервис заказов можно вызвать через `IOrderService` из контроллера или обработчика сообщений.
 
@@ -33,22 +35,46 @@ dotnet run --project AutoService.AppHost
 
 Откройте ссылку Aspire Dashboard из консоли. Ресурсы запускаются в следующем порядке:
 
-1. `sql` запускает SQL Server с постоянным томом Docker.
+1. `sql` и `rabbitmq` запускают SQL Server и RabbitMQ с постоянными томами Docker.
 2. `autoservice-migrator` ждёт готовности базы и применяет миграции. `CreateAutoServiceSchema` создаёт таблицы и связи. `SeedAutoServiceData` добавляет 11 автомобилей, 10 клиентов, 10 механиков, 10 видов работ и 17 заказов.
-3. `autoservice-api` запускается после успешного завершения миграций. При ошибке миграции API остаётся в ожидании.
+3. `autoservice-api` ждёт брокер и успешное завершение миграций. Приём заказов начинается после подписки на очередь.
+4. `autoservice-generator` ждёт готовности API, загружает автомобили, механиков и виды работ, публикует заказы и завершает работу.
 
 У ресурса `autoservice-api` указан адрес API. Интерактивная документация в режиме разработки доступна по пути `/scalar/v1`, JSON-спецификация — по пути `/openapi/v1.json`. Готовность API можно проверить по пути `/health`.
 
 EF Core записывает применённые миграции в `__EFMigrationsHistory`. Повторный запуск приложения миграций использует эту историю, поэтому начальные записи добавляются один раз. Постоянный том хранит данные между перезапусками AppHost.
 
-### Запуск с существующим SQL Server
+### Генерация и очередь
 
-Задайте строку подключения через `ConnectionStrings__autoservice`. Выполните команды по порядку:
+По умолчанию генератор публикует пять заказов. Количество задаётся при запуске AppHost:
+
+```sh
+dotnet run --project AutoService.AppHost -- --Generator:OrderCount=10
+```
+
+Для повторной генерации запустите ресурс `autoservice-generator` снова в Aspire Dashboard. Результат доступен в `GET /api/orders` или в Scalar. Состояние очередей можно проверить в RabbitMQ Management по ссылке ресурса `rabbitmq`.
+
+```mermaid
+flowchart LR
+    G[Bogus-генератор] -->|Справочники REST| API[API автосервиса]
+    G -->|JSON заказа| Q[Очередь RabbitMQ]
+    Q --> C[Обработчик заказов]
+    C -->|Заказ и идентификатор сообщения| DB[(SQL Server)]
+    C -->|Отклонённое сообщение| DLQ[Очередь отклонённых]
+```
+
+Генератор повторяет подключение и публикацию при временных сбоях и ждёт подтверждения брокера. Сервер подтверждает доставку после сохранения заказа. Заказ и отметка с идентификатором сообщения записываются одной операцией EF Core. При повторной доставке сервер находит отметку и подтверждает сообщение без создания ещё одного заказа. Некорректные контракты и сообщения, обработка которых исчерпала повторы, направляются в `autoservice.orders.v1.rejected`. Основная очередь называется `autoservice.orders.v1`.
+
+### Запуск с существующим SQL Server и RabbitMQ
+
+Задайте `ConnectionStrings__autoservice` для базы и `ConnectionStrings__rabbitmq` для брокера. Сначала примените миграции, затем запустите сервер:
 
 ```sh
 dotnet run --project AutoService.Migrator
 dotnet run --project AutoService.Host --launch-profile http
 ```
+
+Запустите генератор в отдельном терминале с той же строкой подключения к RabbitMQ. Передайте адрес работающего API через `Generator__ApiUrl` и при необходимости задайте `Generator__OrderCount`.
 
 ## Модель данных
 
@@ -94,7 +120,7 @@ dotnet tool restore
 dotnet ef migrations has-pending-model-changes --project AutoService.Persistence
 ```
 
-`AutoService.Tests` проверяет эталонные результаты LINQ-запросов и правила сервиса заказов через подставные репозитории без HTTP и SQL Server. `AutoService.IntegrationTests` запускает отдельный SQL Server через Aspire и проверяет запуск после миграций, повторное применение миграций, сохранность данных после перезапуска API, OpenAPI и Scalar, все пять отчётов, CRUD и ограничения связей. GitHub Actions запускает тесты при обновлении pull request.
+`AutoService.Tests` проверяет эталонные результаты LINQ-запросов и правила сервиса заказов через подставные репозитории без HTTP и SQL Server. `AutoService.IntegrationTests` запускает отдельный SQL Server через Aspire и проверяет миграции, перезапуск API, CRUD, отчёты и маршруты документации. Сквозные тесты запускают Bogus-генератор через Aspire и проверяют доставку, импорт, обработку дублей и очередь отклонённых сообщений на реальном RabbitMQ. GitHub Actions запускает тесты при обновлении pull request.
 
 [Требования курса](https://github.com/itsecd/enterprise-development)
 [Список вариантов](https://docs.google.com/document/d/1Gn70MbwrJ7gJxTkafr5xWAzxEY9B9y2cP1e2-jzsF-8/edit)

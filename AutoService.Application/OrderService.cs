@@ -9,9 +9,49 @@ internal sealed class OrderService(
     ICarRepository cars,
     IMechanicRepository mechanics,
     IWorkTypeRepository workTypes,
+    IOrderImportReceiptRepository receipts,
     IUnitOfWork unitOfWork)
     : CrudService<Order, OrderInput, OrderInput, OrderResponse>(orders, unitOfWork), IOrderService
 {
+    public async Task<bool> ImportAsync(GeneratedOrderMessage message, CancellationToken cancellationToken)
+    {
+        if (message.MessageId == Guid.Empty)
+        {
+            throw InputValidation.Invalid(nameof(message.MessageId), "A message identifier is required.");
+        }
+
+        if (await receipts.ContainsAsync(message.MessageId, cancellationToken))
+        {
+            return false;
+        }
+
+        if (message.Order is null)
+        {
+            throw InputValidation.Invalid(nameof(message.Order), "An order is required.");
+        }
+
+        InputValidation.Validate(message.Order);
+        var order = await CreateEntityAsync(message.Order, cancellationToken);
+        orders.Add(order);
+        receipts.Add(message.MessageId);
+        try
+        {
+            await SaveAsync(cancellationToken);
+        }
+        catch (ResourceConflictException)
+        {
+            // После отката транзакции другая попытка могла уже сохранить сообщение.
+            if (await receipts.ContainsAsync(message.MessageId, cancellationToken))
+            {
+                return false;
+            }
+
+            throw;
+        }
+
+        return true;
+    }
+
     protected override OrderResponse ToResponse(Order order) => EntityMapping.ToResponse(order);
 
     protected override async ValueTask<Order> CreateEntityAsync(OrderInput input, CancellationToken cancellationToken)

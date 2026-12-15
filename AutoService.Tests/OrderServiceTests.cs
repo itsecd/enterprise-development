@@ -13,6 +13,7 @@ public class OrderServiceTests
     private readonly ICarRepository _cars = Substitute.For<ICarRepository>();
     private readonly IMechanicRepository _mechanics = Substitute.For<IMechanicRepository>();
     private readonly IWorkTypeRepository _workTypes = Substitute.For<IWorkTypeRepository>();
+    private readonly IOrderImportReceiptRepository _receipts = Substitute.For<IOrderImportReceiptRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     [Fact]
@@ -75,7 +76,7 @@ public class OrderServiceTests
 
     private IOrderService CreateService()
     {
-        return new OrderService(_orders, _clients, _cars, _mechanics, _workTypes, _unitOfWork);
+        return new OrderService(_orders, _clients, _cars, _mechanics, _workTypes, _receipts, _unitOfWork);
     }
 
     private static OrderInput CreateInput(Order order)

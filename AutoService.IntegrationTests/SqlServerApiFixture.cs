@@ -10,6 +10,7 @@ namespace AutoService.IntegrationTests;
 /// <summary>Запускает API с отдельной базой SQL Server через Aspire.</summary>
 public sealed class SqlServerApiFixture : IAsyncLifetime
 {
+    private const string GeneratorResource = "autoservice-generator";
     private const string ApiResource = "autoservice-api";
 
     private DistributedApplication? _app;
@@ -26,7 +27,8 @@ public sealed class SqlServerApiFixture : IAsyncLifetime
         var cancellationToken = timeout.Token;
 
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.AutoService_AppHost>(
-            ["--AutoService:EphemeralDatabase=true"], cancellationToken);
+            ["--AutoService:EphemeralDatabase=true", "--AutoService:ManualGenerator=true", "--Generator:OrderCount=3"],
+            cancellationToken);
 
         _app = await builder.BuildAsync(cancellationToken);
         try
@@ -55,6 +57,31 @@ public sealed class SqlServerApiFixture : IAsyncLifetime
         var options = new DbContextOptionsBuilder<AutoServiceDbContext>().UseSqlServer(connectionString).Options;
 
         return new(options);
+    }
+
+    /// <summary>Запускает генератор как ресурс Aspire и проверяет его завершение.</summary>
+    public async Task RunGeneratorAsync(CancellationToken cancellationToken)
+    {
+        var app = _app ?? throw new InvalidOperationException("The app has not started.");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        var token = timeout.Token;
+        var commands = app.Services.GetRequiredService<ResourceCommandService>();
+
+        var start = await commands.ExecuteCommandAsync(GeneratorResource, KnownResourceCommands.StartCommand, token);
+        Assert.True(start.Success, start.Message);
+        var completed = await app.ResourceNotifications.WaitForResourceAsync(
+            GeneratorResource, resource => resource.Snapshot.ExitCode is not null, token);
+        Assert.Equal(0, completed.Snapshot.ExitCode);
+    }
+
+    /// <summary>Возвращает строку подключения тестового брокера RabbitMQ.</summary>
+    public async Task<string> GetRabbitConnectionStringAsync(CancellationToken cancellationToken)
+    {
+        var app = _app ?? throw new InvalidOperationException("The app has not started.");
+
+        return await app.GetConnectionStringAsync("rabbitmq", cancellationToken)
+            ?? throw new InvalidOperationException("The RabbitMQ connection string is missing.");
     }
 
     /// <summary>Перезапускает API без перезапуска базы.</summary>

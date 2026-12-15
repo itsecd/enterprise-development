@@ -59,7 +59,7 @@ internal abstract class CrudService<TEntity, TCreate, TUpdate, TResponse>(
         return await repository.FindAsync(id, cancellationToken) ?? throw new ResourceNotFoundException(typeof(TEntity).Name, id);
     }
 
-    private async Task SaveAsync(CancellationToken cancellationToken)
+    protected async Task SaveAsync(CancellationToken cancellationToken)
     {
         try
         {
