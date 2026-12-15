@@ -1,17 +1,22 @@
-using Aspire.Hosting;
-
 var builder = DistributedApplication.CreateBuilder(args);
 
-// Добавляем MS SQL Server
-var sqlServer = builder.AddSqlServer("sql")
-    .WithDataVolume();
+// 1. SQL Server + база данных
+var sqlServer = builder.AddSqlServer("sql");
+var database = sqlServer.AddDatabase("beautysalondb");
 
-// Создаем базу данных внутри сервера
-var database = sqlServer.AddDatabase("beauty-salon-db");
+// 2. RabbitMQ
+var messaging = builder.AddRabbitMQ("messaging");
 
-// Добавляем наш сервер приложений и связываем его с БД
+// 3. Сервер приложений
 var server = builder.AddDotnetProject("beauty-salon-server", "../BeautySalon.Server/BeautySalon.Server.csproj")
     .WithReference(database)
-    .WaitFor(database);
+    .WithReference(messaging)
+    .WaitFor(database)
+    .WaitFor(messaging);
+
+// 4. Генератор данных
+var dataGenerator = builder.AddDotnetProject("data-generator", "../BeautySalon.DataGenerator/BeautySalon.DataGenerator.csproj")
+    .WithReference(server)
+    .WaitFor(server);
 
 builder.Build().Run();

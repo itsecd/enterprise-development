@@ -1,6 +1,6 @@
 using BeautySalon.Contracts.Masters;
 using BeautySalon.Domain.Entities;
-using BeautySalon.Domain.Enums;
+using BeautySalon.Shared.Enums;
 using BeautySalon.Domain.Repositories;
 using BeautySalon.Server.Mappers;
 using Microsoft.AspNetCore.Mvc;

@@ -1,5 +1,5 @@
 using BeautySalon.Domain.Entities;
-using BeautySalon.Domain.Enums;
+using BeautySalon.Shared.Enums;
 
 namespace BeautySalon.Domain.Data;
 

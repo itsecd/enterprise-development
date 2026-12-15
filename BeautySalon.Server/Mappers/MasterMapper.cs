@@ -1,5 +1,5 @@
 using BeautySalon.Contracts.Masters;
-using BeautySalon.Contracts.Enums;
+using BeautySalon.Shared.Enums;
 using BeautySalon.Domain.Entities;
 
 namespace BeautySalon.Server.Mappers;
@@ -18,7 +18,7 @@ public static class MasterMapper
     {
         Id = master.Id,
         FullName = master.FullName,
-        Gender = (GenderDto)master.Gender,
+        Gender = (Gender)master.Gender,
         PassportNumber = master.PassportNumber,
         Specialization = master.Specialization,
         ExperienceYears = master.ExperienceYears

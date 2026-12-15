@@ -3,6 +3,8 @@ using BeautySalon.Infrastructure.EfCore.Repositories;
 using System.Text.Json.Serialization;
 using BeautySalon.Infrastructure.EfCore.Data;
 using Microsoft.EntityFrameworkCore;
+using BeautySalon.Server.Grpc;
+using BeautySalon.Server.RabbitMq;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,8 +18,10 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
+builder.Services.AddGrpc();
+
 // Регистрация DbContext через Aspire
-builder.AddSqlServerDbContext<BeautySalonDbContext>("beauty-salon-db");
+builder.AddSqlServerDbContext<BeautySalonDbContext>("beautysalondb");
 
 // Регистрация EF Core репозиториев
 builder.Services.AddScoped<IClientRepository, EfClientRepository>();
@@ -28,6 +32,10 @@ builder.Services.AddScoped<IAppointmentRepository, EfAppointmentRepository>();
 // Добавляем Swagger для документации API
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
+
+// Публикатор и фоновый consumer RabbitMQ
+builder.Services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
+builder.Services.AddHostedService<RabbitMqConsumer>();
 
 var app = builder.Build();
 
@@ -45,6 +53,7 @@ app.UseSwaggerUI(options =>
 });;
 
 app.MapControllers();
+app.MapGrpcService<AppointmentGrpcService>();
 app.MapDefaultEndpoints();
 
 app.Run();

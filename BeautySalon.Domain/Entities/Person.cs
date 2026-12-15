@@ -1,4 +1,4 @@
-using BeautySalon.Domain.Enums;
+using BeautySalon.Shared.Enums;
 
 namespace BeautySalon.Domain.Entities;
 

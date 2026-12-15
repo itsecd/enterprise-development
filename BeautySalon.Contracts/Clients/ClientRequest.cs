@@ -1,4 +1,4 @@
-using BeautySalon.Contracts.Enums;
+using BeautySalon.Shared.Enums;
 
 namespace BeautySalon.Contracts.Clients;
 
@@ -15,7 +15,7 @@ public class ClientRequest
     /// <summary>
     /// Пол.
     /// </summary>
-    public GenderDto Gender { get; set; }
+    public Gender Gender { get; set; }
 
     /// <summary>
     /// Дата рождения.

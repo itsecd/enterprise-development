@@ -1,4 +1,4 @@
-namespace BeautySalon.Domain.Enums;
+namespace BeautySalon.Shared.Enums;
 
 /// <summary>
 /// Пол человека.
@@ -9,7 +9,7 @@ public enum Gender
     /// Мужской.
     /// </summary>
     Male,
-    
+
     /// <summary>
     /// Женский.
     /// </summary>

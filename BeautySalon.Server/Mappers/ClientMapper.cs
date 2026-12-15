@@ -1,5 +1,5 @@
 using BeautySalon.Contracts.Clients;
-using BeautySalon.Contracts.Enums;
+using BeautySalon.Shared.Enums;
 using BeautySalon.Domain.Entities;
 
 namespace BeautySalon.Server.Mappers;
@@ -18,7 +18,7 @@ public static class ClientMapper
     {
         Id = client.Id,
         FullName = client.FullName,
-        Gender = (GenderDto)client.Gender,
+        Gender = (Gender)client.Gender,
         BirthDate = client.BirthDate,
         Phone = client.Phone
     };
