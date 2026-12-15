@@ -1,4 +1,5 @@
 using FitnessClub.Contracts.Dtos.Read;
+using FitnessClub.Contracts.Messaging;
 using FitnessClub.DataGenerator;
 using FitnessClub.DataGenerator.Clients;
 using FitnessClub.DataGenerator.Generators;
@@ -8,7 +9,7 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
 builder.Services
     .AddKafka(builder.Configuration)
-    .AddKafkaPublisher<BookingDto>();
+    .AddKafkaPublisher<BookingDto>(KafkaStreams.Bookings);
 builder.Services.AddHttpClient("FitnessClubApi", client =>
 {
     client.BaseAddress = new Uri("http://fitnessclub-api");

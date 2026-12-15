@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using FitnessClub.Api.ExceptionHandlers;
 using FitnessClub.Application;
 using FitnessClub.Contracts.Dtos.Read;
+using FitnessClub.Contracts.Messaging;
 using FitnessClub.Infrastructure.EfCore;
 using FitnessClub.Infrastructure.EfCore.Persistence;
 using FitnessClub.Infrastructure.Kafka;
@@ -24,7 +25,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddApplication();
 builder.Services
     .AddKafka(builder.Configuration)
-    .AddKafkaPublisher<BookingDto>();
+    .AddKafkaPublisher<BookingDto>(KafkaStreams.Bookings);
 
 builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 builder.Services.AddProblemDetails();
