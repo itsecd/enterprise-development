@@ -1,4 +1,5 @@
 using FitnessClub.Contracts.Interfaces;
+using FitnessClub.Infrastructure.Kafka.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -17,17 +18,19 @@ public static class DependencyInjection
 
     public static IServiceCollection AddKafkaPublisher<TDto>(
         this IServiceCollection services,
-        string? topic = null)
+        string streamName)
     {
         services.AddSingleton<IEntityEventPublisher<TDto>>(serviceProvider =>
         {
-            var options = serviceProvider.GetRequiredService<KafkaOptions>();
-            var publisherOptions = options with
-            {
-                Topic = topic ?? options.Topic
-            };
+            var connection = serviceProvider.GetRequiredService<KafkaConnectionOptions>();
+            var producerOptions = serviceProvider.GetRequiredService<KafkaProducerOptions>();
+            var catalog = serviceProvider.GetRequiredService<KafkaTopicCatalog>();
+
+            var stream = catalog.GetStream(streamName);
             return new KafkaEntityEventPublisher<TDto>(
-                publisherOptions,
+                connection,
+                producerOptions,
+                stream.Main.Name,
                 serviceProvider.GetRequiredService<
                     ILogger<KafkaEntityEventPublisher<TDto>>>());
         });
