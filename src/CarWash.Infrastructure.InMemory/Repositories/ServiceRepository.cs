@@ -1,6 +1,7 @@
 ﻿using CarWash.Domain.Data;
 using CarWash.Domain.Entities;
 using CarWash.Domain.Interfaces;
+using CarWash.Shared.Enums;
 
 namespace CarWash.Infrastructure.InMemory.Repositories;
 
@@ -50,4 +51,9 @@ public class ServiceRepository : IServiceRepository
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task<Service?> FindByNameAndCategoryAsync(string name, CarCategory category)
+        => Task.FromResult(_services.FirstOrDefault(s =>
+            string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase) && s.Category == category));
 }

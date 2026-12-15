@@ -50,4 +50,9 @@ public class ClientRepository : IClientRepository
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task<Client?> FindByFullNameAndPhoneAsync(string fullName, string? phone)
+        => Task.FromResult(_clients.FirstOrDefault(c =>
+            string.Equals(c.FullName, fullName, StringComparison.OrdinalIgnoreCase) && c.Phone == phone));
 }

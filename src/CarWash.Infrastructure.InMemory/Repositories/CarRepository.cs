@@ -50,4 +50,9 @@ public class CarRepository : ICarRepository
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task<Car?> FindByLicensePlateAsync(string licensePlate)
+        => Task.FromResult(_cars.FirstOrDefault(c =>
+            string.Equals(c.LicensePlate, licensePlate, StringComparison.OrdinalIgnoreCase)));
 }
