@@ -16,20 +16,15 @@ public sealed class BookingEventHandler(
 
         switch (entityEvent.EventType)
         {
-            case "BookingCreated":
-            case "BookingUpdated":
-            case "BookingGenerated":
+            case "BookingCreated" or "BookingUpdated" or "BookingGenerated":
                 if (entityEvent.Payload is null)
-                {
                     throw new InvalidDataException("Отсутствует Payload бронирования.");
-                }
                 break;
             case "BookingDeleted":
                 break;
             default:
                 throw new InvalidDataException($"Неизвестный тип события: {entityEvent.EventType}");
         }
-
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(

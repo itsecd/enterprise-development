@@ -10,23 +10,23 @@ internal static class KafkaConfigurationLoader
         var bootstrapServers =
             configuration.GetConnectionString("kafka")
             ?? configuration["Kafka:BootstrapServers"];
-
-        return new KafkaConnectionOptions(
-            RequireValue(
-                bootstrapServers,
-                "Kafka BootstrapServers"));
+        if (string.IsNullOrWhiteSpace(bootstrapServers))
+            throw new InvalidOperationException("Kafka BootstrapServers не настроен.");
+        return new KafkaConnectionOptions(bootstrapServers);
     }
 
     public static KafkaProducerOptions LoadProducer(
         IConfiguration configuration)
     {
-        var timeout = ReadInt(
-            configuration["Kafka:Producer:MessageTimeoutMs"],
-            defaultValue: 30_000,
-            name: "MessageTimeoutMs",
-            minimum: 1);
+        var options = configuration
+            .GetSection("Kafka:Producer")
+            .Get<KafkaProducerOptions>()
+            ?? new KafkaProducerOptions();
 
-        return new KafkaProducerOptions(timeout);
+        if (options.MessageTimeoutMs <= 0)
+            throw new InvalidOperationException("MessageTimeoutMs должен быть больше нуля.");
+
+        return options;
     }
 
     public static KafkaTopicCatalog LoadCatalog(
@@ -37,82 +37,51 @@ internal static class KafkaConfigurationLoader
             .GetChildren()
             .ToDictionary(
                 section => section.Key,
-                LoadStream,
+                section => section.Get<KafkaStreamOptions>()
+                    ?? throw new InvalidOperationException($"Не настроен поток {section.Key}."),
                 StringComparer.OrdinalIgnoreCase);
 
         if (streams.Count == 0)
-        {
             throw new InvalidOperationException("Не настроено ни одного потока Kafka.");
+        foreach (var stream in streams.Values)
+        {
+            ValidateStream(stream);
         }
         var catalog = new KafkaTopicCatalog(streams);
-        var topics = catalog.GetAllTopics()
+        var names = catalog.GetAllTopics()
             .Select(topic => topic.Name)
             .ToArray();
-        if (topics.Distinct(StringComparer.Ordinal).Count()
-            != topics.Length)
-        {
+        if (names.Distinct().Count() != names.Length)
             throw new InvalidOperationException("Имена Kafka-топиков должны быть уникальными.");
-        }
         return catalog;
     }
 
-    private static KafkaStreamOptions LoadStream(
-        IConfigurationSection section)
+    private static void ValidateStream(KafkaStreamOptions stream)
     {
-        var consumer = section.GetSection("Consumer");
-        return new KafkaStreamOptions(
-            Main: LoadTopic(section.GetSection("Main")),
-            Retry: LoadTopic(section.GetSection("Retry")),
-            DeadLetter: LoadTopic(section.GetSection("DeadLetter")),
-            Consumer: new KafkaConsumerOptions(
-                RequireValue(consumer["GroupId"], $"{consumer.Path}:GroupId"),
-                ReadInt(consumer["MaxRetries"], defaultValue: 3, $"{consumer.Path}:MaxRetries", minimum: 0)));
-    }
-
-    private static KafkaTopicOptions LoadTopic(
-        IConfigurationSection section)
-    {
-        var name = RequireValue(section["Name"], $"{section.Path}:Name");
-
-        var partitions = ReadInt(
-            section["Partitions"], 
-            defaultValue: 1, 
-            $"{section.Path}:Partitions", 
-            minimum: 1);
-
-        var replicationFactor = ReadInt(
-            section["ReplicationFactor"],
-            defaultValue: 1,
-            $"{section.Path}:ReplicationFactor",
-            minimum: 1,
-            maximum: short.MaxValue);
-
-        return new KafkaTopicOptions(name, partitions, (short)replicationFactor);
-    }
-
-    private static int ReadInt(
-        string? value,
-        int defaultValue,
-        string name,
-        int minimum,
-        int maximum = int.MaxValue)
-    {
-        if (value is null)
+        if (stream.Main is null ||
+            stream.Retry is null ||
+            stream.DeadLetter is null ||
+            stream.Consumer is null)
         {
-            return defaultValue;
+            throw new InvalidOperationException("Конфигурация потока Kafka неполная.");
         }
-        if (!int.TryParse(value, out var result) || result < minimum || result > maximum)
+        if (string.IsNullOrWhiteSpace(stream.Consumer.GroupId))
+            throw new InvalidOperationException("Не указан Consumer GroupId.");
+        if (stream.Consumer.MaxRetries < 0)
+            throw new InvalidOperationException("MaxRetries не может быть отрицательным.");
+        foreach (var topic in new[]
         {
-            throw new InvalidOperationException($"Некорректное значение настройки {name}: {value}");
+            stream.Main,
+            stream.Retry,
+            stream.DeadLetter
+        })
+        {
+            if (string.IsNullOrWhiteSpace(topic.Name) ||
+                topic.Partitions <= 0 ||
+                topic.ReplicationFactor <= 0)
+            {
+                throw new InvalidOperationException($"Некорректная конфигурация топика {topic.Name}.");
+            }
         }
-        return result;
-    }
-
-    private static string RequireValue(
-        string? value,
-        string name)
-    {
-        return string.IsNullOrWhiteSpace(value)
-            ? throw new InvalidOperationException($"{name} не настроен.") : value;
     }
 }
