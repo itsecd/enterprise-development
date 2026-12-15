@@ -9,9 +9,21 @@ var mysql = builder.AddMySql("mysql")
 // База данных внутри сервера MySQL. Имя "carwashdb" — то же, что ищет Api в строках подключения
 var carWashDb = mysql.AddDatabase("carwashdb");
 
-// Сервер получает строку подключения к БД и стартует только после того, как БД готова
+// Брокер сообщений NATS с включённым JetStream (хранилищем сообщений).
+// Имя "nats" должно совпадать с OrderMessaging.NatsResourceName
+var nats = builder.AddNats("nats")
+    .WithJetStream();
+
+// Сервер получает строки подключения к БД и к NATS и стартует только после того, как они готовы
 builder.AddProject<Projects.CarWash_Api>("carwash-api")
     .WithReference(carWashDb)
-    .WaitFor(carWashDb);
+    .WaitFor(carWashDb)
+    .WithReference(nats)
+    .WaitFor(nats);
+
+// Генератор контрактов: знает только про NATS, к БД и серверу не подключается
+builder.AddProject<Projects.CarWash_Generator>("carwash-generator")
+    .WithReference(nats)
+    .WaitFor(nats);
 
 builder.Build().Run();
