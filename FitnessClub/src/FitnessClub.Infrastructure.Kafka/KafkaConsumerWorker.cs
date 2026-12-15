@@ -21,18 +21,44 @@ public sealed class KafkaConsumerWorker<TDto>(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var consumer = 
-            new ConsumerBuilder<string, string>
+        using var consumer = new ConsumerBuilder<string, string>
                 (KafkaClientConfigFactory.CreateConsumer(connection, stream.Consumer))
             .Build();
 
-        consumer.Subscribe(stream.Main.Name);
-
+        consumer.Subscribe(
+            [
+                stream.Main.Name,
+                stream.Retry.Name,
+                stream.DeadLetter.Name
+            ]);
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation(
+                "Consumer группы {GroupId} подписан на {Topic} и {RetryTopic}",
+                stream.Consumer.GroupId,
+                stream.Main.Name,
+                stream.Retry.Name);
         try
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                var result = consumer.Consume(stoppingToken);
+                ConsumeResult<string, string> result;
+                try
+                {
+                    result = consumer.Consume(stoppingToken);
+                }
+                catch (ConsumeException exception)
+                    when (IsTemporaryConsumeError(exception.Error)) // шняга нейросеточная
+                {
+                    logger.LogWarning(
+                        exception,
+                        "Kafka временно недоступна");
+
+                    await Task.Delay(
+                        TimeSpan.FromSeconds(3),
+                        stoppingToken);
+
+                    continue;
+                }
                 var entityEvent = JsonSerializer.Deserialize<EntityChangedEvent<TDto>>(
                     result.Message.Value,
                     _jsonOptions);
