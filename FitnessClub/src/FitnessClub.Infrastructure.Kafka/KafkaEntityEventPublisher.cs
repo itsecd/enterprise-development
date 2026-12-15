@@ -35,7 +35,18 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
 
         try
         {
-            await _producer.ProduceAsync(options.Topic, message, cancellationToken);
+            var result = await _producer.ProduceAsync(options.Topic, message, cancellationToken);
+            if(logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug(
+                    "Событие {EventType} с ключом {Key} опубликовано " +
+                    "в топик {Topic}, партиция {Partition}, offset {Offset}",
+                    entityChangedEvent.EventType,
+                    message.Key,
+                    result.Topic,
+                    result.Partition.Value,
+                    result.Offset.Value);
+            }
         }
         catch (KafkaException exception)
         {
