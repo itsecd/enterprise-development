@@ -2,6 +2,9 @@
 using CarWash.Generator;
 using Microsoft.Extensions.Options;
 
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.AddServiceDefaults();

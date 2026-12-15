@@ -8,6 +8,9 @@ using CarWash.Contracts.Messaging;
 
 using MySqlConnector;
 
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
