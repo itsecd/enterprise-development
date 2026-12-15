@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsAspireHost>true</IsAspireHost>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
     <Nullable>enable</Nullable>
     <UserSecretsId>drycleaning-lab3-apphost-93c65ea1</UserSecretsId>
   </PropertyGroup>
