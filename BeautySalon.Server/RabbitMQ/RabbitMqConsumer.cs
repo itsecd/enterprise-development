@@ -7,8 +7,14 @@ namespace BeautySalon.Server.RabbitMq;
 /// <summary>
 /// Фоновый consumer RabbitMQ, читающий события о записях.
 /// </summary>
+/// <param name="configuration">Конфигурация брокера.</param>
+/// <param name="logger">Логгер.</param>
 public class RabbitMqConsumer(IConfiguration configuration, ILogger<RabbitMqConsumer> logger) : BackgroundService
 {
+    /// <summary>
+    /// Фоновое подключение и чтение брокера.
+    /// </summary>
+    /// <param name="stoppingToken">Токен остановки.</param>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)

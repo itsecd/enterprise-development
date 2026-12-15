@@ -19,7 +19,7 @@ namespace BeautySalon.Server.Grpc;
 /// <param name="masterRepository">Репозиторий мастераю.</param>
 /// <param name="serviceRepository">Репозиторий услуги.</param>
 /// <param name="logger">Логгер.</param>
-/// <param name="rabbitMqPublisher">Логгер.</param>
+/// <param name="rabbitMqPublisher">Публикатор сообщений.</param>
 public class AppointmentGrpcService(
     IAppointmentRepository appointmentRepository,
     IClientRepository clientRepository,
