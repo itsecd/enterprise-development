@@ -22,8 +22,8 @@ internal static class KafkaConfigurationLoader
     {
         var timeout = ReadInt(
             configuration["Kafka:Producer:MessageTimeoutMs"],
-            30_000,
-            "MessageTimeoutMs",
+            defaultValue: 30_000,
+            name: "MessageTimeoutMs",
             minimum: 1);
 
         return new KafkaProducerOptions(timeout);
@@ -42,23 +42,17 @@ internal static class KafkaConfigurationLoader
 
         if (streams.Count == 0)
         {
-            throw new InvalidOperationException(
-                "Не настроено ни одного потока Kafka.");
+            throw new InvalidOperationException("Не настроено ни одного потока Kafka.");
         }
-
         var catalog = new KafkaTopicCatalog(streams);
-
         var topics = catalog.GetAllTopics()
             .Select(topic => topic.Name)
             .ToArray();
-
         if (topics.Distinct(StringComparer.Ordinal).Count()
             != topics.Length)
         {
-            throw new InvalidOperationException(
-                "Имена Kafka-топиков должны быть уникальными.");
+            throw new InvalidOperationException("Имена Kafka-топиков должны быть уникальными.");
         }
-
         return catalog;
     }
 
@@ -66,49 +60,34 @@ internal static class KafkaConfigurationLoader
         IConfigurationSection section)
     {
         var consumer = section.GetSection("Consumer");
-
         return new KafkaStreamOptions(
             Main: LoadTopic(section.GetSection("Main")),
             Retry: LoadTopic(section.GetSection("Retry")),
-            DeadLetter: LoadTopic(
-                section.GetSection("DeadLetter")),
-
+            DeadLetter: LoadTopic(section.GetSection("DeadLetter")),
             Consumer: new KafkaConsumerOptions(
-                RequireValue(
-                    consumer["GroupId"],
-                    $"{consumer.Path}:GroupId"),
-
-                ReadInt(
-                    consumer["MaxRetries"],
-                    3,
-                    $"{consumer.Path}:MaxRetries",
-                    minimum: 0)));
+                RequireValue(consumer["GroupId"], $"{consumer.Path}:GroupId"),
+                ReadInt(consumer["MaxRetries"], defaultValue: 3, $"{consumer.Path}:MaxRetries", minimum: 0)));
     }
 
     private static KafkaTopicOptions LoadTopic(
         IConfigurationSection section)
     {
-        var name = RequireValue(
-            section["Name"],
-            $"{section.Path}:Name");
+        var name = RequireValue(section["Name"], $"{section.Path}:Name");
 
         var partitions = ReadInt(
-            section["Partitions"],
-            1,
-            $"{section.Path}:Partitions",
+            section["Partitions"], 
+            defaultValue: 1, 
+            $"{section.Path}:Partitions", 
             minimum: 1);
 
         var replicationFactor = ReadInt(
             section["ReplicationFactor"],
-            1,
+            defaultValue: 1,
             $"{section.Path}:ReplicationFactor",
             minimum: 1,
             maximum: short.MaxValue);
 
-        return new KafkaTopicOptions(
-            name,
-            partitions,
-            (short)replicationFactor);
+        return new KafkaTopicOptions(name, partitions, (short)replicationFactor);
     }
 
     private static int ReadInt(
@@ -122,15 +101,10 @@ internal static class KafkaConfigurationLoader
         {
             return defaultValue;
         }
-
-        if (!int.TryParse(value, out var result) ||
-            result < minimum ||
-            result > maximum)
+        if (!int.TryParse(value, out var result) || result < minimum || result > maximum)
         {
-            throw new InvalidOperationException(
-                $"Некорректное значение настройки {name}: {value}");
+            throw new InvalidOperationException($"Некорректное значение настройки {name}: {value}");
         }
-
         return result;
     }
 
@@ -139,8 +113,6 @@ internal static class KafkaConfigurationLoader
         string name)
     {
         return string.IsNullOrWhiteSpace(value)
-            ? throw new InvalidOperationException(
-                $"{name} не настроен.")
-            : value;
+            ? throw new InvalidOperationException($"{name} не настроен.") : value;
     }
 }
