@@ -18,7 +18,7 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
 {
     private readonly IProducer<string, string> _producer =
         new ProducerBuilder<string, string>(
-            KafkaClientConfigFactory.CreateProducer(options))
+            KafkaClientConfigFactory.CreateProducer(connection, options))
         .Build();
 
     public async Task PublishAsync(
@@ -39,7 +39,7 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
 
         try
         {
-            var result = await _producer.ProduceAsync(options.Topic, message, cancellationToken);
+            var result = await _producer.ProduceAsync(topic, message, cancellationToken);
             if(logger.IsEnabled(LogLevel.Debug))
             {
                 logger.LogDebug(
@@ -62,7 +62,7 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
                     ErrorCode.Local_AllBrokersDown ;
             throw new EventPublicationException(
                 "Не удалось опубликовать событие" + 
-                $"{entityChangedEvent.EventType} в топик {options.Topic}",
+                $"{entityChangedEvent.EventType} в топик {topic}",
                 isTransient,
                 exception);
         }

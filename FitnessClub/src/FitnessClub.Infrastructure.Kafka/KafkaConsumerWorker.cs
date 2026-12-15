@@ -2,13 +2,15 @@ using System.Text.Json;
 using Confluent.Kafka;
 using FitnessClub.Contracts.Interfaces;
 using FitnessClub.Contracts.Messaging;
+using FitnessClub.Infrastructure.Kafka.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FitnessClub.Infrastructure.Kafka;
 
 public sealed class KafkaConsumerWorker<TDto>(
-    KafkaOptions options,
+    KafkaConnectionOptions connection,
+    KafkaStreamOptions stream,
     ILogger<KafkaConsumerWorker<TDto>> logger,
     IEntityEventHandler<TDto> eventHandler) : BackgroundService
 {
@@ -21,10 +23,10 @@ public sealed class KafkaConsumerWorker<TDto>(
     {
         using var consumer = 
             new ConsumerBuilder<string, string>
-                (KafkaClientConfigFactory.CreateConsumer(options))
+                (KafkaClientConfigFactory.CreateConsumer(connection, stream.Consumer))
             .Build();
 
-        consumer.Subscribe(options.Topic);
+        consumer.Subscribe(stream.Main.Name);
 
         try
         {
@@ -39,7 +41,7 @@ public sealed class KafkaConsumerWorker<TDto>(
                 {
                     logger.LogWarning(
                         "Получено сообщение с пустым значением из топика {Topic}",
-                        options.Topic);
+                        stream.Main.Name);
                     continue;
                 }
 
@@ -51,7 +53,7 @@ public sealed class KafkaConsumerWorker<TDto>(
         {
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Остановка Kafka consumer для топика {Topic}", options.Topic);
+                logger.LogInformation("Остановка Kafka consumer для топика {Topic}", stream.Main.Name);
             }
         }
         finally

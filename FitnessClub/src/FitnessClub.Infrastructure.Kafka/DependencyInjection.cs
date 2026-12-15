@@ -8,13 +8,19 @@ namespace FitnessClub.Infrastructure.Kafka;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddKafka(
-        this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        services.AddSingleton(KafkaOptions.FromConfiguration(configuration));
-        return services;
-    }
+public static IServiceCollection AddKafka(
+    this IServiceCollection services,
+    IConfiguration configuration)
+{
+    ArgumentNullException.ThrowIfNull(configuration);
+    services.AddSingleton(
+        KafkaConfigurationLoader.LoadConnection(configuration));
+    services.AddSingleton(
+        KafkaConfigurationLoader.LoadProducer(configuration));
+    services.AddSingleton(
+        KafkaConfigurationLoader.LoadCatalog(configuration));
+    return services;
+}
 
     public static IServiceCollection AddKafkaPublisher<TDto>(
         this IServiceCollection services,
@@ -38,13 +44,22 @@ public static class DependencyInjection
     }
 
     public static IServiceCollection AddKafkaConsumer<TDto, THandler>(
-        this IServiceCollection services)
+        this IServiceCollection services,
+        string streamName)
         where THandler : class, IEntityEventHandler<TDto>
     {
-        services.AddSingleton<THandler>();
-        services.AddSingleton<IEntityEventHandler<TDto>>(
-            serviceProvider => serviceProvider.GetRequiredService<THandler>());
-        services.AddHostedService<KafkaConsumerWorker<TDto>>();
+        services.AddSingleton<IEntityEventHandler<TDto>, THandler>();
+        services.AddHostedService(serviceProvider =>
+        {
+            var catalog = serviceProvider.GetRequiredService<KafkaTopicCatalog>();
+            var stream = catalog.GetStream(streamName);
+            return new KafkaConsumerWorker<TDto>(
+                serviceProvider.GetRequiredService<KafkaConnectionOptions>(),
+                stream,
+                serviceProvider.GetRequiredService<ILogger<KafkaConsumerWorker<TDto>>>(),
+                serviceProvider.GetRequiredService<IEntityEventHandler<TDto>>()
+                );
+        });
         return services;
     }
 }
