@@ -54,16 +54,9 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
         }
         catch (KafkaException exception)
         {
-            var isTransient = !exception.Error.IsFatal &&
-                exception.Error.Code is 
-                    ErrorCode.Local_MsgTimedOut or
-                    ErrorCode.Local_QueueFull or
-                    ErrorCode.Local_Transport or
-                    ErrorCode.Local_AllBrokersDown ;
             throw new EventPublicationException(
-                "Не удалось опубликовать событие" + 
-                $"{entityChangedEvent.EventType} в топик {topic}",
-                isTransient,
+                $"Не удалось опубликовать событие {entityChangedEvent.EventType} в топик {topic}",
+                KafkaErrorClassifier.IsTemporaryPublicationError(exception.Error),
                 exception);
         }
     }

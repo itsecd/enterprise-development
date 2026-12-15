@@ -101,11 +101,7 @@ public sealed class KafkaTopicInitializer(
                 }
             }
             catch (KafkaException exception)
-                when (!exception.Error.IsFatal &&
-                      exception.Error.Code is
-                          ErrorCode.Local_TimedOut or
-                          ErrorCode.Local_Transport or
-                          ErrorCode.Local_AllBrokersDown)
+                when (KafkaErrorClassifier.IsTemporaryConnectionError(exception.Error))
             {
                 logger.LogWarning(
                     exception,

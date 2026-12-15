@@ -24,7 +24,6 @@ internal sealed class KafkaFailurePublisher(
         CancellationToken cancellationToken)
     {
         var headers = new Headers();
-
         if (result.Message.Headers is not null)
         {
             foreach (var header in result.Message.Headers)

@@ -59,7 +59,8 @@ public static IServiceCollection AddKafka(this IServiceCollection services, ICon
                 serviceProvider.GetRequiredService<KafkaConnectionOptions>(),
                 stream,
                 serviceProvider.GetRequiredService<ILogger<KafkaConsumerWorker<TDto>>>(),
-                serviceProvider.GetRequiredService<IEntityEventHandler<TDto>>());
+                serviceProvider.GetRequiredService<IEntityEventHandler<TDto>>(),
+                serviceProvider.GetRequiredService<KafkaFailurePublisher>());
         });
         return services;
     }
