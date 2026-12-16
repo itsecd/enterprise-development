@@ -69,11 +69,9 @@ internal sealed class KafkaConsumerWorker<TDto>(
     private async Task ProcessAsync(ConsumeResult<string, string> result, CancellationToken cancellationToken)
     {
         var retryCount = 0;
-
-        EntityChangedEvent<TDto> entityEvent;
-
         try
         {
+            EntityChangedEvent<TDto> entityEvent;
             retryCount = GetRetryCount(result);
             entityEvent = Deserialize(result.Message.Value);
             if (retryCount > stream.Consumer.MaxRetries)
