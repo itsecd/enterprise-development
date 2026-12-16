@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
+    <UserSecretsId>f2799943-322c-4349-a7d7-2cd936e02c1e</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Nats" Version="13.6.5" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
+    <!-- Aspire 13.6.5 подтягивает уязвимую версию — используем исправление GHSA-jhxf-6qff-p2jg -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <ProjectReference Include="..\BeautySalon.Api\BeautySalon.Api.csproj" />
+    <ProjectReference Include="..\BeautySalon.Generator\BeautySalon.Generator.csproj" />
+  </ItemGroup>
+</Project>
