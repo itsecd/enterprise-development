@@ -76,4 +76,9 @@
 * В `FoodDelivery.Api` реализована фоновая служба `OrderGeneratorGrpcClient` (`BackgroundService`), подключающаяся к генератору через Aspire Service Discovery с обработкой ошибок и повторными попытками, и атомарно сохраняющая полученные пачки заказов с расчётом суммы в MySQL (`CreateBatch` / `CreateRange`).
 * В `FoodDelivery.AppHost` добавлен запуск сервиса `fooddelivery-generator` и его связывание с `fooddelivery-api`.
 
+### Клиентское веб-приложение (Blazor WebAssembly)
+* Реализовано клиентское SPA-приложение `FoodDelivery.Client` на Blazor WebAssembly (.NET 10), использующее общие DTO из `FoodDelivery.Application.Contracts` и взаимодействующее с `FoodDelivery.Api` по HTTP (`FoodDeliveryApiClient`).
+* Реализованы страницы управления всеми сущностями предметной области (просмотр, создание, редактирование, удаление и просмотр связанных коллекций): главная сводка (`/`), заказы и позиции заказов (`/orders`), рестораны (`/restaurants`), блюда (`/dishes`), категории блюд (`/categories`), клиенты (`/customers`), курьеры (`/couriers`), а также интерактивная страница для всех 9 аналитических отчётов (`/analytics`).
+* В `FoodDelivery.Api` настроена политика CORS для клиентского приложения, а в `FoodDelivery.AppHost` добавлен запуск `fooddelivery-client` с ожиданием готовности `fooddelivery-api`.
+
 
