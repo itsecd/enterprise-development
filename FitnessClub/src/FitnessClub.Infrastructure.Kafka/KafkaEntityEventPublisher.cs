@@ -1,0 +1,56 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using Confluent.Kafka;
+using FitnessClub.Contracts.Exceptions;
+using FitnessClub.Contracts.Interfaces;
+using FitnessClub.Contracts.Messaging;
+using Microsoft.Extensions.Logging;
+
+namespace FitnessClub.Infrastructure.Kafka;
+
+internal sealed class KafkaEntityEventPublisher<TDto>(
+    IProducer<string, string> producer,
+    string topic,
+    ILogger<KafkaEntityEventPublisher<TDto>> logger)
+    : IEntityEventPublisher<TDto>
+{
+    public async Task PublishAsync(
+        EntityChangedEvent<TDto> entityChangedEvent,
+        CancellationToken cancellationToken = default)
+    {
+        var message = new Message<string, string>
+        {
+            Key = entityChangedEvent.EntityId.ToString(CultureInfo.InvariantCulture),
+            Value = JsonSerializer.Serialize(entityChangedEvent),
+            Headers =
+            [
+                new Header(
+                    "event-type",
+                    Encoding.UTF8.GetBytes(entityChangedEvent.EventType))
+            ]
+        };
+        try
+        {
+            var result = await producer.ProduceAsync(topic, message, cancellationToken);
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug(
+                    "Событие {EventType} с ключом {Key} опубликовано " +
+                    "в топик {Topic}, партиция {Partition}, offset {Offset}",
+                    entityChangedEvent.EventType,
+                    message.Key,
+                    result.Topic,
+                    result.Partition.Value,
+                    result.Offset.Value);
+            }
+        }
+        catch (KafkaException exception)
+        {
+            throw new EventPublicationException(
+                $"Не удалось опубликовать событие {entityChangedEvent.EventType} в топик {topic}",
+                KafkaErrorClassifier.IsTemporaryPublicationError(exception.Error),
+                exception);
+        }
+    }
+}
