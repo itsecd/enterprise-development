@@ -2,7 +2,7 @@ name: build and test
 
 on:
   push:
-    branches: [ main, lab1, lab3, lab4 ]
+    branches: [ main, lab1, lab3, lab4, lab5 ]
   pull_request:
     branches: [ main ]
 

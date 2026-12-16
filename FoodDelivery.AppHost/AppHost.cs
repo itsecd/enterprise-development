@@ -11,10 +11,25 @@ var generator = builder.AddProject<Projects.FoodDelivery_Generator>("fooddeliver
     .WithEnvironment("Generator:PayloadLimit", "20")
     .WithEnvironment("Generator:WaitTime", "1");
 
-builder.AddProject<Projects.FoodDelivery_Api>("fooddelivery-api")
+var api = builder.AddProject<Projects.FoodDelivery_Api>("fooddelivery-api", launchProfileName: "http")
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.IsProxied = false;
+        endpoint.TargetPort = endpoint.Port;
+    })
     .WithReference(foodDeliveryDb)
     .WaitFor(foodDeliveryDb)
     .WithReference(generator)
     .WaitFor(generator);
+
+var client = builder.AddProject<Projects.FoodDelivery_Client>("fooddelivery-client", launchProfileName: "http")
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.IsProxied = false;
+        endpoint.TargetPort = endpoint.Port;
+    })
+    .WithReference(api)
+    .WaitFor(api)
+    .WithExternalHttpEndpoints();
 
 builder.Build().Run();

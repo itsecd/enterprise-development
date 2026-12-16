@@ -1,0 +1,501 @@
+@page "/analytics"
+@inject FoodDeliveryApiClient Api
+
+<PageTitle>Аналитика — FoodDelivery</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Аналитика</h1>
+        <p>Выполнение аналитических запросов по данным службы доставки еды</p>
+    </div>
+</header>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+
+<section class="panel">
+    <form @onsubmit="RunReportAsync" @onsubmit:preventDefault>
+        <fieldset class="form-grid" disabled="@_isBusy">
+            <label class="field">
+                Аналитический отчёт
+                <select @bind="_selectedReport" @bind:after="OnReportChanged">
+                    <option value="@AnalyticsReport.TopRestaurants">Топ ресторанов по количеству заказов</option>
+                    <option value="@AnalyticsReport.MinDeliveryTime">Заказы с минимальным временем доставки</option>
+                    <option value="@AnalyticsReport.RestaurantCustomers">Клиенты ресторана (по ФИО)</option>
+                    <option value="@AnalyticsReport.CategorySummary">Сводка заказов по категориям за период</option>
+                    <option value="@AnalyticsReport.MaxSpendCustomer">Клиент с максимальными расходами</option>
+                    <option value="@AnalyticsReport.CancelledOrders">Список отменённых заказов</option>
+                    <option value="@AnalyticsReport.TopDeliveredDishes">Топ популярных блюд (доставленные заказы)</option>
+                    <option value="@AnalyticsReport.CourierOrders">Заказы курьера за период</option>
+                    <option value="@AnalyticsReport.OrdersByTransport">Количество заказов по типу транспорта</option>
+                </select>
+            </label>
+
+            @if (_selectedReport is AnalyticsReport.TopRestaurants or AnalyticsReport.TopDeliveredDishes)
+            {
+                <label class="field">
+                    Количество позиций (count)
+                    <input type="number" min="1" max="50" @bind="_topCount" />
+                </label>
+            }
+
+            @if (_selectedReport == AnalyticsReport.RestaurantCustomers)
+            {
+                <label class="field">
+                    Ресторан
+                    <select @bind="_restaurantId">
+                        @foreach (var restaurant in _restaurants)
+                        {
+                            <option value="@restaurant.Id">@restaurant.Name</option>
+                        }
+                    </select>
+                </label>
+            }
+
+            @if (_selectedReport == AnalyticsReport.CourierOrders)
+            {
+                <label class="field">
+                    Курьер
+                    <select @bind="_courierId">
+                        @foreach (var courier in _couriers)
+                        {
+                            <option value="@courier.Id">@courier.FullName</option>
+                        }
+                    </select>
+                </label>
+            }
+
+            @if (_selectedReport is AnalyticsReport.CategorySummary or AnalyticsReport.CourierOrders)
+            {
+                <label class="field">
+                    Начало периода
+                    <input type="date" @bind="_periodStart" />
+                </label>
+                <label class="field">
+                    Конец периода
+                    <input type="date" @bind="_periodEnd" />
+                </label>
+            }
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="primary" disabled="@_isBusy">Сформировать отчёт</button>
+        </div>
+    </form>
+</section>
+
+@if (_isBusy)
+{
+    <div class="notice info">Выполнение запроса…</div>
+}
+else if (_hasLoaded)
+{
+    <section class="panel">
+        <h2>Результат отчёта</h2>
+
+        @switch (_selectedReport)
+        {
+            case AnalyticsReport.TopRestaurants:
+                if (_topRestaurants.Count == 0)
+                {
+                    <p>Данных не найдено.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Ресторан</th>
+                                    <th>Количество заказов</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in _topRestaurants)
+                                {
+                                    <tr>
+                                        <td>@item.RestaurantId</td>
+                                        <td><strong>@item.RestaurantName</strong></td>
+                                        <td>@item.OrderCount</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+
+            case AnalyticsReport.MinDeliveryTime:
+                if (_minDeliveryOrders.Count == 0)
+                {
+                    <p>Доставленных заказов не найдено.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Заказ №</th>
+                                    <th>Клиент ID</th>
+                                    <th>Ресторан ID</th>
+                                    <th>Время доставки</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in _minDeliveryOrders)
+                                {
+                                    <tr>
+                                        <td>@item.OrderId</td>
+                                        <td>@item.CustomerId</td>
+                                        <td>@item.RestaurantId</td>
+                                        <td><strong>@DisplayFormatter.Duration(item.DeliveryDuration)</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+
+            case AnalyticsReport.RestaurantCustomers:
+                if (_restaurantCustomers.Count == 0)
+                {
+                    <p>У выбранного ресторана пока нет клиентов.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>ФИО</th>
+                                    <th>Телефон</th>
+                                    <th>Адрес</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var customer in _restaurantCustomers)
+                                {
+                                    <tr>
+                                        <td>@customer.Id</td>
+                                        <td><strong>@customer.FullName</strong></td>
+                                        <td>@customer.PhoneNumber</td>
+                                        <td>@customer.Address</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+
+            case AnalyticsReport.CategorySummary:
+                if (_categorySummaries.Count == 0)
+                {
+                    <p>За выбранный период заказов по категориям не найдено.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Категория</th>
+                                    <th>Заказов</th>
+                                    <th>Общая сумма</th>
+                                    <th>Средний чек</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in _categorySummaries)
+                                {
+                                    <tr>
+                                        <td>@item.CategoryId</td>
+                                        <td><strong>@item.CategoryName</strong></td>
+                                        <td>@item.OrderCount</td>
+                                        <td>@DisplayFormatter.Currency(item.TotalAmount)</td>
+                                        <td>@DisplayFormatter.Currency(item.AverageAmount)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+
+            case AnalyticsReport.MaxSpendCustomer:
+                if (_maxSpendCustomer is null)
+                {
+                    <p>Данных о расходах клиентов не найдено.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>ФИО</th>
+                                    <th>Телефон</th>
+                                    <th>Общая сумма заказов</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>@_maxSpendCustomer.CustomerId</td>
+                                    <td><strong>@_maxSpendCustomer.FullName</strong></td>
+                                    <td>@_maxSpendCustomer.PhoneNumber</td>
+                                    <td><strong>@DisplayFormatter.Currency(_maxSpendCustomer.TotalSpent)</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+
+            case AnalyticsReport.CancelledOrders:
+            case AnalyticsReport.CourierOrders:
+                if (_ordersResult.Count == 0)
+                {
+                    <p>Заказов по заданному критерию не найдено.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>№</th>
+                                    <th>Дата</th>
+                                    <th>Адрес</th>
+                                    <th>Статус</th>
+                                    <th>Оплата</th>
+                                    <th>Итого</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var order in _ordersResult)
+                                {
+                                    <tr>
+                                        <td>@order.Id</td>
+                                        <td>@order.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                        <td>@order.DeliveryAddress</td>
+                                        <td>
+                                            <span class="@DisplayFormatter.OrderStatusBadgeClass(order.Status)">
+                                                @DisplayFormatter.OrderStatusName(order.Status)
+                                            </span>
+                                        </td>
+                                        <td>@DisplayFormatter.PaymentMethodName(order.PaymentMethod)</td>
+                                        <td>@DisplayFormatter.Currency(order.Total)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+
+            case AnalyticsReport.TopDeliveredDishes:
+                if (_topDishes.Count == 0)
+                {
+                    <p>Популярных блюд в доставленных заказах не найдено.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Блюдо</th>
+                                    <th>Заказано порций</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in _topDishes)
+                                {
+                                    <tr>
+                                        <td>@item.DishId</td>
+                                        <td><strong>@item.DishName</strong></td>
+                                        <td>@item.TotalQuantity</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+
+            case AnalyticsReport.OrdersByTransport:
+                if (_transportCounts.Count == 0)
+                {
+                    <p>Данных по транспорту курьеров не найдено.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Тип транспорта</th>
+                                    <th>Количество заказов</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in _transportCounts)
+                                {
+                                    <tr>
+                                        <td><strong>@DisplayFormatter.TransportTypeName(item.Transport)</strong></td>
+                                        <td>@item.OrderCount</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                break;
+        }
+    </section>
+}
+
+@code {
+    private AnalyticsReport _selectedReport = AnalyticsReport.TopRestaurants;
+    private int _topCount = 5;
+    private int _restaurantId = 1;
+    private int _courierId = 1;
+    private DateTime _periodStart = new(2024, 5, 1);
+    private DateTime _periodEnd = DateTime.Today.AddDays(1);
+    private List<RestaurantDto> _restaurants = [];
+    private List<CourierDto> _couriers = [];
+    private List<RestaurantOrderCountDto> _topRestaurants = [];
+    private List<OrderDeliveryTimeDto> _minDeliveryOrders = [];
+    private List<CustomerDto> _restaurantCustomers = [];
+    private List<CategoryOrderSummaryDto> _categorySummaries = [];
+    private CustomerSpendSummaryDto? _maxSpendCustomer;
+    private List<OrderDto> _ordersResult = [];
+    private List<DishPopularityDto> _topDishes = [];
+    private List<TransportOrderCountDto> _transportCounts = [];
+    private bool _isBusy;
+    private bool _hasLoaded;
+    private string? _error;
+
+    /// <summary>
+    /// Загрузка справочников и первичного отчёта при открытии страницы аналитики
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        try
+        {
+            var restaurantsTask = Api.GetListAsync<RestaurantDto>("api/Restaurant");
+            var couriersTask = Api.GetListAsync<CourierDto>("api/Courier");
+            await Task.WhenAll(restaurantsTask, couriersTask);
+
+            _restaurants = [.. (await restaurantsTask).OrderBy(r => r.Name)];
+            _couriers = [.. (await couriersTask).OrderBy(c => c.FullName)];
+
+            if (_restaurants.Count > 0)
+            {
+                _restaurantId = _restaurants[0].Id;
+            }
+
+            if (_couriers.Count > 0)
+            {
+                _courierId = _couriers[0].Id;
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        if (_error is null)
+        {
+            await RunReportAsync();
+        }
+    }
+
+    private void OnReportChanged()
+    {
+        _error = null;
+        _hasLoaded = false;
+    }
+
+    private async Task RunReportAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        _hasLoaded = false;
+
+        try
+        {
+            var start = Uri.EscapeDataString(_periodStart.ToString("yyyy-MM-ddTHH:mm:ss"));
+            var end = Uri.EscapeDataString(_periodEnd.ToString("yyyy-MM-ddT23:59:59"));
+
+            switch (_selectedReport)
+            {
+                case AnalyticsReport.TopRestaurants:
+                    _topRestaurants = [.. await Api.GetListAsync<RestaurantOrderCountDto>($"api/Analytics/top-restaurants?count={_topCount}")];
+                    break;
+                case AnalyticsReport.MinDeliveryTime:
+                    _minDeliveryOrders = [.. await Api.GetListAsync<OrderDeliveryTimeDto>("api/Analytics/orders/min-delivery-time")];
+                    break;
+                case AnalyticsReport.RestaurantCustomers:
+                    _restaurantCustomers = [.. await Api.GetListAsync<CustomerDto>($"api/Analytics/restaurants/{_restaurantId}/customers")];
+                    break;
+                case AnalyticsReport.CategorySummary:
+                    _categorySummaries = [.. await Api.GetListAsync<CategoryOrderSummaryDto>($"api/Analytics/categories/summary?periodStart={start}&periodEnd={end}")];
+                    break;
+                case AnalyticsReport.MaxSpendCustomer:
+                    _maxSpendCustomer = await Api.GetOrDefaultAsync<CustomerSpendSummaryDto>("api/Analytics/customers/max-spend");
+                    break;
+                case AnalyticsReport.CancelledOrders:
+                    _ordersResult = [.. await Api.GetListAsync<OrderDto>("api/Analytics/orders/cancelled")];
+                    break;
+                case AnalyticsReport.TopDeliveredDishes:
+                    _topDishes = [.. await Api.GetListAsync<DishPopularityDto>($"api/Analytics/dishes/top-delivered?count={_topCount}")];
+                    break;
+                case AnalyticsReport.CourierOrders:
+                    _ordersResult = [.. await Api.GetListAsync<OrderDto>($"api/Analytics/couriers/{_courierId}/orders?from={start}&to={end}")];
+                    break;
+                case AnalyticsReport.OrdersByTransport:
+                    _transportCounts = [.. await Api.GetListAsync<TransportOrderCountDto>("api/Analytics/orders/by-transport")];
+                    break;
+            }
+
+            _hasLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private enum AnalyticsReport
+    {
+        TopRestaurants,
+        MinDeliveryTime,
+        RestaurantCustomers,
+        CategorySummary,
+        MaxSpendCustomer,
+        CancelledOrders,
+        TopDeliveredDishes,
+        CourierOrders,
+        OrdersByTransport
+    }
+}
