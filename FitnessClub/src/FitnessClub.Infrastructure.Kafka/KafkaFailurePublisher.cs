@@ -25,20 +25,16 @@ internal sealed class KafkaFailurePublisher(
                 headers.Add(header.Key, header.GetValueBytes());
             }
         }
-
         headers.Remove(RetryCountHeader);
         headers.Add(RetryCountHeader, Encoding.UTF8.GetBytes(
             retryCount.ToString(CultureInfo.InvariantCulture)));
-
         var message = new Message<string, string>
         {
             Key = result.Message.Key,
             Value = result.Message.Value,
             Headers = headers
         };
-
         await producer.ProduceAsync(topic, message, cancellationToken);
-
         logger.LogWarning(
             "Сообщение {Key} отправлено в {Topic}. " +
             "Номер повторной попытки: {RetryCount}", message.Key, topic, retryCount);
@@ -58,13 +54,11 @@ internal sealed class KafkaFailurePublisher(
             ErrorType: exception.GetType().Name,
             ErrorMessage: exception.Message,
             FailedAt: DateTime.UtcNow);
-
         var message = new Message<string, string>
         {
             Key = result.Message.Key,
             Value = JsonSerializer.Serialize(deadLetter)
         };
-
         await producer.ProduceAsync(topic, message, cancellationToken);
         logger.LogError(exception, "Сообщение {Key} отправлено в DLT {Topic}",
             message.Key, topic);

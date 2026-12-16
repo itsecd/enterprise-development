@@ -74,7 +74,6 @@ public sealed class KafkaTopicInitializer(
                 }
             })
             .Build();
-
         var ready = await pipeline.ExecuteAsync(token =>
         {
             token.ThrowIfCancellationRequested();
@@ -89,7 +88,6 @@ public sealed class KafkaTopicInitializer(
                         partition.Leader >= 0)));
             return ValueTask.FromResult(allTopicsReady);
         }, cancellationToken);
-
         if (!ready)
             throw new TimeoutException("Не удалось дождаться готовности Kafka-топиков.");
         foreach (var topicName in topicNames)

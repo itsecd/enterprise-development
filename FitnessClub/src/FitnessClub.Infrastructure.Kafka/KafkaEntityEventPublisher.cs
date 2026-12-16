@@ -30,7 +30,6 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
                     Encoding.UTF8.GetBytes(entityChangedEvent.EventType))
             ]
         };
-
         try
         {
             var result = await producer.ProduceAsync(topic, message, cancellationToken);

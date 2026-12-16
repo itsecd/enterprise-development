@@ -13,11 +13,6 @@ public sealed class KafkaTopicCatalog(
         return stream;
     }
 
-    public IEnumerable<KafkaStreamOptions> GetAllStreams()
-    {
-        return streams.Values;
-    }
-
     public IEnumerable<KafkaTopicOptions> GetAllTopics()
     {
         return streams.Values.SelectMany(stream =>
