@@ -1,0 +1,299 @@
+@page "/customers"
+@inject FoodDeliveryApiClient Api
+
+<PageTitle>Клиенты — FoodDelivery</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Клиенты</h1>
+        <p>База клиентов службы доставки и история их заказов</p>
+    </div>
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Обновить</button>
+        <button type="button" class="primary" @onclick="StartCreate" disabled="@_isBusy">Добавить клиента</button>
+    </div>
+</header>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+
+@if (_statusMessage is not null)
+{
+    <div class="notice success" role="status">@_statusMessage</div>
+}
+
+@if (_form is not null)
+{
+    <section class="panel">
+        <h2>@(_editingId is null ? "Новый клиент" : $"Редактирование клиента №{_editingId}")</h2>
+        <EditForm Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <fieldset class="form-grid" disabled="@_isBusy">
+                <label class="field">
+                    ФИО
+                    <InputText @bind-Value="_form.FullName" />
+                </label>
+                <label class="field">
+                    Телефон
+                    <InputText @bind-Value="_form.PhoneNumber" />
+                </label>
+                <label class="field">
+                    Адрес доставки
+                    <InputText @bind-Value="_form.Address" />
+                </label>
+            </fieldset>
+            <div class="form-actions">
+                <button type="submit" class="primary" disabled="@_isBusy">Сохранить</button>
+                <button type="button" @onclick="CancelForm" disabled="@_isBusy">Отмена</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+@if (_selectedCustomer is not null)
+{
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Заказы клиента @_selectedCustomer.FullName (@_customerOrders.Count)</h2>
+            <button type="button" @onclick="CloseDetails">Закрыть</button>
+        </div>
+
+        @if (_customerOrders.Count == 0)
+        {
+            <p>У клиента пока нет заказов.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Дата</th>
+                            <th>Адрес</th>
+                            <th>Статус</th>
+                            <th>Оплата</th>
+                            <th>Итого</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in _customerOrders)
+                        {
+                            <tr>
+                                <td>@order.Id</td>
+                                <td>@order.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@order.DeliveryAddress</td>
+                                <td>
+                                    <span class="@DisplayFormatter.OrderStatusBadgeClass(order.Status)">
+                                        @DisplayFormatter.OrderStatusName(order.Status)
+                                    </span>
+                                </td>
+                                <td>@DisplayFormatter.PaymentMethodName(order.PaymentMethod)</td>
+                                <td>@DisplayFormatter.Currency(order.Total)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<section class="panel">
+    <h2>Список клиентов (@_customers.Count)</h2>
+    @if (_isBusy && _customers.Count == 0)
+    {
+        <div class="notice info">Загрузка клиентов…</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>ФИО</th>
+                        <th>Телефон</th>
+                        <th>Адрес</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var customer in _customers)
+                    {
+                        <tr>
+                            <td>@customer.Id</td>
+                            <td><strong>@customer.FullName</strong></td>
+                            <td>@customer.PhoneNumber</td>
+                            <td>@customer.Address</td>
+                            <td>
+                                <div class="actions">
+                                    <button type="button" class="small" @onclick="() => ShowOrdersAsync(customer)" disabled="@_isBusy">Заказы</button>
+                                    <button type="button" class="small" @onclick="() => StartEdit(customer)" disabled="@_isBusy">Изменить</button>
+                                    <button type="button" class="danger small" @onclick="() => DeleteAsync(customer.Id)" disabled="@_isBusy">Удалить</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private List<CustomerDto> _customers = [];
+    private CustomerFormModel? _form;
+    private int? _editingId;
+    private CustomerDto? _selectedCustomer;
+    private List<OrderDto> _customerOrders = [];
+    private bool _isBusy;
+    private string? _error;
+    private string? _statusMessage;
+
+    /// <summary>
+    /// Загрузка списка клиентов при открытии страницы
+    /// </summary>
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _customers = [.. (await Api.GetListAsync<CustomerDto>("api/Customer")).OrderBy(c => c.Id)];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void StartCreate()
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = null;
+        _form = new CustomerFormModel();
+    }
+
+    private void StartEdit(CustomerDto customer)
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = customer.Id;
+        _form = new CustomerFormModel
+        {
+            FullName = customer.FullName,
+            PhoneNumber = customer.PhoneNumber,
+            Address = customer.Address
+        };
+    }
+
+    private void CancelForm()
+    {
+        _form = null;
+        _editingId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            var dto = _form.ToDto();
+            if (_editingId is int id)
+            {
+                await Api.UpdateAsync<CustomerCreateUpdateDto, CustomerDto>($"api/Customer/{id}", dto);
+            }
+            else
+            {
+                await Api.CreateAsync<CustomerCreateUpdateDto, CustomerDto>("api/Customer", dto);
+            }
+
+            _form = null;
+            _editingId = null;
+            await LoadAsync();
+            _statusMessage = "Клиент сохранён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            await Api.DeleteAsync($"api/Customer/{id}");
+            if (_selectedCustomer?.Id == id)
+            {
+                CloseDetails();
+            }
+
+            await LoadAsync();
+            _statusMessage = "Клиент удалён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ShowOrdersAsync(CustomerDto customer)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _selectedCustomer = customer;
+            _customerOrders = [.. (await Api.GetListAsync<OrderDto>($"api/Customer/{customer.Id}/orders")).OrderByDescending(o => o.Id)];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CloseDetails()
+    {
+        _selectedCustomer = null;
+        _customerOrders = [];
+    }
+}

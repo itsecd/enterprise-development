@@ -1,0 +1,126 @@
+@page "/"
+@inject FoodDeliveryApiClient Api
+
+<PageTitle>Главная — FoodDelivery</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Служба доставки еды FoodDelivery</h1>
+        <p>Веб-клиент управления заказами, ресторанами, меню, клиентами, курьерами и аналитикой</p>
+    </div>
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Обновить</button>
+    </div>
+</header>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+
+@if (_isBusy)
+{
+    <div class="notice info">Загрузка сводных данных…</div>
+}
+else
+{
+    <section class="stats-grid">
+        <a class="stat-card" href="orders">
+            <span class="stat-label">Заказы</span>
+            <span class="stat-value">@_ordersCount</span>
+        </a>
+        <a class="stat-card" href="restaurants">
+            <span class="stat-label">Рестораны</span>
+            <span class="stat-value">@_restaurantsCount</span>
+        </a>
+        <a class="stat-card" href="dishes">
+            <span class="stat-label">Блюда</span>
+            <span class="stat-value">@_dishesCount</span>
+        </a>
+        <a class="stat-card" href="categories">
+            <span class="stat-label">Категории</span>
+            <span class="stat-value">@_categoriesCount</span>
+        </a>
+        <a class="stat-card" href="customers">
+            <span class="stat-label">Клиенты</span>
+            <span class="stat-value">@_customersCount</span>
+        </a>
+        <a class="stat-card" href="couriers">
+            <span class="stat-label">Курьеры</span>
+            <span class="stat-value">@_couriersCount</span>
+        </a>
+    </section>
+}
+
+<section class="cards-grid">
+    <div class="panel">
+        <h2>Заказы и позиции</h2>
+        <p>Просмотр заказов (включая сгенерированные по gRPC), оформление новых заказов и управление составом блюд.</p>
+        <a class="btn primary" href="orders">Открыть заказы</a>
+    </div>
+    <div class="panel">
+        <h2>Рестораны и меню</h2>
+        <p>Редактирование ресторанов, категорий и блюд с просмотром меню каждого ресторана.</p>
+        <div class="actions">
+            <a class="btn" href="restaurants">Рестораны</a>
+            <a class="btn" href="dishes">Блюда</a>
+            <a class="btn" href="categories">Категории</a>
+        </div>
+    </div>
+    <div class="panel">
+        <h2>Аналитические отчёты</h2>
+        <p>9 аналитических запросов: топ ресторанов, минимальное время доставки, сводка по категориям, отменённые заказы и статистика курьеров.</p>
+        <a class="btn primary" href="analytics">Открыть аналитику</a>
+    </div>
+</section>
+
+@code {
+    private bool _isBusy;
+    private string? _error;
+    private int _ordersCount;
+    private int _restaurantsCount;
+    private int _dishesCount;
+    private int _categoriesCount;
+    private int _customersCount;
+    private int _couriersCount;
+
+    /// <summary>
+    /// Загрузка сводных счётчиков при открытии главной страницы
+    /// </summary>
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        try
+        {
+            var ordersTask = Api.GetListAsync<OrderDto>("api/Order");
+            var restaurantsTask = Api.GetListAsync<RestaurantDto>("api/Restaurant");
+            var dishesTask = Api.GetListAsync<DishDto>("api/Dish");
+            var categoriesTask = Api.GetListAsync<DishCategoryDto>("api/DishCategory");
+            var customersTask = Api.GetListAsync<CustomerDto>("api/Customer");
+            var couriersTask = Api.GetListAsync<CourierDto>("api/Courier");
+
+            await Task.WhenAll(ordersTask, restaurantsTask, dishesTask, categoriesTask, customersTask, couriersTask);
+
+            _ordersCount = (await ordersTask).Count;
+            _restaurantsCount = (await restaurantsTask).Count;
+            _dishesCount = (await dishesTask).Count;
+            _categoriesCount = (await categoriesTask).Count;
+            _customersCount = (await customersTask).Count;
+            _couriersCount = (await couriersTask).Count;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

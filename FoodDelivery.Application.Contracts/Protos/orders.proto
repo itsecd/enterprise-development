@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+option csharp_namespace = "FoodDelivery.Application.Contracts.Protos";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+service OrderGeneratorService {
+  rpc GetOrderStream (google.protobuf.Empty) returns (stream OrderBatchMessage);
+}
+
+message OrderBatchMessage {
+  repeated OrderContractMessage orders = 1;
+  bool is_final = 2;
+}
+
+message OrderContractMessage {
+  int32 customer_id = 1;
+  int32 restaurant_id = 2;
+  google.protobuf.Int32Value courier_id = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp delivered_at = 5;
+  string delivery_address = 6;
+  int32 status = 7;
+  int32 payment_method = 8;
+  double delivery_fee = 9;
+  repeated OrderItemContractMessage items = 10;
+}
+
+message OrderItemContractMessage {
+  int32 dish_id = 1;
+  int32 quantity = 2;
+  double unit_price = 3;
+}

@@ -1,0 +1,304 @@
+@page "/couriers"
+@inject FoodDeliveryApiClient Api
+
+<PageTitle>Курьеры — FoodDelivery</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Курьеры</h1>
+        <p>Список курьеров, тип их транспорта и назначенные заказы</p>
+    </div>
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Обновить</button>
+        <button type="button" class="primary" @onclick="StartCreate" disabled="@_isBusy">Добавить курьера</button>
+    </div>
+</header>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+
+@if (_statusMessage is not null)
+{
+    <div class="notice success" role="status">@_statusMessage</div>
+}
+
+@if (_form is not null)
+{
+    <section class="panel">
+        <h2>@(_editingId is null ? "Новый курьер" : $"Редактирование курьера №{_editingId}")</h2>
+        <EditForm Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <fieldset class="form-grid" disabled="@_isBusy">
+                <label class="field">
+                    ФИО
+                    <InputText @bind-Value="_form.FullName" />
+                </label>
+                <label class="field">
+                    Телефон
+                    <InputText @bind-Value="_form.PhoneNumber" />
+                </label>
+                <label class="field">
+                    Транспорт
+                    <InputSelect @bind-Value="_form.Transport">
+                        @foreach (var transport in Enum.GetValues<TransportType>())
+                        {
+                            <option value="@transport">@DisplayFormatter.TransportTypeName(transport)</option>
+                        }
+                    </InputSelect>
+                </label>
+            </fieldset>
+            <div class="form-actions">
+                <button type="submit" class="primary" disabled="@_isBusy">Сохранить</button>
+                <button type="button" @onclick="CancelForm" disabled="@_isBusy">Отмена</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+@if (_selectedCourier is not null)
+{
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Заказы курьера @_selectedCourier.FullName (@_courierOrders.Count)</h2>
+            <button type="button" @onclick="CloseDetails">Закрыть</button>
+        </div>
+
+        @if (_courierOrders.Count == 0)
+        {
+            <p>У курьера пока нет назначенных заказов.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Дата</th>
+                            <th>Адрес</th>
+                            <th>Статус</th>
+                            <th>Длительность</th>
+                            <th>Итого</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in _courierOrders)
+                        {
+                            <tr>
+                                <td>@order.Id</td>
+                                <td>@order.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@order.DeliveryAddress</td>
+                                <td>
+                                    <span class="@DisplayFormatter.OrderStatusBadgeClass(order.Status)">
+                                        @DisplayFormatter.OrderStatusName(order.Status)
+                                    </span>
+                                </td>
+                                <td>@DisplayFormatter.Duration(order.DeliveryDuration)</td>
+                                <td>@DisplayFormatter.Currency(order.Total)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<section class="panel">
+    <h2>Список курьеров (@_couriers.Count)</h2>
+    @if (_isBusy && _couriers.Count == 0)
+    {
+        <div class="notice info">Загрузка курьеров…</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>ФИО</th>
+                        <th>Телефон</th>
+                        <th>Транспорт</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var courier in _couriers)
+                    {
+                        <tr>
+                            <td>@courier.Id</td>
+                            <td><strong>@courier.FullName</strong></td>
+                            <td>@courier.PhoneNumber</td>
+                            <td>@DisplayFormatter.TransportTypeName(courier.Transport)</td>
+                            <td>
+                                <div class="actions">
+                                    <button type="button" class="small" @onclick="() => ShowOrdersAsync(courier)" disabled="@_isBusy">Заказы</button>
+                                    <button type="button" class="small" @onclick="() => StartEdit(courier)" disabled="@_isBusy">Изменить</button>
+                                    <button type="button" class="danger small" @onclick="() => DeleteAsync(courier.Id)" disabled="@_isBusy">Удалить</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private List<CourierDto> _couriers = [];
+    private CourierFormModel? _form;
+    private int? _editingId;
+    private CourierDto? _selectedCourier;
+    private List<OrderDto> _courierOrders = [];
+    private bool _isBusy;
+    private string? _error;
+    private string? _statusMessage;
+
+    /// <summary>
+    /// Загрузка списка курьеров при открытии страницы
+    /// </summary>
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _couriers = [.. (await Api.GetListAsync<CourierDto>("api/Courier")).OrderBy(c => c.Id)];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void StartCreate()
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = null;
+        _form = new CourierFormModel();
+    }
+
+    private void StartEdit(CourierDto courier)
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = courier.Id;
+        _form = new CourierFormModel
+        {
+            FullName = courier.FullName,
+            PhoneNumber = courier.PhoneNumber,
+            Transport = courier.Transport
+        };
+    }
+
+    private void CancelForm()
+    {
+        _form = null;
+        _editingId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            var dto = _form.ToDto();
+            if (_editingId is int id)
+            {
+                await Api.UpdateAsync<CourierCreateUpdateDto, CourierDto>($"api/Courier/{id}", dto);
+            }
+            else
+            {
+                await Api.CreateAsync<CourierCreateUpdateDto, CourierDto>("api/Courier", dto);
+            }
+
+            _form = null;
+            _editingId = null;
+            await LoadAsync();
+            _statusMessage = "Курьер сохранён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            await Api.DeleteAsync($"api/Courier/{id}");
+            if (_selectedCourier?.Id == id)
+            {
+                CloseDetails();
+            }
+
+            await LoadAsync();
+            _statusMessage = "Курьер удалён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ShowOrdersAsync(CourierDto courier)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _selectedCourier = courier;
+            _courierOrders = [.. (await Api.GetListAsync<OrderDto>($"api/Courier/{courier.Id}/orders")).OrderByDescending(o => o.Id)];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CloseDetails()
+    {
+        _selectedCourier = null;
+        _courierOrders = [];
+    }
+}

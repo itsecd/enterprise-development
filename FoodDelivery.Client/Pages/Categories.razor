@@ -1,0 +1,277 @@
+@page "/categories"
+@inject FoodDeliveryApiClient Api
+
+<PageTitle>Категории блюд — FoodDelivery</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Категории блюд</h1>
+        <p>Справочник категорий меню и входящих в них блюд</p>
+    </div>
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Обновить</button>
+        <button type="button" class="primary" @onclick="StartCreate" disabled="@_isBusy">Добавить категорию</button>
+    </div>
+</header>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+
+@if (_statusMessage is not null)
+{
+    <div class="notice success" role="status">@_statusMessage</div>
+}
+
+@if (_form is not null)
+{
+    <section class="panel">
+        <h2>@(_editingId is null ? "Новая категория" : $"Редактирование категории №{_editingId}")</h2>
+        <EditForm Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <fieldset class="form-grid" disabled="@_isBusy">
+                <label class="field">
+                    Название категории
+                    <InputText @bind-Value="_form.Name" />
+                </label>
+            </fieldset>
+            <div class="form-actions">
+                <button type="submit" class="primary" disabled="@_isBusy">Сохранить</button>
+                <button type="button" @onclick="CancelForm" disabled="@_isBusy">Отмена</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+@if (_selectedCategory is not null)
+{
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Блюда категории «@_selectedCategory.Name» (@_categoryDishes.Count)</h2>
+            <button type="button" @onclick="CloseDetails">Закрыть</button>
+        </div>
+
+        @if (_categoryDishes.Count == 0)
+        {
+            <p>В этой категории пока нет блюд.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название</th>
+                            <th>Вес (г)</th>
+                            <th>Цена</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var dish in _categoryDishes)
+                        {
+                            <tr>
+                                <td>@dish.Id</td>
+                                <td>@dish.Name</td>
+                                <td>@dish.Weight</td>
+                                <td>@DisplayFormatter.Currency(dish.Price)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<section class="panel">
+    <h2>Список категорий (@_categories.Count)</h2>
+    @if (_isBusy && _categories.Count == 0)
+    {
+        <div class="notice info">Загрузка категорий…</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in _categories)
+                    {
+                        <tr>
+                            <td>@category.Id</td>
+                            <td><strong>@category.Name</strong></td>
+                            <td>
+                                <div class="actions">
+                                    <button type="button" class="small" @onclick="() => ShowDishesAsync(category)" disabled="@_isBusy">Блюда</button>
+                                    <button type="button" class="small" @onclick="() => StartEdit(category)" disabled="@_isBusy">Изменить</button>
+                                    <button type="button" class="danger small" @onclick="() => DeleteAsync(category.Id)" disabled="@_isBusy">Удалить</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private List<DishCategoryDto> _categories = [];
+    private DishCategoryFormModel? _form;
+    private int? _editingId;
+    private DishCategoryDto? _selectedCategory;
+    private List<DishDto> _categoryDishes = [];
+    private bool _isBusy;
+    private string? _error;
+    private string? _statusMessage;
+
+    /// <summary>
+    /// Загрузка категорий блюд при открытии страницы
+    /// </summary>
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _categories = [.. (await Api.GetListAsync<DishCategoryDto>("api/DishCategory")).OrderBy(c => c.Id)];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void StartCreate()
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = null;
+        _form = new DishCategoryFormModel();
+    }
+
+    private void StartEdit(DishCategoryDto category)
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = category.Id;
+        _form = new DishCategoryFormModel
+        {
+            Name = category.Name
+        };
+    }
+
+    private void CancelForm()
+    {
+        _form = null;
+        _editingId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            var dto = _form.ToDto();
+            if (_editingId is int id)
+            {
+                await Api.UpdateAsync<DishCategoryCreateUpdateDto, DishCategoryDto>($"api/DishCategory/{id}", dto);
+            }
+            else
+            {
+                await Api.CreateAsync<DishCategoryCreateUpdateDto, DishCategoryDto>("api/DishCategory", dto);
+            }
+
+            _form = null;
+            _editingId = null;
+            await LoadAsync();
+            _statusMessage = "Категория сохранена";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            await Api.DeleteAsync($"api/DishCategory/{id}");
+            if (_selectedCategory?.Id == id)
+            {
+                CloseDetails();
+            }
+
+            await LoadAsync();
+            _statusMessage = "Категория удалена";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ShowDishesAsync(DishCategoryDto category)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _selectedCategory = category;
+            _categoryDishes = [.. await Api.GetListAsync<DishDto>($"api/DishCategory/{category.Id}/dishes")];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CloseDetails()
+    {
+        _selectedCategory = null;
+        _categoryDishes = [];
+    }
+}

@@ -1,0 +1,343 @@
+@page "/restaurants"
+@inject FoodDeliveryApiClient Api
+
+<PageTitle>Рестораны — FoodDelivery</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Рестораны</h1>
+        <p>Справочник ресторанов-партнёров, их меню и оформленные заказы</p>
+    </div>
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Обновить</button>
+        <button type="button" class="primary" @onclick="StartCreate" disabled="@_isBusy">Добавить ресторан</button>
+    </div>
+</header>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+
+@if (_statusMessage is not null)
+{
+    <div class="notice success" role="status">@_statusMessage</div>
+}
+
+@if (_form is not null)
+{
+    <section class="panel">
+        <h2>@(_editingId is null ? "Новый ресторан" : $"Редактирование ресторана №{_editingId}")</h2>
+        <EditForm Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <fieldset class="form-grid" disabled="@_isBusy">
+                <label class="field">
+                    Название
+                    <InputText @bind-Value="_form.Name" />
+                </label>
+                <label class="field">
+                    Адрес
+                    <InputText @bind-Value="_form.Address" />
+                </label>
+                <label class="field">
+                    Рейтинг
+                    <InputNumber @bind-Value="_form.Rating" step="0.1" />
+                </label>
+                <label class="field">
+                    Часы работы
+                    <InputText @bind-Value="_form.WorkingHours" />
+                </label>
+            </fieldset>
+            <div class="form-actions">
+                <button type="submit" class="primary" disabled="@_isBusy">Сохранить</button>
+                <button type="button" @onclick="CancelForm" disabled="@_isBusy">Отмена</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+@if (_selectedRestaurant is not null)
+{
+    <section class="panel">
+        <div class="panel-header">
+            <h2>@_selectedRestaurant.Name — меню (@_restaurantDishes.Count) и заказы (@_restaurantOrders.Count)</h2>
+            <button type="button" @onclick="CloseDetails">Закрыть</button>
+        </div>
+
+        @if (_restaurantDishes.Count > 0)
+        {
+            <h3>Блюда меню</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название</th>
+                            <th>Вес (г)</th>
+                            <th>Цена</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var dish in _restaurantDishes)
+                        {
+                            <tr>
+                                <td>@dish.Id</td>
+                                <td>@dish.Name</td>
+                                <td>@dish.Weight</td>
+                                <td>@DisplayFormatter.Currency(dish.Price)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p>В меню ресторана пока нет блюд.</p>
+        }
+
+        @if (_restaurantOrders.Count > 0)
+        {
+            <h3>Заказы ресторана</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Дата</th>
+                            <th>Адрес</th>
+                            <th>Статус</th>
+                            <th>Итого</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in _restaurantOrders)
+                        {
+                            <tr>
+                                <td>@order.Id</td>
+                                <td>@order.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@order.DeliveryAddress</td>
+                                <td>
+                                    <span class="@DisplayFormatter.OrderStatusBadgeClass(order.Status)">
+                                        @DisplayFormatter.OrderStatusName(order.Status)
+                                    </span>
+                                </td>
+                                <td>@DisplayFormatter.Currency(order.Total)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p>У этого ресторана пока нет заказов.</p>
+        }
+    </section>
+}
+
+<section class="panel">
+    <h2>Список ресторанов (@_restaurants.Count)</h2>
+    @if (_isBusy && _restaurants.Count == 0)
+    {
+        <div class="notice info">Загрузка ресторанов…</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Адрес</th>
+                        <th>Рейтинг</th>
+                        <th>Часы работы</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var restaurant in _restaurants)
+                    {
+                        <tr>
+                            <td>@restaurant.Id</td>
+                            <td><strong>@restaurant.Name</strong></td>
+                            <td>@restaurant.Address</td>
+                            <td>@(restaurant.Rating?.ToString("0.0") ?? "—")</td>
+                            <td>@restaurant.WorkingHours</td>
+                            <td>
+                                <div class="actions">
+                                    <button type="button" class="small" @onclick="() => ShowDetailsAsync(restaurant)" disabled="@_isBusy">Меню и заказы</button>
+                                    <button type="button" class="small" @onclick="() => StartEdit(restaurant)" disabled="@_isBusy">Изменить</button>
+                                    <button type="button" class="danger small" @onclick="() => DeleteAsync(restaurant.Id)" disabled="@_isBusy">Удалить</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private List<RestaurantDto> _restaurants = [];
+    private RestaurantFormModel? _form;
+    private int? _editingId;
+    private RestaurantDto? _selectedRestaurant;
+    private List<DishDto> _restaurantDishes = [];
+    private List<OrderDto> _restaurantOrders = [];
+    private bool _isBusy;
+    private string? _error;
+    private string? _statusMessage;
+
+    /// <summary>
+    /// Загрузка списка ресторанов при открытии страницы
+    /// </summary>
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _restaurants = [.. (await Api.GetListAsync<RestaurantDto>("api/Restaurant")).OrderBy(r => r.Id)];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void StartCreate()
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = null;
+        _form = new RestaurantFormModel();
+    }
+
+    private void StartEdit(RestaurantDto restaurant)
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = restaurant.Id;
+        _form = new RestaurantFormModel
+        {
+            Name = restaurant.Name,
+            Address = restaurant.Address,
+            Rating = restaurant.Rating,
+            WorkingHours = restaurant.WorkingHours
+        };
+    }
+
+    private void CancelForm()
+    {
+        _form = null;
+        _editingId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            var dto = _form.ToDto();
+            if (_editingId is int id)
+            {
+                await Api.UpdateAsync<RestaurantCreateUpdateDto, RestaurantDto>($"api/Restaurant/{id}", dto);
+            }
+            else
+            {
+                await Api.CreateAsync<RestaurantCreateUpdateDto, RestaurantDto>("api/Restaurant", dto);
+            }
+
+            _form = null;
+            _editingId = null;
+            await LoadAsync();
+            _statusMessage = "Ресторан сохранён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            await Api.DeleteAsync($"api/Restaurant/{id}");
+            if (_selectedRestaurant?.Id == id)
+            {
+                CloseDetails();
+            }
+
+            await LoadAsync();
+            _statusMessage = "Ресторан удалён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ShowDetailsAsync(RestaurantDto restaurant)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _selectedRestaurant = restaurant;
+            var dishesTask = Api.GetListAsync<DishDto>($"api/Restaurant/{restaurant.Id}/dishes");
+            var ordersTask = Api.GetListAsync<OrderDto>($"api/Restaurant/{restaurant.Id}/orders");
+            await Task.WhenAll(dishesTask, ordersTask);
+            _restaurantDishes = [.. await dishesTask];
+            _restaurantOrders = [.. (await ordersTask).OrderByDescending(o => o.Id)];
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CloseDetails()
+    {
+        _selectedRestaurant = null;
+        _restaurantDishes = [];
+        _restaurantOrders = [];
+    }
+}

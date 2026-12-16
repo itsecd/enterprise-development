@@ -1,0 +1,581 @@
+@page "/orders"
+@inject FoodDeliveryApiClient Api
+
+<PageTitle>Заказы — FoodDelivery</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Заказы</h1>
+        <p>Управление заказами на доставку еды и их позициями</p>
+    </div>
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@_isBusy">Обновить</button>
+        <button type="button" class="primary" @onclick="StartCreate" disabled="@_isBusy">Новый заказ</button>
+    </div>
+</header>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+
+@if (_statusMessage is not null)
+{
+    <div class="notice success" role="status">@_statusMessage</div>
+}
+
+@if (_form is not null)
+{
+    <section class="panel">
+        <h2>@(_editingId is null ? "Новый заказ" : $"Редактирование заказа №{_editingId}")</h2>
+        <EditForm Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <fieldset class="form-grid" disabled="@_isBusy">
+                <label class="field">
+                    Клиент
+                    <InputSelect @bind-Value="_form.CustomerId">
+                        <option value="0">Выберите клиента</option>
+                        @foreach (var customer in _customers)
+                        {
+                            <option value="@customer.Id">@customer.FullName</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label class="field">
+                    Ресторан
+                    <InputSelect @bind-Value="_form.RestaurantId">
+                        <option value="0">Выберите ресторан</option>
+                        @foreach (var restaurant in _restaurants)
+                        {
+                            <option value="@restaurant.Id">@restaurant.Name</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label class="field">
+                    Курьер
+                    <InputSelect @bind-Value="_form.CourierId">
+                        <option value="">Не назначен</option>
+                        @foreach (var courier in _couriers)
+                        {
+                            <option value="@courier.Id">@courier.FullName</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label class="field">
+                    Адрес доставки
+                    <InputText @bind-Value="_form.DeliveryAddress" />
+                </label>
+                <label class="field">
+                    Статус
+                    <InputSelect @bind-Value="_form.Status">
+                        @foreach (var status in Enum.GetValues<OrderStatus>())
+                        {
+                            <option value="@status">@DisplayFormatter.OrderStatusName(status)</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label class="field">
+                    Способ оплаты
+                    <InputSelect @bind-Value="_form.PaymentMethod">
+                        @foreach (var method in Enum.GetValues<PaymentMethod>())
+                        {
+                            <option value="@method">@DisplayFormatter.PaymentMethodName(method)</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label class="field">
+                    Стоимость доставки (₽)
+                    <InputNumber @bind-Value="_form.DeliveryFee" />
+                </label>
+                <label class="field">
+                    Дата оформления
+                    <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="_form.CreatedAt" />
+                </label>
+                <label class="field">
+                    Дата доставки
+                    <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="_form.DeliveredAt" />
+                </label>
+            </fieldset>
+            <div class="form-actions">
+                <button type="submit" class="primary" disabled="@_isBusy">Сохранить</button>
+                <button type="button" @onclick="CancelForm" disabled="@_isBusy">Отмена</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+@if (_selectedOrder is not null)
+{
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Состав заказа №@_selectedOrder.Id (итого @DisplayFormatter.Currency(_selectedOrder.Total))</h2>
+            <button type="button" @onclick="CloseOrderItems">Закрыть</button>
+        </div>
+
+        @if (_selectedOrderItems.Count == 0)
+        {
+            <p>В заказе пока нет позиций.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Блюдо</th>
+                            <th>Количество</th>
+                            <th>Цена</th>
+                            <th>Сумма</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _selectedOrderItems)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>@GetDishName(item.DishId)</td>
+                                <td>@item.Quantity</td>
+                                <td>@DisplayFormatter.Currency(item.UnitPrice)</td>
+                                <td>@DisplayFormatter.Currency(item.Quantity * item.UnitPrice)</td>
+                                <td>
+                                    <button type="button" class="danger small" @onclick="() => DeleteOrderItemAsync(item.Id)" disabled="@_isBusy">Удалить</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <h3>Добавить блюдо в заказ</h3>
+        <EditForm Model="_newItemForm" OnValidSubmit="AddOrderItemAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <fieldset class="form-grid" disabled="@_isBusy">
+                <label class="field">
+                    Блюдо
+                    <InputSelect @bind-Value="_newItemForm.DishId">
+                        <option value="0">Выберите блюдо</option>
+                        @foreach (var dish in _dishes)
+                        {
+                            <option value="@dish.Id">@dish.Name (@DisplayFormatter.Currency(dish.Price))</option>
+                        }
+                    </InputSelect>
+                </label>
+                <label class="field">
+                    Количество
+                    <InputNumber @bind-Value="_newItemForm.Quantity" />
+                </label>
+            </fieldset>
+            <div class="form-actions">
+                <button type="submit" class="primary" disabled="@_isBusy">Добавить позицию</button>
+            </div>
+        </EditForm>
+    </section>
+}
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Список заказов (@FilteredOrders.Count)</h2>
+        <div class="actions">
+            <label class="field">
+                <span>Фильтр по статусу</span>
+                <select @bind="_statusFilter" @bind:after="OnFilterChanged">
+                    <option value="">Все статусы</option>
+                    @foreach (var status in Enum.GetValues<OrderStatus>())
+                    {
+                        <option value="@status">@DisplayFormatter.OrderStatusName(status)</option>
+                    }
+                </select>
+            </label>
+        </div>
+    </div>
+
+    @if (_isBusy && _orders.Count == 0)
+    {
+        <div class="notice info">Загрузка заказов…</div>
+    }
+    else if (FilteredOrders.Count == 0)
+    {
+        <p>Заказов не найдено.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>№</th>
+                        <th>Клиент</th>
+                        <th>Ресторан</th>
+                        <th>Курьер</th>
+                        <th>Адрес</th>
+                        <th>Оформлен</th>
+                        <th>Статус</th>
+                        <th>Оплата</th>
+                        <th>Доставка</th>
+                        <th>Итого</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in PagedOrders)
+                    {
+                        <tr>
+                            <td>@order.Id</td>
+                            <td>@GetCustomerName(order.CustomerId)</td>
+                            <td>@GetRestaurantName(order.RestaurantId)</td>
+                            <td>@GetCourierName(order.CourierId)</td>
+                            <td>@order.DeliveryAddress</td>
+                            <td>@order.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                <span class="@DisplayFormatter.OrderStatusBadgeClass(order.Status)">
+                                    @DisplayFormatter.OrderStatusName(order.Status)
+                                </span>
+                            </td>
+                            <td>@DisplayFormatter.PaymentMethodName(order.PaymentMethod)</td>
+                            <td>@DisplayFormatter.Currency(order.DeliveryFee)</td>
+                            <td><strong>@DisplayFormatter.Currency(order.Total)</strong></td>
+                            <td>
+                                <div class="actions">
+                                    <button type="button" class="small" @onclick="() => SelectOrderItemsAsync(order)" disabled="@_isBusy">Позиции</button>
+                                    <button type="button" class="small" @onclick="() => StartEdit(order)" disabled="@_isBusy">Изменить</button>
+                                    <button type="button" class="danger small" @onclick="() => DeleteAsync(order.Id)" disabled="@_isBusy">Удалить</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (TotalPages > 1)
+        {
+            <div class="pagination">
+                <span>Страница @_currentPage из @TotalPages</span>
+                <div class="actions">
+                    <button type="button" class="small" @onclick="PreviousPage" disabled="@(_currentPage <= 1)">Назад</button>
+                    <button type="button" class="small" @onclick="NextPage" disabled="@(_currentPage >= TotalPages)">Вперёд</button>
+                </div>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    private const int PageSize = 15;
+
+    private List<OrderDto> _orders = [];
+    private List<CustomerDto> _customers = [];
+    private List<RestaurantDto> _restaurants = [];
+    private List<CourierDto> _couriers = [];
+    private List<DishDto> _dishes = [];
+    private OrderFormModel? _form;
+    private int? _editingId;
+    private OrderDto? _selectedOrder;
+    private List<OrderItemDto> _selectedOrderItems = [];
+    private OrderItemFormModel _newItemForm = new();
+    private string _statusFilter = string.Empty;
+    private int _currentPage = 1;
+    private bool _isBusy;
+    private string? _error;
+    private string? _statusMessage;
+
+    private List<OrderDto> FilteredOrders => string.IsNullOrEmpty(_statusFilter)
+        ? _orders
+        : [.. _orders.Where(o => o.Status.ToString() == _statusFilter)];
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(FilteredOrders.Count / (double)PageSize));
+
+    private IEnumerable<OrderDto> PagedOrders => FilteredOrders
+        .Skip((_currentPage - 1) * PageSize)
+        .Take(PageSize);
+
+    /// <summary>
+    /// Загрузка заказов и справочников при открытии страницы
+    /// </summary>
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            var ordersTask = Api.GetListAsync<OrderDto>("api/Order");
+            var customersTask = Api.GetListAsync<CustomerDto>("api/Customer");
+            var restaurantsTask = Api.GetListAsync<RestaurantDto>("api/Restaurant");
+            var couriersTask = Api.GetListAsync<CourierDto>("api/Courier");
+            var dishesTask = Api.GetListAsync<DishDto>("api/Dish");
+
+            await Task.WhenAll(ordersTask, customersTask, restaurantsTask, couriersTask, dishesTask);
+
+            _orders = [.. (await ordersTask).OrderByDescending(o => o.Id)];
+            _customers = [.. (await customersTask).OrderBy(c => c.FullName)];
+            _restaurants = [.. (await restaurantsTask).OrderBy(r => r.Name)];
+            _couriers = [.. (await couriersTask).OrderBy(c => c.FullName)];
+            _dishes = [.. (await dishesTask).OrderBy(d => d.Name)];
+            _currentPage = 1;
+
+            if (_selectedOrder is not null)
+            {
+                _selectedOrder = _orders.FirstOrDefault(o => o.Id == _selectedOrder.Id);
+                if (_selectedOrder is not null)
+                {
+                    _selectedOrderItems = [.. await Api.GetListAsync<OrderItemDto>($"api/Order/{_selectedOrder.Id}/items")];
+                }
+                else
+                {
+                    _selectedOrderItems = [];
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void OnFilterChanged()
+    {
+        _currentPage = 1;
+    }
+
+    private void PreviousPage()
+    {
+        if (_currentPage > 1)
+        {
+            _currentPage--;
+        }
+    }
+
+    private void NextPage()
+    {
+        if (_currentPage < TotalPages)
+        {
+            _currentPage++;
+        }
+    }
+
+    private void StartCreate()
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = null;
+        _form = new OrderFormModel
+        {
+            CustomerId = _customers.FirstOrDefault()?.Id ?? 0,
+            RestaurantId = _restaurants.FirstOrDefault()?.Id ?? 0
+        };
+    }
+
+    private void StartEdit(OrderDto order)
+    {
+        _error = null;
+        _statusMessage = null;
+        _editingId = order.Id;
+        _form = new OrderFormModel
+        {
+            CustomerId = order.CustomerId,
+            RestaurantId = order.RestaurantId,
+            CourierId = order.CourierId,
+            CreatedAt = order.CreatedAt,
+            DeliveredAt = order.DeliveredAt,
+            DeliveryAddress = order.DeliveryAddress,
+            Status = order.Status,
+            PaymentMethod = order.PaymentMethod,
+            DeliveryFee = order.DeliveryFee
+        };
+    }
+
+    private void CancelForm()
+    {
+        _form = null;
+        _editingId = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            var dto = _form.ToDto();
+            if (_editingId is int id)
+            {
+                await Api.UpdateAsync<OrderCreateUpdateDto, OrderDto>($"api/Order/{id}", dto);
+            }
+            else
+            {
+                await Api.CreateAsync<OrderCreateUpdateDto, OrderDto>("api/Order", dto);
+            }
+
+            _form = null;
+            _editingId = null;
+            await LoadAsync();
+            _statusMessage = "Заказ сохранён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            await Api.DeleteAsync($"api/Order/{id}");
+            if (_selectedOrder?.Id == id)
+            {
+                _selectedOrder = null;
+                _selectedOrderItems = [];
+            }
+
+            await LoadAsync();
+            _statusMessage = $"Заказ №{id} удалён";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SelectOrderItemsAsync(OrderDto order)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            _selectedOrder = order;
+            _selectedOrderItems = [.. await Api.GetListAsync<OrderItemDto>($"api/Order/{order.Id}/items")];
+            _newItemForm = new OrderItemFormModel
+            {
+                DishId = _dishes.FirstOrDefault()?.Id ?? 0,
+                Quantity = 1
+            };
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CloseOrderItems()
+    {
+        _selectedOrder = null;
+        _selectedOrderItems = [];
+    }
+
+    private async Task AddOrderItemAsync()
+    {
+        if (_selectedOrder is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            var dto = new OrderItemCreateUpdateDto
+            {
+                OrderId = _selectedOrder.Id,
+                DishId = _newItemForm.DishId,
+                Quantity = _newItemForm.Quantity
+            };
+
+            await Api.CreateAsync<OrderItemCreateUpdateDto, OrderItemDto>("api/OrderItem", dto);
+            await LoadAsync();
+            _statusMessage = "Позиция добавлена в заказ";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DeleteOrderItemAsync(int itemId)
+    {
+        _isBusy = true;
+        _error = null;
+        _statusMessage = null;
+        try
+        {
+            await Api.DeleteAsync($"api/OrderItem/{itemId}");
+            await LoadAsync();
+            _statusMessage = "Позиция удалена из заказа";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string GetCustomerName(int id)
+    {
+        return _customers.FirstOrDefault(c => c.Id == id)?.FullName ?? $"#{id}";
+    }
+
+    private string GetRestaurantName(int id)
+    {
+        return _restaurants.FirstOrDefault(r => r.Id == id)?.Name ?? $"#{id}";
+    }
+
+    private string GetCourierName(int? id)
+    {
+        if (!id.HasValue)
+        {
+            return "—";
+        }
+
+        return _couriers.FirstOrDefault(c => c.Id == id.Value)?.FullName ?? $"#{id.Value}";
+    }
+
+    private string GetDishName(int id)
+    {
+        return _dishes.FirstOrDefault(d => d.Id == id)?.Name ?? $"Блюдо #{id}";
+    }
+}
