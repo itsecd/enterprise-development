@@ -9,4 +9,6 @@
   <Project Path="BeautySalon.ServiceDefaults/BeautySalon.ServiceDefaults.csproj" />
   <Project Path="BeautySalon.Shared/BeautySalon.Shared.csproj" />
   <Project Path="BeautySalon.Tests/BeautySalon.Tests.csproj" />
+  <Project Path="BeautySalon.WebApp.Client/BeautySalon.WebApp.Client.csproj" />
+  <Project Path="BeautySalon.WebApp/BeautySalon.WebApp.csproj" />
 </Solution>

@@ -1,0 +1,50 @@
+@page "/analytics"
+@using BeautySalon.Contracts.Analytics
+@inject HttpClient Http
+@rendermode InteractiveWebAssembly
+
+<h2>Аналитика</h2>
+
+<h4>Топ-5 популярных услуг</h4>
+@if (topServices is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <table class="table table-sm">
+        <thead><tr><th>Услуга</th><th>Категория</th><th>Записей</th></tr></thead>
+        <tbody>
+            @foreach (var s in topServices)
+            {
+                <tr><td>@s.ServiceName</td><td>@s.Category</td><td>@s.AppointmentCount</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h4>Мастера со стажем ≥ 5 лет</h4>
+@if (masters is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <ul>
+        @foreach (var m in masters.Masters)
+        {
+            <li>@m.FullName — @m.Specialization, стаж @m.ExperienceYears лет</li>
+        }
+    </ul>
+}
+
+@code {
+    private List<TopServiceItem>? topServices;
+    private MastersWithExperienceResponse? masters;
+
+    protected override async Task OnInitializedAsync()
+    {
+        topServices = await Http.GetFromJsonAsync<List<TopServiceItem>>("/api/analytics/top-services?take=5");
+        masters = await Http.GetFromJsonAsync<MastersWithExperienceResponse>("/api/analytics/masters-with-experience?minYears=5");
+    }
+}

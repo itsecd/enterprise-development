@@ -19,4 +19,8 @@ var dataGenerator = builder.AddDotnetProject("data-generator", "../BeautySalon.D
     .WithReference(server)
     .WaitFor(server);
 
+var webApp = builder.AddDotnetProject("beauty-salon-webapp", "../BeautySalon.WebApp/BeautySalon.WebApp.csproj")
+    .WithReference(server)
+    .WaitFor(server);
+
 builder.Build().Run();
