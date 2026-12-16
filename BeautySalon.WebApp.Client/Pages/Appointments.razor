@@ -1,0 +1,48 @@
+@page "/appointments"
+@using BeautySalon.Contracts.Appointments
+@inject HttpClient Http
+@rendermode InteractiveWebAssembly
+
+<h2>Записи на услуги <span class="badge bg-secondary">@(appointments?.Count ?? 0)</span></h2>
+
+@if (appointments is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <table class="table table-sm table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Время</th>
+                <th>Клиент ID</th>
+                <th>Мастер ID</th>
+                <th>Услуга ID</th>
+                <th>Постоянный</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in appointments.OrderByDescending(x => x.StartTime).Take(100))
+            {
+                <tr>
+                    <td>@a.Id</td>
+                    <td>@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@a.ClientId</td>
+                    <td>@a.MasterId</td>
+                    <td>@a.ServiceId</td>
+                    <td>@(a.IsRegularClient ? "Да" : "Нет")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<AppointmentResponse>? appointments;
+
+    protected override async Task OnInitializedAsync()
+    {
+        appointments = await Http.GetFromJsonAsync<List<AppointmentResponse>>("/api/appointment");
+    }
+}

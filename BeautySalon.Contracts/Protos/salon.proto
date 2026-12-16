@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "BeautySalon.Contracts.Grpc";
+
+package salon;
+
+// gRPC-сервис для потоковой передачи записей от генератора к серверу.
+service AppointmentGrpc {
+  rpc SendAppointments(stream AppointmentMessage) returns (SendAppointmentsReply);
+}
+
+// Сообщение с данными одной записи.
+message AppointmentMessage {
+  google.protobuf.Timestamp start_time = 1;
+  bool is_regular_client = 2;
+  int32 client_id = 3;
+  int32 master_id = 4;
+  int32 service_id = 5;
+}
+
+// Ответ сервера после завершения потока.
+message SendAppointmentsReply {
+  int32 received_count = 1;
+}

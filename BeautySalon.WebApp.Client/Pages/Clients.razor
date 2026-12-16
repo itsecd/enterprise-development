@@ -1,0 +1,135 @@
+@page "/clients"
+@using BeautySalon.Contracts.Clients
+@using BeautySalon.Shared.Enums
+@inject HttpClient Http
+@rendermode InteractiveWebAssembly
+
+<h2>Клиенты салона</h2>
+
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="row mb-3">
+    <div class="col-md-3"><input class="form-control" placeholder="ФИО" @bind="newClient.FullName" /></div>
+    <div class="col-md-2">
+        <select class="form-select" @bind="newClient.Gender">
+            <option value="@Gender.Male">Мужской</option>
+            <option value="@Gender.Female">Женский</option>
+        </select>
+    </div>
+    <div class="col-md-2"><input type="date" class="form-control" @bind="newClient.BirthDate" /></div>
+    <div class="col-md-3"><input class="form-control" placeholder="Телефон" @bind="newClient.Phone" /></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100" @onclick="AddClient">Добавить</button></div>
+</div>
+
+@if (clients is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Пол</th>
+                <th>Дата рождения</th>
+                <th>Телефон</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in clients)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.FullName</td>
+                    <td>@(c.Gender == Gender.Male ? "М" : "Ж")</td>
+                    <td>@c.BirthDate.ToShortDateString()</td>
+                    <td>@c.Phone</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteClient(c.Id)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ClientResponse>? clients;
+    private string? errorMessage;
+    private ClientRequest newClient = new()
+    {
+        FullName = "",
+        Phone = "",
+        BirthDate = new DateTime(1990, 1, 1),
+        Gender = Gender.Male
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadClients();
+    }
+
+    private async Task LoadClients()
+    {
+        errorMessage = null;
+        try
+        {
+            clients = await Http.GetFromJsonAsync<List<ClientResponse>>("/api/clients");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки клиентов: {ex.Message}";
+        }
+    }
+
+    private async Task AddClient()
+    {
+        errorMessage = null;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("/api/clients", newClient);
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = $"Ошибка добавления: {response.StatusCode}";
+                return;
+            }
+            newClient = new ClientRequest
+            {
+                FullName = "",
+                Phone = "",
+                BirthDate = new DateTime(1990, 1, 1),
+                Gender = Gender.Male
+            };
+            await LoadClients();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка: {ex.Message}";
+        }
+    }
+
+    private async Task DeleteClient(int id)
+    {
+        errorMessage = null;
+        try
+        {
+            var response = await Http.DeleteAsync($"/api/clients/{id}");
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                errorMessage = "Невозможно удалить клиента: у него есть записи (409 Conflict).";
+                return;
+            }
+            await LoadClients();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка: {ex.Message}";
+        }
+    }
+}
