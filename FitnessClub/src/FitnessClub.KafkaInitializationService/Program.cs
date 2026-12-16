@@ -7,7 +7,7 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services
-    .AddKafka(builder.Configuration)
+    .AddKafkaConfiguration(builder.Configuration)
     .AddKafkaTopicInitializer();
 
 using var host = builder.Build();

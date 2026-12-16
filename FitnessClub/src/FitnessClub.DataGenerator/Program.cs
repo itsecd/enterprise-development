@@ -10,8 +10,8 @@ builder.AddServiceDefaults();
 
 builder.AddKafkaProducer<string, string>("kafka");
 builder.Services
-    .AddKafka(builder.Configuration)
-    .AddKafkaPublisher<BookingDto>(KafkaStreams.Bookings);
+    .AddKafkaConfiguration(builder.Configuration)
+    .AddEntityEventPublisher<BookingDto>(KafkaStreams.Bookings);
 builder.Services.AddHttpClient("FitnessClubApi", client =>
 {
     client.BaseAddress = new Uri("http://fitnessclub-api");

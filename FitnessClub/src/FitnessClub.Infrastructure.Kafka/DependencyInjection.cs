@@ -11,7 +11,7 @@ namespace FitnessClub.Infrastructure.Kafka;
 
 public static class DependencyInjection
 {
-public static IServiceCollection AddKafka(this IServiceCollection services, IConfiguration configuration)
+public static IServiceCollection AddKafkaConfiguration(this IServiceCollection services, IConfiguration configuration)
 {
     ArgumentNullException.ThrowIfNull(configuration);
     services.AddSingleton(
@@ -21,7 +21,7 @@ public static IServiceCollection AddKafka(this IServiceCollection services, ICon
     return services;
 }
 
-    public static IServiceCollection AddKafkaPublisher<TDto>(
+    public static IServiceCollection AddEntityEventPublisher<TDto>(
         this IServiceCollection services,
         string streamName)
     {
@@ -36,10 +36,10 @@ public static IServiceCollection AddKafka(this IServiceCollection services, ICon
         return services;
     }
 
-        public static IHostApplicationBuilder AddKafkaConsumer<TDto, THandler>(
-        this IHostApplicationBuilder builder,
-        string streamName)
-        where THandler : class, IEntityEventHandler<TDto>
+    public static IHostApplicationBuilder AddEntityEventConsumer<TDto, THandler>(
+    this IHostApplicationBuilder builder,
+    string streamName)
+    where THandler : class, IEntityEventHandler<TDto>
     {
         builder.AddKeyedKafkaConsumer<string, string>(
             streamName,

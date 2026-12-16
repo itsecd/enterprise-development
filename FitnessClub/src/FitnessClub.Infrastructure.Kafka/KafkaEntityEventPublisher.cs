@@ -1,10 +1,10 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using FitnessClub.Contracts.Exceptions;
 using FitnessClub.Contracts.Interfaces;
 using FitnessClub.Contracts.Messaging;
-using FitnessClub.Infrastructure.Kafka.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace FitnessClub.Infrastructure.Kafka;
@@ -21,7 +21,7 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
     {
         var message = new Message<string, string>
         {
-            Key = entityChangedEvent.EntityId.ToString(),
+            Key = entityChangedEvent.EntityId.ToString(CultureInfo.InvariantCulture),
             Value = JsonSerializer.Serialize(entityChangedEvent),
             Headers =
             [

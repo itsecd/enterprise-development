@@ -26,8 +26,8 @@ builder.Services.AddApplication();
 
 builder.AddKafkaProducer<string, string>("kafka");
 builder.Services
-    .AddKafka(builder.Configuration)
-    .AddKafkaPublisher<BookingDto>(KafkaStreams.Bookings);
+    .AddKafkaConfiguration(builder.Configuration)
+    .AddEntityEventPublisher<BookingDto>(KafkaStreams.Bookings);
 
 builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 builder.Services.AddProblemDetails();

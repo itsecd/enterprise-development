@@ -5,8 +5,8 @@ using FitnessClub.Infrastructure.Kafka;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
-builder.Services
-    .AddKafka(builder.Configuration)
-    .AddKafkaConsumer<BookingDto, BookingEventHandler>(KafkaStreams.Bookings);
+builder.Services.AddKafkaConfiguration(builder.Configuration);
+builder.AddKafkaProducer<string, string>("kafka");
+builder.AddEntityEventConsumer<BookingDto, BookingEventHandler>(KafkaStreams.Bookings);
 
 builder.Build().Run();
