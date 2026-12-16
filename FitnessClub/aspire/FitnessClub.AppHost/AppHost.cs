@@ -1,5 +1,4 @@
 using System.Reflection;
-using FitnessClub.Contracts.Messaging;
 using Microsoft.Extensions.Configuration;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -69,19 +68,26 @@ if (!ephemeral && builder.Configuration.GetValue("Generator:Enabled", true))
 
 builder.Build().Run();
 
-
 void ConfigureKafka(IResourceBuilder<ProjectResource> resource)
 {
-    foreach (var setting in builder.Configuration
-        .GetSection("Kafka")
-        .AsEnumerable())
+    string[] sections =
+    [
+        "Kafka",
+        "Aspire:Confluent:Kafka"
+    ];
+
+    foreach (var section in sections)
     {
-        if (setting.Value is null)
+        foreach (var setting in builder.Configuration
+            .GetSection(section)
+            .AsEnumerable())
         {
-            continue;
+            if (setting.Value is not null)
+            {
+                resource.WithEnvironment(
+                    setting.Key.Replace(":", "__"),
+                    setting.Value);
+            }
         }
-        resource.WithEnvironment(
-            setting.Key.Replace(":", "__"),
-            setting.Value);
     }
 }
