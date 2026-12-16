@@ -23,6 +23,8 @@ builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddApplication();
+
+builder.AddKafkaProducer<string, string>("kafka");
 builder.Services
     .AddKafka(builder.Configuration)
     .AddKafkaPublisher<BookingDto>(KafkaStreams.Bookings);
