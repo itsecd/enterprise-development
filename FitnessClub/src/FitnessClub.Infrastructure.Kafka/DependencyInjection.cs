@@ -1,8 +1,10 @@
+using Confluent.Kafka;
 using FitnessClub.Contracts.Interfaces;
 using FitnessClub.Infrastructure.Kafka.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace FitnessClub.Infrastructure.Kafka;
@@ -15,8 +17,6 @@ public static IServiceCollection AddKafka(this IServiceCollection services, ICon
     services.AddSingleton(
         KafkaConfigurationLoader.LoadConnection(configuration));
     services.AddSingleton(
-        KafkaConfigurationLoader.LoadProducer(configuration));
-    services.AddSingleton(
         KafkaConfigurationLoader.LoadCatalog(configuration));
     return services;
 }
@@ -27,42 +27,47 @@ public static IServiceCollection AddKafka(this IServiceCollection services, ICon
     {
         services.AddSingleton<IEntityEventPublisher<TDto>>(serviceProvider =>
         {
-            var connection = serviceProvider.GetRequiredService<KafkaConnectionOptions>();
-            var producerOptions = serviceProvider.GetRequiredService<KafkaProducerOptions>();
-            var catalog = serviceProvider.GetRequiredService<KafkaTopicCatalog>();
-
-            var stream = catalog.GetStream(streamName);
+            var stream = serviceProvider.GetRequiredService<KafkaTopicCatalog>().GetStream(streamName);
             return new KafkaEntityEventPublisher<TDto>(
-                connection,
-                producerOptions,
+                serviceProvider.GetRequiredService<IProducer<string, string>>(),
                 stream.Main.Name,
-                serviceProvider.GetRequiredService<
-                    ILogger<KafkaEntityEventPublisher<TDto>>>());
+                serviceProvider.GetRequiredService<ILogger<KafkaEntityEventPublisher<TDto>>>());
         });
         return services;
     }
 
-    public static IServiceCollection AddKafkaConsumer<TDto, THandler>(
-        this IServiceCollection services,
+        public static IHostApplicationBuilder AddKafkaConsumer<TDto, THandler>(
+        this IHostApplicationBuilder builder,
         string streamName)
         where THandler : class, IEntityEventHandler<TDto>
     {
+        builder.AddKeyedKafkaConsumer<string, string>(
+            streamName,
+            configureSettings: settings =>
+            {
+                settings.ConnectionString = builder.Configuration.GetConnectionString("kafka");
+                settings.Config.GroupId = builder.Configuration
+                [
+                    $"Kafka:Streams:{streamName}:Consumer:GroupId"
+                ];
+            });
+        var services = builder.Services;
         services.AddSingleton<IEntityEventHandler<TDto>, THandler>();
-
         services.TryAddSingleton<KafkaFailurePublisher>();
         services.AddHostedService(serviceProvider =>
         {
-            var catalog = serviceProvider.GetRequiredService<KafkaTopicCatalog>();
-            
-            var stream = catalog.GetStream(streamName);
+            var stream = serviceProvider
+                .GetRequiredService<KafkaTopicCatalog>()
+                .GetStream(streamName);
             return new KafkaConsumerWorker<TDto>(
-                serviceProvider.GetRequiredService<KafkaConnectionOptions>(),
+                serviceProvider.GetRequiredKeyedService<IConsumer<string, string>>(streamName),
                 stream,
                 serviceProvider.GetRequiredService<ILogger<KafkaConsumerWorker<TDto>>>(),
                 serviceProvider.GetRequiredService<IEntityEventHandler<TDto>>(),
                 serviceProvider.GetRequiredService<KafkaFailurePublisher>());
         });
-        return services;
+
+        return builder;
     }
     public static IServiceCollection AddKafkaTopicInitializer(this IServiceCollection services)
     {

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace FitnessClub.Infrastructure.Kafka;
 
 internal sealed class KafkaConsumerWorker<TDto>(
-    KafkaConnectionOptions connection,
+    IConsumer<string, string> consumer,
     KafkaStreamOptions stream,
     ILogger<KafkaConsumerWorker<TDto>> logger,
     IEntityEventHandler<TDto> eventHandler,
@@ -19,14 +19,18 @@ internal sealed class KafkaConsumerWorker<TDto>(
 {
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true
     };
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var consumer = new ConsumerBuilder<string, string>(
-            KafkaClientConfigFactory.CreateConsumer(connection, stream.Consumer)).Build();
-        consumer.Subscribe([stream.Main.Name, stream.Retry.Name]);
+        consumer.Subscribe(
+            [
+                stream.Main.Name, 
+                stream.Retry.Name
+            ]);
         if (logger.IsEnabled(LogLevel.Information))
             logger.LogInformation("Consumer группы {GroupId} подписан на {Topic} и {RetryTopic}",
                 stream.Consumer.GroupId, stream.Main.Name, stream.Retry.Name);
@@ -79,25 +83,28 @@ internal sealed class KafkaConsumerWorker<TDto>(
             }
             await eventHandler.HandleAsync(entityEvent, cancellationToken);
         }
-        catch (Exception exception)
-            when (!cancellationToken.IsCancellationRequested &&
-                exception is JsonException or InvalidDataException)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            await failurePublisher.SendToDeadLetterAsync(
-                stream.DeadLetter.Name, result, retryCount, exception, cancellationToken);
-        }
-        catch (Exception exception)
-            when (!cancellationToken.IsCancellationRequested)
-        {
-            if (retryCount < stream.Consumer.MaxRetries)
+            var shouldRetry = 
+                exception is not (JsonException or InvalidDataException) &&
+                retryCount < stream.Consumer.MaxRetries;
+            if (shouldRetry)
             {
+                logger.LogWarning(exception, "Повторная обработка сообщения {Key}", result.Message.Key);
                 await failurePublisher.SendToRetryAsync(
-                    stream.Retry.Name, result, retryCount + 1, cancellationToken);
+                    stream.Retry.Name,
+                    result,
+                    retryCount + 1,
+                    cancellationToken);
             }
             else
             {
                 await failurePublisher.SendToDeadLetterAsync(
-                    stream.DeadLetter.Name, result, retryCount, exception, cancellationToken);
+                    stream.DeadLetter.Name,
+                    result,
+                    retryCount,
+                    exception,
+                    cancellationToken);
             }
         }
     }
@@ -107,13 +114,11 @@ internal sealed class KafkaConsumerWorker<TDto>(
         if (string.IsNullOrWhiteSpace(value))
             throw new JsonException("Получено пустое сообщение.");
         var entityEvent = JsonSerializer.Deserialize<EntityChangedEvent<TDto>>(value, _jsonOptions)
-            ?? throw new JsonException("Не удалось десериализовать событие.");
+            ?? throw new JsonException("Получено пустое событие.");
         if (string.IsNullOrWhiteSpace(entityEvent.EventType) ||
-            entityEvent.EntityId <= 0 ||
-            entityEvent.OccurredAt == default)
+            entityEvent.EntityId <= 0 || entityEvent.OccurredAt == default)
             throw new InvalidDataException("Некорректный контракт события.");
-        if (entityEvent.Payload is IHasId entity &&
-            entity.Id != entityEvent.EntityId)
+        if (entityEvent.Payload is IHasId entity && entity.Id != entityEvent.EntityId)
             throw new InvalidDataException("Идентификаторы события и Payload не совпадают.");
         return entityEvent;
     }

@@ -10,17 +10,11 @@ using Microsoft.Extensions.Logging;
 namespace FitnessClub.Infrastructure.Kafka;
 
 internal sealed class KafkaEntityEventPublisher<TDto>(
-    KafkaConnectionOptions connection,
-    KafkaProducerOptions options,
+    IProducer<string, string> producer,
     string topic,
     ILogger<KafkaEntityEventPublisher<TDto>> logger)
-    : IEntityEventPublisher<TDto>, IDisposable
+    : IEntityEventPublisher<TDto>
 {
-    private readonly IProducer<string, string> _producer =
-        new ProducerBuilder<string, string>(
-            KafkaClientConfigFactory.CreateProducer(connection, options))
-        .Build();
-
     public async Task PublishAsync(
         EntityChangedEvent<TDto> entityChangedEvent,
         CancellationToken cancellationToken = default)
@@ -39,7 +33,7 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
 
         try
         {
-            var result = await _producer.ProduceAsync(topic, message, cancellationToken);
+            var result = await producer.ProduceAsync(topic, message, cancellationToken);
             if(logger.IsEnabled(LogLevel.Debug))
             {
                 logger.LogDebug(
@@ -60,6 +54,4 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
                 exception);
         }
     }
-
-    public void Dispose() => _producer.Dispose();
 }

@@ -9,16 +9,10 @@ using Microsoft.Extensions.Logging;
 namespace FitnessClub.Infrastructure.Kafka;
 
 internal sealed class KafkaFailurePublisher(
-    KafkaConnectionOptions connection,
-    KafkaProducerOptions options,
+    IProducer<string, string> producer,
     ILogger<KafkaFailurePublisher> logger)
-    : IDisposable
 {
     internal const string RetryCountHeader = "retry-count";
-
-    private readonly IProducer<string, string> _producer = new ProducerBuilder<string, string>(
-        KafkaClientConfigFactory.CreateProducer(connection, options)).Build();
-
     public async Task SendToRetryAsync(
         string topic, ConsumeResult<string, string> result, int retryCount,
         CancellationToken cancellationToken)
@@ -43,7 +37,7 @@ internal sealed class KafkaFailurePublisher(
             Headers = headers
         };
 
-        await _producer.ProduceAsync(topic, message, cancellationToken);
+        await producer.ProduceAsync(topic, message, cancellationToken);
 
         logger.LogWarning(
             "Сообщение {Key} отправлено в {Topic}. " +
@@ -71,10 +65,8 @@ internal sealed class KafkaFailurePublisher(
             Value = JsonSerializer.Serialize(deadLetter)
         };
 
-        await _producer.ProduceAsync(topic, message, cancellationToken);
+        await producer.ProduceAsync(topic, message, cancellationToken);
         logger.LogError(exception, "Сообщение {Key} отправлено в DLT {Topic}",
             message.Key, topic);
     }
-
-    public void Dispose() => _producer.Dispose();
 }

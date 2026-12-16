@@ -10,7 +10,6 @@ public sealed class KafkaTopicCatalog(
             throw new InvalidOperationException(
                 $"Поток Kafka '{name}' не зарегистрирован.");
         }
-
         return stream;
     }
 

@@ -7,26 +7,12 @@ internal static class KafkaConfigurationLoader
     public static KafkaConnectionOptions LoadConnection(
         IConfiguration configuration)
     {
-        var bootstrapServers =
-            configuration.GetConnectionString("kafka")
-            ?? configuration["Kafka:BootstrapServers"];
+        var bootstrapServers = configuration.GetConnectionString("kafka");
         if (string.IsNullOrWhiteSpace(bootstrapServers))
-            throw new InvalidOperationException("Kafka BootstrapServers не настроен.");
+        {
+            throw new InvalidOperationException("Не настроено подключение к Kafka.");
+        }
         return new KafkaConnectionOptions(bootstrapServers);
-    }
-
-    public static KafkaProducerOptions LoadProducer(
-        IConfiguration configuration)
-    {
-        var options = configuration
-            .GetSection("Kafka:Producer")
-            .Get<KafkaProducerOptions>()
-            ?? new KafkaProducerOptions();
-
-        if (options.MessageTimeoutMs <= 0)
-            throw new InvalidOperationException("MessageTimeoutMs должен быть больше нуля.");
-
-        return options;
     }
 
     public static KafkaTopicCatalog LoadCatalog(
