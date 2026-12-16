@@ -4,7 +4,7 @@ namespace FitnessClub.Infrastructure.Kafka;
 
 internal static class KafkaErrorClassifier
 {
-    public static bool IsTemporaryConnectionError(Error error) => 
+    public static bool IsTemporaryConnectionError(Error error) =>
         !error.IsFatal &&
         error.Code is
             ErrorCode.Local_Transport or

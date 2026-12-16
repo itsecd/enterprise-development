@@ -13,8 +13,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FitnessClub.Api\FitnessClub.Api.csproj" />
-    <ProjectReference Include="..\..\src\FitnessClub.Contracts\FitnessClub.Contracts.csproj"
-                  IsAspireProjectResource="false" />
     <ProjectReference Include="..\..\src\FitnessClub.DataGenerator\FitnessClub.DataGenerator.csproj" />
     <ProjectReference Include="..\..\src\FitnessClub.KafkaInitializationService\FitnessClub.KafkaInitializationService.csproj" />
     <ProjectReference Include="..\..\src\FitnessClub.MigrationService\FitnessClub.MigrationService.csproj" />

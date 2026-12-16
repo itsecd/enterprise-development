@@ -42,7 +42,7 @@ public sealed class Worker(
                 var clientIds = await clientIdsTask;
                 var trainerIds = await trainerIdsTask;
                 var hallIds = await hallIdsTask;
-                
+
                 if (clientIds.Length == 0 ||
                     trainerIds.Length == 0 ||
                     hallIds.Length == 0)

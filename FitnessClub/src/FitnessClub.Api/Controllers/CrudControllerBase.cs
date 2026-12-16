@@ -16,7 +16,7 @@ namespace FitnessClub.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public abstract class CrudControllerBase<TDto, TEditDto>
-    (ICrudService<TDto, TEditDto> service) : ControllerBase 
+    (ICrudService<TDto, TEditDto> service) : ControllerBase
     where TDto : IHasId
 {
     /// <summary>

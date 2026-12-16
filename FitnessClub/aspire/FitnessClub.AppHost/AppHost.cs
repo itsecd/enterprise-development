@@ -62,7 +62,7 @@ if (!ephemeral && builder.Configuration.GetValue("Generator:Enabled", true))
         .WithReference(api)
         .WaitFor(kafka)
         .WaitFor(api);
-        
+
     ConfigureKafka(generator);
 }
 

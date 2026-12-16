@@ -32,8 +32,8 @@ internal sealed class KafkaFailurePublisher(
 
         var message = new Message<string, string>
         {
-            Key = result.Message.Key, 
-            Value = result.Message.Value, 
+            Key = result.Message.Key,
+            Value = result.Message.Value,
             Headers = headers
         };
 
@@ -49,13 +49,13 @@ internal sealed class KafkaFailurePublisher(
         Exception exception, CancellationToken cancellationToken)
     {
         var deadLetter = new DeadLetterMessage(
-            SourceTopic: result.Topic, 
+            SourceTopic: result.Topic,
             Partition: result.Partition.Value,
-            Offset: result.Offset.Value, 
+            Offset: result.Offset.Value,
             Key: result.Message.Key,
-            Payload: result.Message.Value, 
+            Payload: result.Message.Value,
             RetryCount: retryCount,
-            ErrorType: exception.GetType().Name, 
+            ErrorType: exception.GetType().Name,
             ErrorMessage: exception.Message,
             FailedAt: DateTime.UtcNow);
 

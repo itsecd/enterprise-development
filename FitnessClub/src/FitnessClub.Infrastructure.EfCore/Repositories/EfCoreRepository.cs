@@ -81,7 +81,7 @@ public class EfCoreRepository<TEntity>(
     }
     /// <inheritdoc/>
     public Task<bool> AnyAsync(
-        Expression<Func<TEntity, bool>> predicate, 
+        Expression<Func<TEntity, bool>> predicate,
         CancellationToken cancellationToken = default)
         => Entities.AnyAsync(predicate, cancellationToken);
 

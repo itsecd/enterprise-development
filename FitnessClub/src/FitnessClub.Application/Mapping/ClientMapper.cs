@@ -46,6 +46,6 @@ public static class ClientMapper
         client.BirthDate = clientEditDto.BirthDate;
         client.PhoneNumber = clientEditDto.PhoneNumber;
         client.SubscriptionStart = clientEditDto.SubscriptionStart;
-        client.SubscriptionEnd = clientEditDto.SubscriptionEnd; 
+        client.SubscriptionEnd = clientEditDto.SubscriptionEnd;
     }
 }

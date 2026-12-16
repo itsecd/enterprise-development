@@ -13,7 +13,7 @@ namespace FitnessClub.Application.Services;
 /// Управление залами
 /// </summary>
 public class HallService(
-    IRepository<Hall> hallRepository, 
+    IRepository<Hall> hallRepository,
     IRepository<Booking> bookingsRepository,
     ILogger<HallService> logger) : ICrudService<HallDto, HallEditDto>
 {
@@ -78,7 +78,7 @@ public class HallService(
             throw new ConflictException("Невозможно удалить зал, так как существуют бронирования для него.");
         var deleted = await hallRepository.DeleteAsync(id, cancellationToken);
         if (deleted)
-        {    
+        {
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Удален зал {HallId}", id);
         }

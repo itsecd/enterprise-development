@@ -43,7 +43,7 @@ public class TrainerService(
     public async Task<TrainerDto> AddAsync(TrainerEditDto editDto, CancellationToken cancellationToken = default)
     {
         await passportNumberValidator.EnsureUniqueAsync(editDto.PassportNumber, cancellationToken: cancellationToken);
-        var specialization = await specializationRepository.GetByIdAsync(editDto.SpecializationId, cancellationToken) 
+        var specialization = await specializationRepository.GetByIdAsync(editDto.SpecializationId, cancellationToken)
             ?? throw new NotFoundException("Специализация не найдена.");
         var trainer = await trainerRepository.AddAsync(editDto.ToEntity(specialization), cancellationToken);
         if (logger.IsEnabled(LogLevel.Information))
@@ -62,7 +62,7 @@ public class TrainerService(
             throw new NotFoundException($"Тренер с ID {id} не найден.");
         }
         await passportNumberValidator.EnsureUniqueAsync(editDto.PassportNumber, trainer, cancellationToken);
-        var specialization = await specializationRepository.GetByIdAsync(editDto.SpecializationId, cancellationToken) 
+        var specialization = await specializationRepository.GetByIdAsync(editDto.SpecializationId, cancellationToken)
             ?? throw new NotFoundException("Специализация не найдена.");
         trainer.UpdateEntity(editDto, specialization);
         await trainerRepository.UpdateAsync(trainer, cancellationToken);
@@ -79,7 +79,7 @@ public class TrainerService(
             throw new ConflictException("Невозможно удалить тренера, так как существуют бронирования для него.");
         var deleted = await trainerRepository.DeleteAsync(id, cancellationToken);
         if (deleted)
-        {    
+        {
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Удален тренер {TrainerId}", id);
         }

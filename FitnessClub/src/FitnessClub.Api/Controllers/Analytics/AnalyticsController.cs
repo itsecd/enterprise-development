@@ -26,7 +26,7 @@ public class AnalyticsController(IAnalyticsService analyticsService) : Controlle
     public async Task<ActionResult<IReadOnlyList<TrainerDto>>> GetExperiencedTrainers(
         [FromQuery, Required, Range(0, int.MaxValue)]
         int minimumExperience = 5,
-        CancellationToken cancellationToken = default)=>
+        CancellationToken cancellationToken = default) =>
         Ok(await analyticsService.GetExperiencedTrainersAsync(minimumExperience, cancellationToken));
 
     /// <summary>
@@ -57,7 +57,7 @@ public class AnalyticsController(IAnalyticsService analyticsService) : Controlle
     public async Task<ActionResult<IReadOnlyList<PopularTrainerDto>>> GetMostPopularTrainers(
         [FromQuery, Required, Range(1, int.MaxValue)]
         int count = 5,
-        CancellationToken cancellationToken = default)=>
+        CancellationToken cancellationToken = default) =>
         Ok(await analyticsService.GetMostPopularTrainersAsync(count, cancellationToken));
 
     /// <summary>
@@ -77,7 +77,7 @@ public class AnalyticsController(IAnalyticsService analyticsService) : Controlle
         DateTime? dateTime = null,
         CancellationToken cancellationToken = default)
     {
-        var checkTime  = dateTime ?? DateTime.Now;
+        var checkTime = dateTime ?? DateTime.Now;
         return Ok(await analyticsService.IsHallAvailableAsync(hallId, checkTime, cancellationToken));
     }
 

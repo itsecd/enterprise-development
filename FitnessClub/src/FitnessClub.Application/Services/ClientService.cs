@@ -74,7 +74,7 @@ public class ClientService(
             throw new ConflictException("Невозможно удалить клиента, так как существуют бронирования для него.");
         var deleted = await clientRepository.DeleteAsync(id, cancellationToken);
         if (deleted)
-        {    
+        {
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Удален клиент {ClientId}", id);
         }

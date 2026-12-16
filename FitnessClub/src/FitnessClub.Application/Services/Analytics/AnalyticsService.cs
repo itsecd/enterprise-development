@@ -14,11 +14,11 @@ public sealed class AnalyticsService(
     ILogger<AnalyticsService> logger) : IAnalyticsService
 {
     public async Task<IReadOnlyList<TrainerDto>> GetExperiencedTrainersAsync(
-        int minimumExperience = 5, 
+        int minimumExperience = 5,
         CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minimumExperience);
-        if (logger.IsEnabled(LogLevel.Debug)) 
+        if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("Поиск тренеров со стажем от {MinimumExperience} лет", minimumExperience);
         }
@@ -26,10 +26,10 @@ public sealed class AnalyticsService(
     }
 
     public async Task<IReadOnlyList<ClientDto>> GetClientsWithOverdueSubscriptionsAsync(
-        DateOnly asOfDate, 
+        DateOnly asOfDate,
         CancellationToken cancellationToken = default)
     {
-        if (logger.IsEnabled(LogLevel.Debug)) 
+        if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("Поиск клиентов с просроченной подпиской на {AsOfDate}", asOfDate);
         }
@@ -37,11 +37,11 @@ public sealed class AnalyticsService(
     }
 
     public async Task<IReadOnlyList<PopularTrainerDto>> GetMostPopularTrainersAsync(
-        int count = 5, 
+        int count = 5,
         CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
-        if (logger.IsEnabled(LogLevel.Debug)) 
+        if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("Поиск {Count} самых популярных тренеров", count);
         }
@@ -49,12 +49,12 @@ public sealed class AnalyticsService(
     }
 
     public async Task<bool> IsHallAvailableAsync(
-        int hallId, 
-        DateTime dateTime, 
+        int hallId,
+        DateTime dateTime,
         CancellationToken cancellationToken = default)
     {
         await EnsureHallExistsAsync(hallId, cancellationToken);
-        if (logger.IsEnabled(LogLevel.Debug)) 
+        if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("Проверка доступности зала {HallId} на {DateTime}", hallId, dateTime);
         }
@@ -62,12 +62,12 @@ public sealed class AnalyticsService(
     }
 
     public async Task<IReadOnlyList<BookingDto>> GetBookingsInHallForMonthAsync(
-        int hallId, 
-        DateOnly dateInMonth, 
+        int hallId,
+        DateOnly dateInMonth,
         CancellationToken cancellationToken = default)
     {
         await EnsureHallExistsAsync(hallId, cancellationToken);
-        if (logger.IsEnabled(LogLevel.Debug)) 
+        if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("Поиск бронирований зала {HallId} за месяц {DateInMonth}", hallId, dateInMonth);
         }
@@ -75,7 +75,7 @@ public sealed class AnalyticsService(
     }
 
     private async Task EnsureHallExistsAsync(
-        int hallId, 
+        int hallId,
         CancellationToken cancellationToken)
     {
         var hall = await hallRepository.GetByIdAsync(hallId, cancellationToken);

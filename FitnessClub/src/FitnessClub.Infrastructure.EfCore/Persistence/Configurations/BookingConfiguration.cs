@@ -25,7 +25,7 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
             .HasForeignKey("HallId")
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(booking => booking.Client).AutoInclude();
-        builder.Navigation(booking => booking.Trainer).AutoInclude();   
+        builder.Navigation(booking => booking.Trainer).AutoInclude();
         builder.Navigation(booking => booking.Hall).AutoInclude();
 
         builder.ToTable("bookings");

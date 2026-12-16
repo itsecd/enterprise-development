@@ -28,7 +28,7 @@ internal sealed class KafkaConsumerWorker<TDto>(
     {
         consumer.Subscribe(
             [
-                stream.Main.Name, 
+                stream.Main.Name,
                 stream.Retry.Name
             ]);
         if (logger.IsEnabled(LogLevel.Information))
@@ -71,9 +71,8 @@ internal sealed class KafkaConsumerWorker<TDto>(
         var retryCount = 0;
         try
         {
-            EntityChangedEvent<TDto> entityEvent;
             retryCount = GetRetryCount(result);
-            entityEvent = Deserialize(result.Message.Value);
+            var entityEvent = Deserialize(result.Message.Value);
             if (retryCount > stream.Consumer.MaxRetries)
             {
                 throw new InvalidDataException(
@@ -83,7 +82,7 @@ internal sealed class KafkaConsumerWorker<TDto>(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            var shouldRetry = 
+            var shouldRetry =
                 exception is not (JsonException or InvalidDataException) &&
                 retryCount < stream.Consumer.MaxRetries;
             if (shouldRetry)

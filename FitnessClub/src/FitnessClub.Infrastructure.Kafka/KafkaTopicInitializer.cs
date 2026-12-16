@@ -15,9 +15,9 @@ public sealed class KafkaTopicInitializer(
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         using var adminClient = new AdminClientBuilder(new AdminClientConfig
-            {
-                BootstrapServers = connection.BootstrapServers
-            })
+        {
+            BootstrapServers = connection.BootstrapServers
+        })
             .Build();
         var topics = catalog.GetAllTopics()
             .Select(topic => new TopicSpecification

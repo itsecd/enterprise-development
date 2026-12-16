@@ -34,7 +34,7 @@ internal sealed class KafkaEntityEventPublisher<TDto>(
         try
         {
             var result = await producer.ProduceAsync(topic, message, cancellationToken);
-            if(logger.IsEnabled(LogLevel.Debug))
+            if (logger.IsEnabled(LogLevel.Debug))
             {
                 logger.LogDebug(
                     "Событие {EventType} с ключом {Key} опубликовано " +

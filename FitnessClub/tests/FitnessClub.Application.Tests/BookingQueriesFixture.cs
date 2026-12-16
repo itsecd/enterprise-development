@@ -19,8 +19,8 @@ public sealed class BookingQueriesFixture : IAsyncLifetime
         _bookingScheduleQueries
         ?? throw new InvalidOperationException("Фикстура не инициализирована.");
 
-    public IAnalyticsService AnalyticsService => 
-        _analyticsService 
+    public IAnalyticsService AnalyticsService =>
+        _analyticsService
         ?? throw new InvalidOperationException("Фикстура не инициализирована.");
 
     public async ValueTask InitializeAsync()

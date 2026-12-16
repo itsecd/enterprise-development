@@ -68,7 +68,7 @@ public class BookingService(
     /// Обновить бронирование с проверкой доступности
     /// </summary>
     public async Task<BookingDto> UpdateAsync(
-        int id, BookingEditDto editDto, 
+        int id, BookingEditDto editDto,
         CancellationToken cancellationToken = default)
     {
         var existingBooking = await bookingRepository.GetByIdAsync(id, cancellationToken);
@@ -80,7 +80,7 @@ public class BookingService(
         var (client, trainer, hall) = await GetBookingReferencesAsync(editDto, cancellationToken);
         await scheduleValidator.EnsureAvailableAsync(
             editDto,
-            excludingBookingId: id, 
+            excludingBookingId: id,
             cancellationToken: cancellationToken);
         existingBooking.UpdateEntity(editDto, client, trainer, hall);
         await bookingRepository.UpdateAsync(existingBooking, cancellationToken);

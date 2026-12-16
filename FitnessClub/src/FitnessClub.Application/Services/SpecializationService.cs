@@ -80,7 +80,7 @@ public class SpecializationService(
             throw new ConflictException("Невозможно удалить специализацию, так как она назначена тренерам.");
         var deleted = await specializationRepository.DeleteAsync(id, cancellationToken);
         if (deleted)
-        {    
+        {
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Удалена специализация {SpecializationId}", id);
         }

@@ -11,15 +11,15 @@ namespace FitnessClub.Infrastructure.Kafka;
 
 public static class DependencyInjection
 {
-public static IServiceCollection AddKafkaConfiguration(this IServiceCollection services, IConfiguration configuration)
-{
-    ArgumentNullException.ThrowIfNull(configuration);
-    services.AddSingleton(
-        KafkaConfigurationLoader.LoadConnection(configuration));
-    services.AddSingleton(
-        KafkaConfigurationLoader.LoadCatalog(configuration));
-    return services;
-}
+    public static IServiceCollection AddKafkaConfiguration(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.AddSingleton(
+            KafkaConfigurationLoader.LoadConnection(configuration));
+        services.AddSingleton(
+            KafkaConfigurationLoader.LoadCatalog(configuration));
+        return services;
+    }
 
     public static IServiceCollection AddEntityEventPublisher<TDto>(
         this IServiceCollection services,
