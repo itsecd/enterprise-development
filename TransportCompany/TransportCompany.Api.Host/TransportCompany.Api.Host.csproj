@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+		<PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+		<PackageReference Include="Scalar.AspNetCore" Version="2.1.6" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TransportCompany.Application\TransportCompany.Application.csproj" />
+		<ProjectReference Include="..\TransportCompany.Application.Contracts\TransportCompany.Application.Contracts.csproj" />
+		<ProjectReference Include="..\TransportCompany.Infrastructure.Nats\TransportCompany.Infrastructure.Nats.csproj" />
+		<ProjectReference Include="..\TransportCompany.Infrastructure.PostgreSql\TransportCompany.Infrastructure.PostgreSql.csproj" />
+		<ProjectReference Include="..\TransportCompany.ServiceDefaults\TransportCompany.ServiceDefaults.csproj" />
+	</ItemGroup>
+</Project>
