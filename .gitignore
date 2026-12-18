@@ -427,3 +427,6 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+/BeautySalon.Api/BeautySalon.Api.http
+/BeautySalon.AppHost/
+/BeautySalon.ServiceDefaults/
