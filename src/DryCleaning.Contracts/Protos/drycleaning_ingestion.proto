@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+option csharp_namespace = "DryCleaning.Contracts.Grpc";
+
+package drycleaning.ingestion;
+
+service DryCleaningIngestion {
+  rpc StreamContracts (stream IngestionMessage) returns (IngestionSummary);
+}
+
+
+message IngestionMessage {
+  oneof payload {
+    CategoryPayload category = 1;
+    CustomerPayload customer = 2;
+    ItemPayload item = 3;
+    OrderPayload order = 4;
+  }
+}
+
+message CategoryPayload {
+  int32 external_id = 1;
+  string name = 2;
+  string recommended_cleaning_method = 3;
+  double cleaning_price = 4;
+}
+
+message CustomerPayload {
+  int32 external_id = 1;
+  string full_name = 2;
+  string phone_number = 3;
+}
+
+message ItemPayload {
+  int32 external_id = 1;
+  string name = 2;
+  string material = 3;
+  int32 category_external_id = 4;
+}
+
+message OrderPayload {
+  int32 customer_external_id = 1;
+  int32 item_external_id = 2;
+  string received_on = 3;
+  int32 processing_days = 4;
+  int32 status = 5;
+}
+
+message IngestionSummary {
+  int32 categories_added = 1;
+  int32 customers_added = 2;
+  int32 items_added = 3;
+  int32 orders_added = 4;
+}
