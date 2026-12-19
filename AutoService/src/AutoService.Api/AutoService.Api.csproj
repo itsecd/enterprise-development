@@ -16,6 +16,7 @@
     <ProjectReference Include="..\AutoService.Application\AutoService.Application.csproj" />
     <ProjectReference Include="..\AutoService.Contracts\AutoService.Contracts.csproj" />
     <ProjectReference Include="..\AutoService.Infrastructure.MsSqlServer\AutoService.Infrastructure.MsSqlServer.csproj" />
+    <ProjectReference Include="..\AutoService.Infrastructure.Nats\AutoService.Infrastructure.Nats.csproj" />
     <ProjectReference Include="..\AutoService.ServiceDefaults\AutoService.ServiceDefaults.csproj" />
   </ItemGroup>
 

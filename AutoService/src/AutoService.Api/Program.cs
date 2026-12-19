@@ -3,6 +3,7 @@ using AutoService.Api.Json;
 using AutoService.Application;
 using AutoService.Contracts.Enums;
 using AutoService.Infrastructure.MsSqlServer;
+using AutoService.Infrastructure.Nats;
 using AutoService.ServiceDefaults;
 using Scalar.AspNetCore;
 
@@ -10,8 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-// Строку подключения "autoservice" передаёт AppHost
+// Строку подключения "autoservice" и адрес брокера "nats" передаёт AppHost
 builder.AddMsSqlServerInfrastructure("autoservice");
+builder.AddNatsOrderConsumer("nats");
 
 builder.Services
     .AddControllers(options =>
