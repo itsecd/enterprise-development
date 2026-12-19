@@ -35,7 +35,7 @@ public class DishController(IDishService service) : ControllerBase
     /// <param name="dto">Данные для создания блюда.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public async Task<ActionResult<DishDto>> Create(DishDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<DishDto>> Create(DishCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -48,7 +48,7 @@ public class DishController(IDishService service) : ControllerBase
     /// <param name="dto">Новые данные блюда.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, DishDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(int id, DishCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();

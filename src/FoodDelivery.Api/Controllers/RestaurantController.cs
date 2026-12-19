@@ -35,7 +35,7 @@ public class RestaurantController(IRestaurantService service) : ControllerBase
     /// <param name="dto">Данные для создания ресторана.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public async Task<ActionResult<RestaurantDto>> Create(RestaurantDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<RestaurantDto>> Create(RestaurantCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -48,7 +48,7 @@ public class RestaurantController(IRestaurantService service) : ControllerBase
     /// <param name="dto">Новые данные ресторана.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, RestaurantDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(int id, RestaurantCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();

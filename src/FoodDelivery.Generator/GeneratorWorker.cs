@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NATS.Client.Core;
+using NATS.Client.JetStream;
 
 namespace FoodDelivery.Generator;
 
@@ -34,16 +35,14 @@ internal sealed class GeneratorWorker(
             try
             {
                 await connection.ConnectAsync();
-                var response = await connection.RequestAsync<byte[], string>(
+                var jetStream = new NatsJSContext(connection);
+                var ack = await jetStream.PublishAsync(
                     GeneratedDelivery.Subject, payload,
-                    replyOpts: new NatsSubOpts { Timeout = TimeSpan.FromSeconds(15) },
+                    opts: new NatsJSPubOpts { MsgId = delivery.MessageId.ToString() },
                     cancellationToken: token);
-
-                if (response.Data == delivery.MessageId.ToString())
-                {
-                    logger.LogInformation("Сервер сохранил заказ {MessageId}", delivery.MessageId);
-                    return;
-                }
+                ack.EnsureSuccess();
+                logger.LogInformation("JetStream принял заказ {MessageId}", delivery.MessageId);
+                return;
             }
             catch (Exception exception) when (!token.IsCancellationRequested)
             {

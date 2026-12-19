@@ -38,7 +38,7 @@ public class ClientService(
     /// </summary>
     /// <param name="dto">Данные для создания клиента.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task<ClientDto> CreateAsync(ClientDto dto, CancellationToken cancellationToken)
+    public async Task<ClientDto> CreateAsync(ClientCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         Validate(dto);
         var entity = ToEntity(dto);
@@ -52,7 +52,7 @@ public class ClientService(
     /// <param name="id">Идентификатор клиента.</param>
     /// <param name="dto">Новые данные клиента.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task UpdateAsync(int id, ClientDto dto, CancellationToken cancellationToken)
+    public async Task UpdateAsync(int id, ClientCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await clients.AnyAsync(entity => entity.Id == id, cancellationToken))
             throw new EntityNotFoundException("Сущность не найдена.");
@@ -78,7 +78,7 @@ public class ClientService(
             throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private static void Validate(ClientDto dto)
+    private static void Validate(ClientCreateUpdateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.FullName) || string.IsNullOrWhiteSpace(dto.PhoneNumber) || string.IsNullOrWhiteSpace(dto.DeliveryAddress))
             throw new ArgumentException("Обязательные текстовые поля должны быть заполнены.");
@@ -86,5 +86,5 @@ public class ClientService(
 
     private static ClientDto ToDto(Client entity) => new(entity.Id, entity.FullName, entity.PhoneNumber, entity.DeliveryAddress);
 
-    private static Client ToEntity(ClientDto dto) => new() { FullName = dto.FullName, PhoneNumber = dto.PhoneNumber, DeliveryAddress = dto.DeliveryAddress };
+    private static Client ToEntity(ClientCreateUpdateDto dto) => new() { FullName = dto.FullName, PhoneNumber = dto.PhoneNumber, DeliveryAddress = dto.DeliveryAddress };
 }

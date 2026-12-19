@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../FoodDelivery.ServiceDefaults/FoodDelivery.ServiceDefaults.csproj" />
     <PackageReference Include="Bogus" Version="35.6.5" />
     <ProjectReference Include="../FoodDelivery.Contracts/FoodDelivery.Contracts.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />

@@ -40,7 +40,7 @@ public class RestaurantService(
     /// </summary>
     /// <param name="dto">Данные для создания ресторана.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task<RestaurantDto> CreateAsync(RestaurantDto dto, CancellationToken cancellationToken)
+    public async Task<RestaurantDto> CreateAsync(RestaurantCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         Validate(dto);
         var entity = ToEntity(dto);
@@ -54,7 +54,7 @@ public class RestaurantService(
     /// <param name="id">Идентификатор ресторана.</param>
     /// <param name="dto">Новые данные ресторана.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task UpdateAsync(int id, RestaurantDto dto, CancellationToken cancellationToken)
+    public async Task UpdateAsync(int id, RestaurantCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await restaurants.AnyAsync(entity => entity.Id == id, cancellationToken))
             throw new EntityNotFoundException("Сущность не найдена.");
@@ -81,7 +81,7 @@ public class RestaurantService(
             throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private static void Validate(RestaurantDto dto)
+    private static void Validate(RestaurantCreateUpdateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Name) || string.IsNullOrWhiteSpace(dto.Address))
             throw new ArgumentException("Обязательные текстовые поля должны быть заполнены.");
@@ -89,5 +89,5 @@ public class RestaurantService(
 
     private static RestaurantDto ToDto(Restaurant entity) => new(entity.Id, entity.Name, entity.Address, entity.Rating, entity.OpeningTime, entity.ClosingTime);
 
-    private static Restaurant ToEntity(RestaurantDto dto) => new() { Name = dto.Name, Address = dto.Address, Rating = dto.Rating, OpeningTime = dto.OpeningTime, ClosingTime = dto.ClosingTime };
+    private static Restaurant ToEntity(RestaurantCreateUpdateDto dto) => new() { Name = dto.Name, Address = dto.Address, Rating = dto.Rating, OpeningTime = dto.OpeningTime, ClosingTime = dto.ClosingTime };
 }

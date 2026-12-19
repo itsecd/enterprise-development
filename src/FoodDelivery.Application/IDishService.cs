@@ -8,9 +8,9 @@ public interface IDishService
 
     Task<DishDto> GetByIdAsync(int id, CancellationToken cancellationToken);
 
-    Task<DishDto> CreateAsync(DishDto dto, CancellationToken cancellationToken);
+    Task<DishDto> CreateAsync(DishCreateUpdateDto dto, CancellationToken cancellationToken);
 
-    Task UpdateAsync(int id, DishDto dto, CancellationToken cancellationToken);
+    Task UpdateAsync(int id, DishCreateUpdateDto dto, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }

@@ -24,11 +24,11 @@ internal static class DeliveryFactory
 
         return new GeneratedDelivery(
             Guid.NewGuid(),
-            new ClientDto(0, Faker.Name.FullName(), Faker.Phone.PhoneNumber("+7900#######"), Faker.Address.StreetAddress()),
-            new RestaurantDto(0, menu.Restaurant, Faker.Address.StreetAddress(), Faker.Random.Int(35, 50) / 10.0, new(8, 0), new(23, 0)),
-            new CategoryDto(0, menu.Category),
-            new DishDto(0, menu.Dish, Faker.Random.Int(180, 500), price, 0, 0),
-            new OrderDto(0, 0, 0, created, delivered, price * quantity),
-            new OrderItemDto(0, 0, 0, quantity, price));
+            new ClientCreateUpdateDto(Faker.Name.FullName(), Faker.Phone.PhoneNumber("+7900#######"), Faker.Address.StreetAddress()),
+            new RestaurantCreateUpdateDto(menu.Restaurant, Faker.Address.StreetAddress(), Faker.Random.Int(35, 50) / 10.0, new(8, 0), new(23, 0)),
+            new CategoryCreateUpdateDto(menu.Category),
+            new DishCreateUpdateDto(menu.Dish, Faker.Random.Int(180, 500), price, 0, 0),
+            new OrderCreateUpdateDto(0, 0, created, delivered, price * quantity),
+            new OrderItemCreateUpdateDto(0, 0, quantity, price));
     }
 }

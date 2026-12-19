@@ -40,7 +40,7 @@ public class OrderItemService(
     /// </summary>
     /// <param name="dto">Данные для создания позиции заказа.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task<OrderItemDto> CreateAsync(OrderItemDto dto, CancellationToken cancellationToken)
+    public async Task<OrderItemDto> CreateAsync(OrderItemCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await ValidateAsync(dto, cancellationToken);
         var entity = ToEntity(dto);
@@ -54,7 +54,7 @@ public class OrderItemService(
     /// <param name="id">Идентификатор позиции заказа.</param>
     /// <param name="dto">Новые данные позиции заказа.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task UpdateAsync(int id, OrderItemDto dto, CancellationToken cancellationToken)
+    public async Task UpdateAsync(int id, OrderItemCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await orderItems.AnyAsync(entity => entity.Id == id, cancellationToken))
             throw new EntityNotFoundException("Сущность не найдена.");
@@ -77,7 +77,7 @@ public class OrderItemService(
             throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private async Task ValidateAsync(OrderItemDto dto, CancellationToken cancellationToken)
+    private async Task ValidateAsync(OrderItemCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await orders.AnyAsync(entity => entity.Id == dto.OrderId, cancellationToken)
             || !await dishes.AnyAsync(entity => entity.Id == dto.DishId, cancellationToken))
@@ -86,5 +86,5 @@ public class OrderItemService(
 
     private static OrderItemDto ToDto(OrderItem entity) => new(entity.Id, entity.OrderId, entity.DishId, entity.Quantity, entity.UnitPrice);
 
-    private static OrderItem ToEntity(OrderItemDto dto) => new() { OrderId = dto.OrderId, DishId = dto.DishId, Quantity = dto.Quantity, UnitPrice = dto.UnitPrice };
+    private static OrderItem ToEntity(OrderItemCreateUpdateDto dto) => new() { OrderId = dto.OrderId, DishId = dto.DishId, Quantity = dto.Quantity, UnitPrice = dto.UnitPrice };
 }

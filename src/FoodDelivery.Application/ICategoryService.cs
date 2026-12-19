@@ -8,9 +8,9 @@ public interface ICategoryService
 
     Task<CategoryDto> GetByIdAsync(int id, CancellationToken cancellationToken);
 
-    Task<CategoryDto> CreateAsync(CategoryDto dto, CancellationToken cancellationToken);
+    Task<CategoryDto> CreateAsync(CategoryCreateUpdateDto dto, CancellationToken cancellationToken);
 
-    Task UpdateAsync(int id, CategoryDto dto, CancellationToken cancellationToken);
+    Task UpdateAsync(int id, CategoryCreateUpdateDto dto, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }

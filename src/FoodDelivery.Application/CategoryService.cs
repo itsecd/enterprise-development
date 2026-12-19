@@ -38,7 +38,7 @@ public class CategoryService(
     /// </summary>
     /// <param name="dto">Данные для создания категории блюд.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task<CategoryDto> CreateAsync(CategoryDto dto, CancellationToken cancellationToken)
+    public async Task<CategoryDto> CreateAsync(CategoryCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         Validate(dto);
         var entity = ToEntity(dto);
@@ -52,7 +52,7 @@ public class CategoryService(
     /// <param name="id">Идентификатор категории блюд.</param>
     /// <param name="dto">Новые данные категории блюд.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task UpdateAsync(int id, CategoryDto dto, CancellationToken cancellationToken)
+    public async Task UpdateAsync(int id, CategoryCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await categories.AnyAsync(entity => entity.Id == id, cancellationToken))
             throw new EntityNotFoundException("Сущность не найдена.");
@@ -78,7 +78,7 @@ public class CategoryService(
             throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private static void Validate(CategoryDto dto)
+    private static void Validate(CategoryCreateUpdateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
             throw new ArgumentException("Обязательные текстовые поля должны быть заполнены.");
@@ -86,5 +86,5 @@ public class CategoryService(
 
     private static CategoryDto ToDto(DishCategory entity) => new(entity.Id, entity.Name);
 
-    private static DishCategory ToEntity(CategoryDto dto) => new() { Name = dto.Name };
+    private static DishCategory ToEntity(CategoryCreateUpdateDto dto) => new() { Name = dto.Name };
 }

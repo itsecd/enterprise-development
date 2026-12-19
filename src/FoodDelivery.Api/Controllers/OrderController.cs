@@ -35,7 +35,7 @@ public class OrderController(IOrderService service) : ControllerBase
     /// <param name="dto">Данные для создания заказа.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public async Task<ActionResult<OrderDto>> Create(OrderDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<OrderDto>> Create(OrderCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -48,7 +48,7 @@ public class OrderController(IOrderService service) : ControllerBase
     /// <param name="dto">Новые данные заказа.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, OrderDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(int id, OrderCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();

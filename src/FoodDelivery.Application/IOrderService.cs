@@ -8,9 +8,9 @@ public interface IOrderService
 
     Task<OrderDto> GetByIdAsync(int id, CancellationToken cancellationToken);
 
-    Task<OrderDto> CreateAsync(OrderDto dto, CancellationToken cancellationToken);
+    Task<OrderDto> CreateAsync(OrderCreateUpdateDto dto, CancellationToken cancellationToken);
 
-    Task UpdateAsync(int id, OrderDto dto, CancellationToken cancellationToken);
+    Task UpdateAsync(int id, OrderCreateUpdateDto dto, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }

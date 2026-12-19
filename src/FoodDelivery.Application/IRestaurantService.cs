@@ -8,9 +8,9 @@ public interface IRestaurantService
 
     Task<RestaurantDto> GetByIdAsync(int id, CancellationToken cancellationToken);
 
-    Task<RestaurantDto> CreateAsync(RestaurantDto dto, CancellationToken cancellationToken);
+    Task<RestaurantDto> CreateAsync(RestaurantCreateUpdateDto dto, CancellationToken cancellationToken);
 
-    Task UpdateAsync(int id, RestaurantDto dto, CancellationToken cancellationToken);
+    Task UpdateAsync(int id, RestaurantCreateUpdateDto dto, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }

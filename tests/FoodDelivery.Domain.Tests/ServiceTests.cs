@@ -64,7 +64,7 @@ public class ServiceTests : IAsyncLifetime
     [Fact]
     public async Task OrderChangesAreReflectedInAnalytics()
     {
-        var order = new OrderDto(0, 2, 1, DateTimeOffset.Parse("2026-02-01T00:00:00Z"),
+        var order = new OrderCreateUpdateDto(2, 1, DateTimeOffset.Parse("2026-02-01T00:00:00Z"),
             DateTimeOffset.Parse("2026-02-01T00:05:00Z"), 5900m);
 
         var created = await _orders.CreateAsync(order, TestCancellation);
@@ -84,7 +84,7 @@ public class ServiceTests : IAsyncLifetime
         await Assert.ThrowsAsync<EntityConflictException>(() => _clients.DeleteAsync(1, TestCancellation));
         await Assert.ThrowsAsync<EntityNotFoundException>(() => _clients.GetByIdAsync(999, TestCancellation));
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _dishes.CreateAsync(new DishDto(0, "Блюдо", 100, 100m, 999, 1), TestCancellation));
+            _dishes.CreateAsync(new DishCreateUpdateDto("Блюдо", 100, 100m, 999, 1), TestCancellation));
     }
 
     /// <summary>

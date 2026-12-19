@@ -4,7 +4,9 @@ var database = builder.AddPostgres("postgres")
     .WithDataVolume()
     .AddDatabase("FoodDelivery", databaseName: "fooddelivery");
 
-var nats = builder.AddNats("nats");
+var nats = builder.AddNats("nats")
+    .WithJetStream()
+    .WithDataVolume();
 
 var api = builder.AddProject<Projects.FoodDelivery_Api>("food-delivery-api")
     .WithReference(database)

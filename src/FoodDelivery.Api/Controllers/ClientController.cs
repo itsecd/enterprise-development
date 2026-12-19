@@ -35,7 +35,7 @@ public class ClientController(IClientService service) : ControllerBase
     /// <param name="dto">Данные для создания клиента.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public async Task<ActionResult<ClientDto>> Create(ClientDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<ClientDto>> Create(ClientCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -48,7 +48,7 @@ public class ClientController(IClientService service) : ControllerBase
     /// <param name="dto">Новые данные клиента.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, ClientDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(int id, ClientCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();

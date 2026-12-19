@@ -35,7 +35,7 @@ public class CategoryController(ICategoryService service) : ControllerBase
     /// <param name="dto">Данные для создания категории блюд.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPost]
-    public async Task<ActionResult<CategoryDto>> Create(CategoryDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<CategoryDto>> Create(CategoryCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         var created = await service.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -48,7 +48,7 @@ public class CategoryController(ICategoryService service) : ControllerBase
     /// <param name="dto">Новые данные категории блюд.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, CategoryDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(int id, CategoryCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, dto, cancellationToken);
         return NoContent();

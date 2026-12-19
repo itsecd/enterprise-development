@@ -8,9 +8,9 @@ public interface IClientService
 
     Task<ClientDto> GetByIdAsync(int id, CancellationToken cancellationToken);
 
-    Task<ClientDto> CreateAsync(ClientDto dto, CancellationToken cancellationToken);
+    Task<ClientDto> CreateAsync(ClientCreateUpdateDto dto, CancellationToken cancellationToken);
 
-    Task UpdateAsync(int id, ClientDto dto, CancellationToken cancellationToken);
+    Task UpdateAsync(int id, ClientCreateUpdateDto dto, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }

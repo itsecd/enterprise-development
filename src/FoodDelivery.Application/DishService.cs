@@ -42,7 +42,7 @@ public class DishService(
     /// </summary>
     /// <param name="dto">Данные для создания блюда.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task<DishDto> CreateAsync(DishDto dto, CancellationToken cancellationToken)
+    public async Task<DishDto> CreateAsync(DishCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await ValidateAsync(dto, cancellationToken);
         var entity = ToEntity(dto);
@@ -56,7 +56,7 @@ public class DishService(
     /// <param name="id">Идентификатор блюда.</param>
     /// <param name="dto">Новые данные блюда.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task UpdateAsync(int id, DishDto dto, CancellationToken cancellationToken)
+    public async Task UpdateAsync(int id, DishCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await dishes.AnyAsync(entity => entity.Id == id, cancellationToken))
             throw new EntityNotFoundException("Сущность не найдена.");
@@ -82,7 +82,7 @@ public class DishService(
             throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private async Task ValidateAsync(DishDto dto, CancellationToken cancellationToken)
+    private async Task ValidateAsync(DishCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
             throw new ArgumentException("Обязательные текстовые поля должны быть заполнены.");
@@ -94,5 +94,5 @@ public class DishService(
 
     private static DishDto ToDto(Dish entity) => new(entity.Id, entity.Name, entity.Weight, entity.Price, entity.CategoryId, entity.RestaurantId);
 
-    private static Dish ToEntity(DishDto dto) => new() { Name = dto.Name, Weight = dto.Weight, Price = dto.Price, CategoryId = dto.CategoryId, RestaurantId = dto.RestaurantId };
+    private static Dish ToEntity(DishCreateUpdateDto dto) => new() { Name = dto.Name, Weight = dto.Weight, Price = dto.Price, CategoryId = dto.CategoryId, RestaurantId = dto.RestaurantId };
 }

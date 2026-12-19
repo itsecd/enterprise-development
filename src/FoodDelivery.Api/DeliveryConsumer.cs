@@ -2,6 +2,8 @@ using System.Text.Json;
 using FoodDelivery.Contracts;
 using FoodDelivery.Infrastructure;
 using NATS.Client.Core;
+using NATS.Client.JetStream;
+using NATS.Client.JetStream.Models;
 
 namespace FoodDelivery.Api;
 
@@ -18,10 +20,21 @@ internal sealed class DeliveryConsumer(
             try
             {
                 await connection.ConnectAsync();
-                logger.LogInformation("Подключение к NATS установлено");
+                var jetStream = new NatsJSContext(connection);
+                var stream = await jetStream.CreateStreamAsync(new StreamConfig("DELIVERIES", [GeneratedDelivery.Subject])
+                {
+                    Storage = StreamConfigStorage.File,
+                    Retention = StreamConfigRetention.Workqueue
+                }, stoppingToken);
+                var consumer = await stream.CreateOrUpdateConsumerAsync(new ConsumerConfig("delivery-api")
+                {
+                    AckPolicy = ConsumerConfigAckPolicy.Explicit,
+                    MaxAckPending = 1
+                }, stoppingToken);
+
+                logger.LogInformation("Подписка на заказы в JetStream установлена");
                 delay = 1;
-                await foreach (var message in connection.SubscribeAsync<byte[]>(
-                    GeneratedDelivery.Subject, queueGroup: "delivery-api", cancellationToken: stoppingToken))
+                await foreach (var message in consumer.ConsumeAsync<byte[]>(cancellationToken: stoppingToken))
                 {
                     await HandleAsync(message, stoppingToken);
                 }
@@ -36,7 +49,7 @@ internal sealed class DeliveryConsumer(
         }
     }
 
-    private async Task HandleAsync(NatsMsg<byte[]> message, CancellationToken token)
+    private async Task HandleAsync(INatsJSMsg<byte[]> message, CancellationToken token)
     {
         try
         {
@@ -47,12 +60,17 @@ internal sealed class DeliveryConsumer(
             await using var scope = scopes.CreateAsyncScope();
             var importer = scope.ServiceProvider.GetRequiredService<DeliveryImporter>();
             await importer.ImportAsync(delivery, token);
-            if (message.ReplyTo is not null)
-                await message.ReplyAsync(delivery.MessageId.ToString(), cancellationToken: token);
+            await message.AckAsync(cancellationToken: token);
+        }
+        catch (JsonException exception)
+        {
+            logger.LogError(exception, "Некорректный контракт заказа");
+            await message.AckTerminateAsync(cancellationToken: token);
         }
         catch (Exception exception) when (!token.IsCancellationRequested)
         {
-            logger.LogError(exception, "Ошибка обработки заказа из NATS");
+            logger.LogError(exception, "Не удалось обработать заказ. JetStream повторит доставку");
+            await message.NakAsync(new AckOpts { NakDelay = TimeSpan.FromSeconds(5) }, token);
         }
     }
 }

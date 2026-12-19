@@ -42,7 +42,7 @@ public class OrderService(
     /// </summary>
     /// <param name="dto">Данные для создания заказа.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task<OrderDto> CreateAsync(OrderDto dto, CancellationToken cancellationToken)
+    public async Task<OrderDto> CreateAsync(OrderCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         await ValidateAsync(dto, cancellationToken);
         var entity = ToEntity(dto);
@@ -56,7 +56,7 @@ public class OrderService(
     /// <param name="id">Идентификатор заказа.</param>
     /// <param name="dto">Новые данные заказа.</param>
     /// <param name="cancellationToken">Токен отмены операции.</param>
-    public async Task UpdateAsync(int id, OrderDto dto, CancellationToken cancellationToken)
+    public async Task UpdateAsync(int id, OrderCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await orders.AnyAsync(entity => entity.Id == id, cancellationToken))
             throw new EntityNotFoundException("Сущность не найдена.");
@@ -82,7 +82,7 @@ public class OrderService(
             throw new EntityNotFoundException("Сущность не найдена.");
     }
 
-    private async Task ValidateAsync(OrderDto dto, CancellationToken cancellationToken)
+    private async Task ValidateAsync(OrderCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         if (!await clients.AnyAsync(entity => entity.Id == dto.ClientId, cancellationToken)
             || !await restaurants.AnyAsync(entity => entity.Id == dto.RestaurantId, cancellationToken))
@@ -91,7 +91,7 @@ public class OrderService(
 
     private static OrderDto ToDto(Order entity) => new(entity.Id, entity.ClientId, entity.RestaurantId, entity.CreatedAt, entity.DeliveredAt, entity.TotalAmount);
 
-    private static Order ToEntity(OrderDto dto) => new()
+    private static Order ToEntity(OrderCreateUpdateDto dto) => new()
     {
         ClientId = dto.ClientId,
         RestaurantId = dto.RestaurantId,
