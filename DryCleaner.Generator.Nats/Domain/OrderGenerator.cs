@@ -1,16 +1,16 @@
-using Bogus;
+п»їusing Bogus;
 using DryCleaner.Application.Contracts.DTOs.Order;
 using DryCleaner.Shared.Enums;
 
 namespace DryCleaner.Generator.Nats.Domain;
 
 /// <summary>
-/// Создаёт контракты заказов химчистки
+/// РЎРѕР·РґР°С‘С‚ РєРѕРЅС‚СЂР°РєС‚С‹ Р·Р°РєР°Р·РѕРІ С…РёРјС‡РёСЃС‚РєРё
 /// </summary>
 internal static class OrderGenerator
 {
     /// <summary>
-    /// Уникальные пары клиента и изделия
+    /// РЈРЅРёРєР°Р»СЊРЅС‹Рµ РїР°СЂС‹ РєР»РёРµРЅС‚Р° Рё РёР·РґРµР»РёСЏ
     /// </summary>
     private static readonly (int CustomerId, int ItemId)[] SeedPairs =
     [
@@ -32,7 +32,7 @@ internal static class OrderGenerator
     ];
 
     /// <summary>
-    /// Генерирует одну партию заказов с датой приёма за последнюю неделю
+    /// Р“РµРЅРµСЂРёСЂСѓРµС‚ РѕРґРЅСѓ РїР°СЂС‚РёСЋ Р·Р°РєР°Р·РѕРІ СЃ РґР°С‚РѕР№ РїСЂРёС‘РјР° Р·Р° РїРѕСЃР»РµРґРЅСЋСЋ РЅРµРґРµР»СЋ
     /// </summary>
     public static List<OrderCreateUpdateDto> Generate(int count)
     {

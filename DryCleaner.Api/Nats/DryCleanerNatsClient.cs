@@ -1,11 +1,11 @@
-using DryCleaner.Application.Contracts.Interfaces;
+п»їusing DryCleaner.Application.Contracts.Interfaces;
 using DryCleaner.Application.Contracts.Nats;
 using NATS.Client.Core;
 
 namespace DryCleaner.Api.Nats;
 
 /// <summary>
-/// При запуске API запрашивает поток заказов и передаёт их прикладному сервису
+/// РџСЂРё Р·Р°РїСѓСЃРєРµ API Р·Р°РїСЂР°С€РёРІР°РµС‚ РїРѕС‚РѕРє Р·Р°РєР°Р·РѕРІ Рё РїРµСЂРµРґР°С‘С‚ РёС… РїСЂРёРєР»Р°РґРЅРѕРјСѓ СЃРµСЂРІРёСЃСѓ
 /// </summary>
 public sealed class DryCleanerNatsClient(
     INatsConnection connection,
@@ -36,9 +36,9 @@ public sealed class DryCleanerNatsClient(
                 await foreach (var message in responses)
                 {
                     message.EnsureSuccess();
-                    var batch = message.Data ?? throw new InvalidOperationException("Пустой ответ генератора");
+                    var batch = message.Data ?? throw new InvalidOperationException("РџСѓСЃС‚РѕР№ РѕС‚РІРµС‚ РіРµРЅРµСЂР°С‚РѕСЂР°");
 
-                    logger.LogInformation("Получено заказов: {Count}. Последняя партия: {IsFinal}",
+                    logger.LogInformation("РџРѕР»СѓС‡РµРЅРѕ Р·Р°РєР°Р·РѕРІ: {Count}. РџРѕСЃР»РµРґРЅСЏСЏ РїР°СЂС‚РёСЏ: {IsFinal}",
                         batch.Orders.Count, batch.IsFinal);
 
                     await using var scope = scopeFactory.CreateAsyncScope();
@@ -57,7 +57,7 @@ public sealed class DryCleanerNatsClient(
                         {
                             skipped++;
                             logger.LogWarning(ex,
-                                "Пропущен заказ клиента {CustomerId} на изделие {ItemId}",
+                                "РџСЂРѕРїСѓС‰РµРЅ Р·Р°РєР°Р· РєР»РёРµРЅС‚Р° {CustomerId} РЅР° РёР·РґРµР»РёРµ {ItemId}",
                                 order.CustomerId, order.ItemId);
                         }
                     }
@@ -73,7 +73,7 @@ public sealed class DryCleanerNatsClient(
             }
             catch (NatsNoRespondersException) when (saved == 0 && skipped == 0)
             {
-                logger.LogWarning("Генератор ещё не подписался на запросы");
+                logger.LogWarning("Р“РµРЅРµСЂР°С‚РѕСЂ РµС‰С‘ РЅРµ РїРѕРґРїРёСЃР°Р»СЃСЏ РЅР° Р·Р°РїСЂРѕСЃС‹");
                 await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -82,19 +82,19 @@ public sealed class DryCleanerNatsClient(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Ошибка импорта заказов через NATS. Сохранено заказов: {Saved}", saved);
+                logger.LogError(ex, "РћС€РёР±РєР° РёРјРїРѕСЂС‚Р° Р·Р°РєР°Р·РѕРІ С‡РµСЂРµР· NATS. РЎРѕС…СЂР°РЅРµРЅРѕ Р·Р°РєР°Р·РѕРІ: {Saved}", saved);
                 return;
             }
         }
 
         if (receivedFinalBatch)
         {
-            logger.LogInformation("Импорт заказов через NATS завершён. Сохранено: {Saved}, пропущено: {Skipped}",
+            logger.LogInformation("РРјРїРѕСЂС‚ Р·Р°РєР°Р·РѕРІ С‡РµСЂРµР· NATS Р·Р°РІРµСЂС€С‘РЅ. РЎРѕС…СЂР°РЅРµРЅРѕ: {Saved}, РїСЂРѕРїСѓС‰РµРЅРѕ: {Skipped}",
                 saved, skipped);
         }
         else
         {
-            logger.LogWarning("Поток NATS завершился до последней партии. Сохранено заказов: {Saved}", saved);
+            logger.LogWarning("РџРѕС‚РѕРє NATS Р·Р°РІРµСЂС€РёР»СЃСЏ РґРѕ РїРѕСЃР»РµРґРЅРµР№ РїР°СЂС‚РёРё. РЎРѕС…СЂР°РЅРµРЅРѕ Р·Р°РєР°Р·РѕРІ: {Saved}", saved);
         }
     }
 }

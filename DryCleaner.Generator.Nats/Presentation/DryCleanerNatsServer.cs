@@ -1,11 +1,11 @@
-using DryCleaner.Application.Contracts.Nats;
+п»їusing DryCleaner.Application.Contracts.Nats;
 using DryCleaner.Generator.Nats.Domain;
 using NATS.Client.Core;
 
 namespace DryCleaner.Generator.Nats.Presentation;
 
 /// <summary>
-/// Принимает запросы API на генерацию заказов и отвечает несколькими сообщениями NATS
+/// РџСЂРёРЅРёРјР°РµС‚ Р·Р°РїСЂРѕСЃС‹ API РЅР° РіРµРЅРµСЂР°С†РёСЋ Р·Р°РєР°Р·РѕРІ Рё РѕС‚РІРµС‡Р°РµС‚ РЅРµСЃРєРѕР»СЊРєРёРјРё СЃРѕРѕР±С‰РµРЅРёСЏРјРё NATS
 /// </summary>
 public sealed class DryCleanerNatsServer(
     INatsConnection connection,
@@ -21,7 +21,7 @@ public sealed class DryCleanerNatsServer(
 
         if (batchSize <= 0 || payloadLimit <= 0 || waitTime < 0)
         {
-            throw new InvalidOperationException("Некорректная конфигурация генератора заказов.");
+            throw new InvalidOperationException("РќРµРєРѕСЂСЂРµРєС‚РЅР°СЏ РєРѕРЅС„РёРіСѓСЂР°С†РёСЏ РіРµРЅРµСЂР°С‚РѕСЂР° Р·Р°РєР°Р·РѕРІ.");
         }
 
         await foreach (var request in connection.SubscribeAsync<byte[]>(
@@ -30,7 +30,7 @@ public sealed class DryCleanerNatsServer(
         {
             if (string.IsNullOrEmpty(request.ReplyTo))
             {
-                logger.LogWarning("В запросе заказов отсутствует адрес для ответов");
+                logger.LogWarning("Р’ Р·Р°РїСЂРѕСЃРµ Р·Р°РєР°Р·РѕРІ РѕС‚СЃСѓС‚СЃС‚РІСѓРµС‚ Р°РґСЂРµСЃ РґР»СЏ РѕС‚РІРµС‚РѕРІ");
                 continue;
             }
 
@@ -40,13 +40,13 @@ public sealed class DryCleanerNatsServer(
             }
             catch (NatsException ex)
             {
-                logger.LogError(ex, "Ошибка отправки партии заказов через NATS");
+                logger.LogError(ex, "РћС€РёР±РєР° РѕС‚РїСЂР°РІРєРё РїР°СЂС‚РёРё Р·Р°РєР°Р·РѕРІ С‡РµСЂРµР· NATS");
             }
         }
     }
 
     /// <summary>
-    /// Отправляет партии в тему ответа текущего запроса
+    /// РћС‚РїСЂР°РІР»СЏРµС‚ РїР°СЂС‚РёРё РІ С‚РµРјСѓ РѕС‚РІРµС‚Р° С‚РµРєСѓС‰РµРіРѕ Р·Р°РїСЂРѕСЃР°
     /// </summary>
     private static async Task GetOrdersStreamAsync(
         NatsMsg<byte[]> request, int batchSize, int payloadLimit, int waitTime, CancellationToken token)

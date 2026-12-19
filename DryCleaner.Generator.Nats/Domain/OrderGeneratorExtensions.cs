@@ -1,15 +1,15 @@
-using Bogus;
+п»їusing Bogus;
 using System.Runtime.CompilerServices;
 
 namespace DryCleaner.Generator.Nats.Domain;
 
 /// <summary>
-/// Расширения Bogus для позиционных записей
+/// Р Р°СЃС€РёСЂРµРЅРёСЏ Bogus РґР»СЏ РїРѕР·РёС†РёРѕРЅРЅС‹С… Р·Р°РїРёСЃРµР№
 /// </summary>
 internal static class OrderGeneratorExtensions
 {
     /// <summary>
-    /// Создаёт экземпляр записи
+    /// РЎРѕР·РґР°С‘С‚ СЌРєР·РµРјРїР»СЏСЂ Р·Р°РїРёСЃРё
     /// </summary>
     public static Faker<T> WithRecord<T>(this Faker<T> faker) where T : class =>
         faker.CustomInstantiator(_ => (T)RuntimeHelpers.GetUninitializedObject(typeof(T)));

@@ -1,14 +1,14 @@
-using DryCleaner.Application.Contracts.DTOs.Order;
+п»їusing DryCleaner.Application.Contracts.DTOs.Order;
 
 namespace DryCleaner.Application.Contracts.Nats;
 
 /// <summary>
-/// Один ответ генератора на запрос потока заказов через NATS
+/// РћРґРёРЅ РѕС‚РІРµС‚ РіРµРЅРµСЂР°С‚РѕСЂР° РЅР° Р·Р°РїСЂРѕСЃ РїРѕС‚РѕРєР° Р·Р°РєР°Р·РѕРІ С‡РµСЂРµР· NATS
 /// </summary>
 public sealed record OrderStreamResponse(List<OrderCreateUpdateDto> Orders, bool IsFinal)
 {
     /// <summary>
-    /// Тема для запроса заказов
+    /// РўРµРјР° РґР»СЏ Р·Р°РїСЂРѕСЃР° Р·Р°РєР°Р·РѕРІ
     /// </summary>
     public const string Subject = "drycleaner.orders.stream";
 }
