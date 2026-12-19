@@ -5,8 +5,10 @@
     <Project Path="src/AutoService.Application/AutoService.Application.csproj" />
     <Project Path="src/AutoService.Contracts/AutoService.Contracts.csproj" />
     <Project Path="src/AutoService.Domain/AutoService.Domain.csproj" />
+    <Project Path="src/AutoService.Generator/AutoService.Generator.csproj" />
     <Project Path="src/AutoService.Infrastructure.InMemory/AutoService.Infrastructure.InMemory.csproj" />
     <Project Path="src/AutoService.Infrastructure.MsSqlServer/AutoService.Infrastructure.MsSqlServer.csproj" />
+    <Project Path="src/AutoService.Infrastructure.Nats/AutoService.Infrastructure.Nats.csproj" />
     <Project Path="src/AutoService.ServiceDefaults/AutoService.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
