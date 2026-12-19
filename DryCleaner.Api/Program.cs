@@ -1,6 +1,7 @@
 ﻿using System.Text.Json.Serialization;
 using System.Globalization;
 using System.Reflection;
+using DryCleaner.Api.Nats;
 using DryCleaner.Application.Contracts.Interfaces;
 using DryCleaner.Domain.Entities;
 using DryCleaner.Domain.Repositories;
@@ -17,6 +18,18 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 builder.AddNpgsqlDbContext<DryCleanerDbContext>("drycleanerdb");
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("nats")))
+{
+    builder.AddNatsClient("nats", options => options with
+    {
+        RetryOnInitialConnect = true,
+        MaxReconnectRetry = -1,
+        ReconnectWaitMin = TimeSpan.FromSeconds(1),
+        ReconnectWaitMax = TimeSpan.FromSeconds(10)
+    });
+    builder.Services.AddHostedService<DryCleanerNatsClient>();
+}
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

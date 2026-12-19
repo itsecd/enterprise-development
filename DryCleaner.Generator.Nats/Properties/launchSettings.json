@@ -1,0 +1,13 @@
+{
+    "profiles": {
+        "DryCleaner.Generator.Nats": {
+            "commandName": "Project",
+            "launchBrowser": true,
+            "launchUrl": "health",
+            "environmentVariables": {
+                "ASPNETCORE_ENVIRONMENT": "Development"
+            },
+            "applicationUrl": "https://localhost:61110;http://localhost:61111"
+        }
+    }
+}
