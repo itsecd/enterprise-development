@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FitnessClub.Api.Middleware;
 using FitnessClub.Api.Messaging;
 using FitnessClub.Application.Services;
@@ -11,7 +12,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
-builder.Services.AddControllers();
+// Enum-ы сериализуются строками ("Male"/"Female"): так их отправляет Blazor-клиент.
+// JsonStringEnumConverter принимает и строку, и число, поэтому существующие
+// клиенты, отправляющие числа, продолжают работать.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 // Фоновый consumer Kafka: читает контракты из топика и сохраняет их в SQL Server.
 builder.Services.AddHostedService<KafkaBookingConsumer>();
 builder.Services.AddEndpointsApiExplorer();

@@ -13,12 +13,14 @@ public class AnalyticsController : ControllerBase
 {
     private readonly IAnalyticsService _service;
     private readonly ILogger<AnalyticsController> _logger;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>Создаёт контроллер аналитики.</summary>
     /// <param name="service">Сервис аналитики.</param>
     /// <param name="logger">Журнал.</param>
-    public AnalyticsController(IAnalyticsService service, ILogger<AnalyticsController> logger)
-        => (_service, _logger) = (service, logger);
+    /// <param name="timeProvider">Поставщик времени (для «сейчас» по умолчанию).</param>
+    public AnalyticsController(IAnalyticsService service, ILogger<AnalyticsController> logger, TimeProvider timeProvider)
+        => (_service, _logger, _timeProvider) = (service, logger, timeProvider);
 
     /// <summary>Тренеры со стажем не менее заданного (по умолчанию 5 лет).</summary>
     /// <param name="minYears">Минимальный стаж в годах.</param>
@@ -37,7 +39,7 @@ public class AnalyticsController : ControllerBase
 
     /// <summary>Доступность зала на указанный момент времени.</summary>
     /// <param name="hallName">Название зала.</param>
-    /// <param name="at">Момент времени проверки.</param>
+    /// <param name="at">Момент времени проверки; если не задан — берётся текущее время.</param>
     /// <param name="ct">Токен отмены.</param>
     /// <response code="200">Успешно.</response>
     [HttpGet("halls/{hallName}/availability")]
@@ -45,10 +47,13 @@ public class AnalyticsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<HallAvailabilityDto>> HallAvailability(
-        string hallName, [FromQuery] DateTime at, CancellationToken ct)
+        string hallName, [FromQuery] DateTime? at = null, CancellationToken ct = default)
     {
-        _logger.LogInformation("Аналитика: доступность зала {HallName} на {At}", hallName, at);
-        return Ok(await _service.CheckHallAvailabilityAsync(hallName, at, ct));
+        // Параметр опционален: без него зал проверяется на текущий момент,
+        // а не на 01.01.0001, в которое раньше биндился отсутствующий параметр.
+        var moment = at ?? _timeProvider.GetLocalNow().DateTime;
+        _logger.LogInformation("Аналитика: доступность зала {HallName} на {At}", hallName, moment);
+        return Ok(await _service.CheckHallAvailabilityAsync(hallName, moment, ct));
     }
 
     /// <summary>Клиенты с просроченным абонементом (по ФИО).</summary>

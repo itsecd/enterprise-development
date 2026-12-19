@@ -12,9 +12,10 @@ namespace FitnessClub.Api.Messaging;
 /// <c>fitnessclub-bookings</c> (куда их публикует сервис генерации), проверяет
 /// существование связанных клиента и тренера и сохраняет записи в SQL Server.
 /// Обработка идемпотентна по <c>Booking.Id</c>; offset подтверждается после
-/// успешной транзакции БД. Сообщение, не поддающееся сохранению после
-/// <see cref="MaxAttempts"/> попыток, пропускается (offset коммитится) с ошибкой
-/// в журнале, чтобы одно плохое сообщение не блокировало партицию.
+/// успешной транзакции БД. Повторяются только временные сбои (например, БД);
+/// фатальные сообщения — нечитаемый JSON и записи без существующих клиента/тренера —
+/// пропускаются сразу (offset коммитится) с ошибкой в журнале, чтобы одно плохое
+/// сообщение не блокировало партицию и не расходовало попытки.
 /// </summary>
 public sealed class KafkaBookingConsumer(
     IConfiguration configuration,
@@ -131,9 +132,16 @@ public sealed class KafkaBookingConsumer(
                 var clientExists = await db.Clients.AnyAsync(x => x.Id == dto.ClientId, stoppingToken);
                 var trainerExists = await db.Trainers.AnyAsync(x => x.Id == dto.TrainerId, stoppingToken);
                 if (!clientExists || !trainerExists)
-                    throw new InvalidOperationException(
-                        $"Не найдены клиент/тренер для записи {dto.Id} " +
-                        $"(client={dto.ClientId}, trainer={dto.TrainerId}).");
+                {
+                    // Фатальная ошибка домена: запись ссылается на несуществующего клиента/тренера.
+                    // Повтор не изменит результат, поэтому сообщение пропускается сразу,
+                    // не расходуя MaxAttempts (они нужны для временных сбоев, например БД).
+                    logger.LogError(
+                        "Не найдены клиент/тренер для записи {BookingId} (client={ClientId}, trainer={TrainerId}, offset {Offset}). Пропускаю сообщение.",
+                        dto.Id, dto.ClientId, dto.TrainerId, result.Offset);
+                    consumer.Commit(result);
+                    return;
+                }
 
                 db.Bookings.Add(new Booking
                 {

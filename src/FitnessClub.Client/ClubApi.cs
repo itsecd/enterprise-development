@@ -6,7 +6,7 @@ using FitnessClub.Contracts.Dto;
 
 namespace FitnessClub.Client;
 
-internal sealed record ApiProblem(string? Detail, Dictionary<string, string[]>? Errors);
+internal sealed record ApiProblem(string? Title, string? Detail, Dictionary<string, string[]>? Errors);
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(ApiProblem))]
@@ -59,13 +59,24 @@ internal sealed class ClubApi(HttpClient http)
             return;
         }
 
+        // Ошибки валидации [ApiController] приходят с Content-Type application/json
+        // (контроллеры помечены [Produces("application/json")]), а ошибки из
+        // ExceptionHandlingMiddleware — с application/problem+json. Разбираем оба
+        // формата, чтобы показывать текст ошибки, а не только код статуса.
         string? detail = null;
-        if (response.Content.Headers.ContentType?.MediaType == "application/problem+json")
+        if (response.Content.Headers.ContentType?.MediaType is "application/problem+json" or "application/json")
         {
-            var problem = await response.Content.ReadFromJsonAsync(ClubJson.Default.ApiProblem);
-            detail = problem?.Errors is { Count: > 0 } errors
-                ? string.Join(" ", errors.Values.SelectMany(values => values))
-                : problem?.Detail;
+            try
+            {
+                var problem = await response.Content.ReadFromJsonAsync(ClubJson.Default.ApiProblem);
+                detail = problem?.Errors is { Count: > 0 } errors
+                    ? string.Join(" ", errors.Values.SelectMany(values => values))
+                    : problem?.Detail ?? problem?.Title;
+            }
+            catch (JsonException)
+            {
+                // Тело не похоже на ProblemDetails — останется общий текст ошибки.
+            }
         }
 
         throw new HttpRequestException(detail ?? $"Сервер вернул ошибку {(int)response.StatusCode}.",
