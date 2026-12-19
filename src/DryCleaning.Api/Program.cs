@@ -1,3 +1,4 @@
+using DryCleaning.Api.Grpc;
 using DryCleaning.Application;
 using DryCleaning.Infrastructure;
 using DryCleaning.Infrastructure.Data;
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services.AddControllers();
+builder.Services.AddGrpc();
 builder.Services.AddOpenApi();
 
 builder.AddNpgsqlDbContext<DryCleaningDbContext>("drycleaningdb");
@@ -34,5 +36,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGrpcService<DryCleaningIngestionGrpcService>();
 
 app.Run();
