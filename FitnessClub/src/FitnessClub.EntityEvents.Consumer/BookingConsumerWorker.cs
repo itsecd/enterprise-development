@@ -36,7 +36,6 @@ internal sealed class BookingConsumerWorker(
                 }
                 catch (KafkaException exception) when (CanResume(exception))
                 {
-                    // После сбоя DLT или Commit чтение следующей записи могло бы пропустить текущий offset.
                     logger.LogWarning(exception, "Возобновляем чтение с подтверждённых смещений группы {Group}",
                         _settings.ConsumerGroupId);
                     consumer.Unsubscribe();
