@@ -1,77 +1,51 @@
 using Confluent.Kafka;
 using FitnessClub.Contracts.Interfaces;
+using FitnessClub.Contracts.Messaging;
 using FitnessClub.Infrastructure.Kafka.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace FitnessClub.Infrastructure.Kafka;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddKafkaConfiguration(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddKafkaConfiguration(
+        this IServiceCollection services, IConfiguration configuration)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
-        services.AddSingleton(
-            KafkaConfigurationLoader.LoadConnection(configuration));
-        services.AddSingleton(
-            KafkaConfigurationLoader.LoadCatalog(configuration));
+        services.AddOptions<KafkaOptions>()
+            .Bind(configuration.GetSection("Kafka"))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.BookingTopic) &&
+                !string.IsNullOrWhiteSpace(o.DeadLetterTopic) && o.BookingTopic != o.DeadLetterTopic,
+                "Укажите два разных топика Kafka.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.ConsumerGroupId),
+                "Не указана группа потребителя Kafka.")
+            .Validate(o => o.Partitions > 0 && o.ReplicationFactor > 0,
+                "Число партиций и фактор репликации должны быть положительными.")
+            .Validate(o => o.MaxProcessingRetries is >= 0 and <= 10 && o.RetryDelaySeconds is >= 1 and <= 10,
+                "Допустимо от 0 до 10 повторов с задержкой от 1 до 10 секунд.")
+            .ValidateOnStart();
         return services;
     }
 
-    public static IServiceCollection AddEntityEventPublisher<TDto>(
-        this IServiceCollection services,
-        string streamName)
+    public static void AddBookingProducer(this IHostApplicationBuilder builder)
     {
-        services.AddSingleton<IEntityEventPublisher<TDto>>(serviceProvider =>
+        builder.AddKafkaProducer<string, string>("kafka", configureSettings: settings =>
         {
-            var stream = serviceProvider.GetRequiredService<KafkaTopicCatalog>().GetStream(streamName);
-            return new KafkaEntityEventPublisher<TDto>(
-                serviceProvider.GetRequiredService<IProducer<string, string>>(),
-                stream.Main.Name,
-                serviceProvider.GetRequiredService<ILogger<KafkaEntityEventPublisher<TDto>>>());
+            settings.Config.EnableIdempotence = true;
+            settings.Config.Acks = Acks.All;
+            settings.Config.AllowAutoCreateTopics = false;
+            settings.Config.MessageTimeoutMs = 30000;
         });
-        return services;
     }
 
-    public static IHostApplicationBuilder AddEntityEventConsumer<TDto, THandler>(
-    this IHostApplicationBuilder builder,
-    string streamName)
-    where THandler : class, IEntityEventHandler<TDto>
-    {
-        builder.AddKeyedKafkaConsumer<string, string>(
-            streamName,
-            configureSettings: settings =>
-            {
-                settings.ConnectionString = builder.Configuration.GetConnectionString("kafka");
-                settings.Config.GroupId = builder.Configuration
-                [
-                    $"Kafka:Streams:{streamName}:Consumer:GroupId"
-                ];
-            });
-        var services = builder.Services;
-        services.AddSingleton<IEntityEventHandler<TDto>, THandler>();
-        services.TryAddSingleton<KafkaFailurePublisher>();
-        services.AddHostedService(serviceProvider =>
-        {
-            var stream = serviceProvider
-                .GetRequiredService<KafkaTopicCatalog>()
-                .GetStream(streamName);
-            return new KafkaConsumerWorker<TDto>(
-                serviceProvider.GetRequiredKeyedService<IConsumer<string, string>>(streamName),
-                stream,
-                serviceProvider.GetRequiredService<ILogger<KafkaConsumerWorker<TDto>>>(),
-                serviceProvider.GetRequiredService<IEntityEventHandler<TDto>>(),
-                serviceProvider.GetRequiredService<KafkaFailurePublisher>());
-        });
-
-        return builder;
-    }
-    public static IServiceCollection AddKafkaTopicInitializer(this IServiceCollection services)
-    {
+    public static IServiceCollection AddKafkaTopicInitializer(this IServiceCollection services) =>
         services.AddSingleton<KafkaTopicInitializer>();
-        return services;
+    public static IServiceCollection AddEntityEventPublisher<TDto>(
+        this IServiceCollection services, string streamName)
+    {
+        if (streamName != KafkaStreams.Bookings)
+            throw new ArgumentException("Неизвестный поток Kafka.", nameof(streamName));
+        return services.AddSingleton<IEntityEventPublisher<TDto>, DisabledEventPublisher<TDto>>();
     }
 }
