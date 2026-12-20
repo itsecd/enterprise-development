@@ -1,0 +1,135 @@
+﻿@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
+@inject IDialogService DialogService
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Клиенты</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Outlined" OnClick="RefreshCollectionAsync" Disabled="_loading" Class="mr-2">Обновить</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateModal" Disabled="_loading">Создать</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+
+    <MudCardContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+
+        <MudTable T="HotelClientDto" Items="_clients" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
+            <HeaderContent>
+                <MudTh>Действия</MudTh>
+                <MudTh>Номер паспорта</MudTh>
+                <MudTh>Фамилия</MudTh>
+                <MudTh>Имя</MudTh>
+                <MudTh>Отчество</MudTh>
+                <MudTh>Дата рождения</MudTh>
+                <MudTh>Гражданство</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>
+                    <MudMenu Label="Действия" Variant="Variant.Outlined" Size="Size.Small" EndIcon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Secondary" Disabled="_loading">
+                        <MudMenuItem OnClick="@(() => OpenEditModal(context))">Редактировать</MudMenuItem>
+                        <MudMenuItem OnClick="@(() => DeleteClientAsync(context))">Удалить</MudMenuItem>
+                    </MudMenu>
+                </MudTd>
+                <MudTd DataLabel="Номер паспорта">@context.PassportNumber</MudTd>
+                <MudTd DataLabel="Фамилия">@context.LastName</MudTd>
+                <MudTd DataLabel="Имя">@context.FirstName</MudTd>
+                <MudTd DataLabel="Отчество">@context.MiddleName</MudTd>
+                <MudTd DataLabel="Дата рождения">@context.BirthDate.ToString("dd.MM.yyyy")</MudTd>
+                <MudTd DataLabel="Гражданство">@context.Citizenship</MudTd>
+            </RowTemplate>
+
+            <NoRecordsContent>
+                <MudText>Нет данных</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private IList<HotelClientDto> _clients = [];
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await RefreshCollectionAsync();
+
+    private async Task RefreshCollectionAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _clients = await HotelApi.GetAllHotelClientsAsync();
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось загрузить клиентов";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OpenCreateModal()
+    {
+        var dialog = await DialogService.ShowAsync<HotelClientCreateEditModal>("Новый клиент");
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await RefreshCollectionAsync();
+    }
+
+    private async Task OpenEditModal(HotelClientDto client)
+    {
+        var parameters = new DialogParameters<HotelClientCreateEditModal>
+        {
+            { x => x.ClientToEdit, client }
+        };
+
+        var dialog = await DialogService.ShowAsync<HotelClientCreateEditModal>("Изменить клиента", parameters);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await RefreshCollectionAsync();
+    }
+
+    private async Task DeleteClientAsync(HotelClientDto client)
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            await HotelApi.DeleteHotelClientAsync(client.Id);
+            await RefreshCollectionAsync();
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            _error = ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось удалить клиента";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось удалить клиента";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

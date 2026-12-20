@@ -1,0 +1,114 @@
+﻿@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+
+        <MudForm @ref="_form">
+            <MudTextField Label="Номер паспорта" @bind-Value="_model.PassportNumber" Required MaxLength="8" />
+
+            <MudTextField Label="Фамилия" @bind-Value="_model.LastName" Required MaxLength="100" Class="mt-3" />
+
+            <MudTextField Label="Имя" @bind-Value="_model.FirstName" Required MaxLength="100" Class="mt-3" />
+
+            <MudTextField Label="Отчество" @bind-Value="_model.MiddleName" MaxLength="100" Class="mt-3" />
+
+            <MudDatePicker Label="Дата рождения" @bind-Date="_birthDate" Required MaxDate="@DateTime.Today" Class="mt-3" />
+
+            <MudTextField Label="Гражданство" @bind-Value="_model.Citizenship" Required MaxLength="100" Class="mt-3" />
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_saving">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitAsync" Disabled="_saving">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public HotelClientDto? ClientToEdit { get; set; }
+
+    private CreateHotelClientDto _model = new();
+    private MudForm _form = default!;
+    private DateTime? _birthDate;
+    private string? _error;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        if (ClientToEdit is not null)
+        {
+            _model = new CreateHotelClientDto
+            {
+                PassportNumber = ClientToEdit.PassportNumber,
+                FirstName = ClientToEdit.FirstName,
+                LastName = ClientToEdit.LastName,
+                MiddleName = ClientToEdit.MiddleName,
+                Citizenship = ClientToEdit.Citizenship
+            };
+
+            _birthDate = ClientToEdit.BirthDate.ToDateTime(TimeOnly.MinValue);
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+
+        await _form.ValidateAsync();
+
+        if (!_form.IsValid || !_birthDate.HasValue)
+            return;
+
+        if (_model.PassportNumber?.Length != 8)
+        {
+            _error = "Номер паспорта должен содержать ровно 8 символов";
+            return;
+        }
+
+        if (_model.Citizenship is null || _model.Citizenship.Length < 3)
+        {
+            _error = "Гражданство должно содержать не менее 3 символов";
+            return;
+        }
+
+        _model.BirthDate = DateOnly.FromDateTime(_birthDate.Value);
+        _saving = true;
+
+        try
+        {
+            if (ClientToEdit is null)
+                await HotelApi.CreateHotelClientAsync(_model);
+            else
+                await HotelApi.UpdateHotelClientAsync(ClientToEdit.Id, _model);
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            _error = ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось сохранить клиента";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось сохранить клиента";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
