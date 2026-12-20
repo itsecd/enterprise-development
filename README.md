@@ -1,21 +1,26 @@
-## Лабораторная №3
+## Лабораторная №4
 
 Предметная область: **Химчистка**.
 
-### Архитектура и новые компоненты
+### Архитектура проекта
 
-Хранение данных переведено с коллекций в памяти на реляционную СУБД **PostgreSQL** с использованием **Entity Framework Core** и совместным запуском через **.NET Aspire**:
+Сервис генерации тестовых данных вынесен в отдельное изолированное приложение (`DryCleaning.DataGenerator`), не имеющее ссылок на серверные проекты (`Domain`, `Application`, `Infrastructure`, `Api`) и взаимодействующее с сервером исключительно через библиотеку контрактов (`DryCleaning.Contracts`):
 
-* **`DryCleaning.Infrastructure`** — добавлены контекст базы данных `DryCleaningDbContext`, конфигурации таблиц (`IEntityTypeConfiguration<T>`), миграции EF Core (`Migrations/`), инициализатор начальных данных на основе `DataSeeder` (`DbInitializer`) и реализации репозиториев для PostgreSQL (`PostgreSql...Repository`) с сохранением старой реализации `InMemory`.
-* **`DryCleaning.ServiceDefaults`** — общие настройки телеметрии (OpenTelemetry), проверок работоспособности (Health Checks) и обнаружения сервисов.
-* **`DryCleaning.AppHost`** — проект **.NET Aspire**, отвечающий за автоматический запуск контейнера **PostgreSQL** в Docker и веб-сервера `DryCleaning.Api`.
+* **`DryCleaning.Contracts`** — содержит `.proto`-описание (`Protos/drycleaning_ingestion.proto`) сервиса `DryCleaningIngestion` с клиентским потоковым методом `StreamContracts`.
+* **`DryCleaning.Api`** — принимает клиентский поток сообщений через `DryCleaningIngestionGrpcService` и сохраняет сгенерированные сущности в **PostgreSQL**.
+* **`DryCleaning.DataGenerator`** — фоновый сервис (Worker Service), использующий только `DryCleaning.Contracts` и `DryCleaning.ServiceDefaults`.
+* **`DryCleaning.AppHost`** — оркестратор **.NET Aspire**, запускающий контейнер **PostgreSQL**, сервер `DryCleaning.Api` и генератор `DryCleaning.DataGenerator`.
 
-### Запуск проекта через .NET Aspire
+### Реализованный функционал
 
-Для запуска требуется установленный **.NET SDK 10** и запущенный **Docker Desktop**.
+* Потоковая генерация реалистичных данных (категории услуг, клиенты, изделия и заказы) с помощью библиотеки **Bogus**.
+* Передача контрактов на сервер по протоколу **gRPC** в режиме клиентского стриминга (`Client Streaming`) за один непрерывный поток.
+* Автоматический запуск всех сервисов одной командой через **.NET Aspire**.
 
-```bash
-dotnet run --project src/DryCleaning.AppHost
-```
+### Особенности реализации
 
-После запуска откроется панель управления **Aspire Dashboard**, откуда доступны логи сервисов и веб-интерфейс **Swagger UI** (`/swagger`).
+* **Изоляция генератора** обеспечивается отсутствием ссылок на серверные проекты — используется только общий `.proto`-контракт из `DryCleaning.Contracts`.
+* **Связывание сущностей в одном потоке** выполняется через временные внешние идентификаторы (`external_id`), что позволяет сохранять категории, клиентов, изделия и заказы за одну транзакцию в **PostgreSQL**.
+* **Повторные попытки подключения (`retry`)** в `DryCleaningGrpcIngestionWorker` позволяют генератору корректно дождаться готовности gRPC-сервера при старте.
+* **Валидация входящих данных** на стороне gRPC-сервиса проверяет корректность дат и значений перечислений (`Enum.IsDefined`) перед записью в БД.
+* **.NET Aspire** оркестрирует запуск **PostgreSQL**, `DryCleaning.Api` и `DryCleaning.DataGenerator` с контролем порядка запуска через `WaitFor`.
