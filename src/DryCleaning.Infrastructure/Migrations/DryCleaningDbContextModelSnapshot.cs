@@ -368,6 +368,78 @@ namespace DryCleaning.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("item_categories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CleaningPrice = 2400m,
+                            Name = "Пальто",
+                            RecommendedCleaningMethod = "Сухая чистка"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CleaningPrice = 1800m,
+                            Name = "Куртки",
+                            RecommendedCleaningMethod = "Аквачистка"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CleaningPrice = 2100m,
+                            Name = "Костюмы",
+                            RecommendedCleaningMethod = "Сухая чистка"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CleaningPrice = 1700m,
+                            Name = "Платья",
+                            RecommendedCleaningMethod = "Деликатная чистка"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CleaningPrice = 650m,
+                            Name = "Рубашки",
+                            RecommendedCleaningMethod = "Аквачистка"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CleaningPrice = 5200m,
+                            Name = "Ковры",
+                            RecommendedCleaningMethod = "Экстракторная чистка"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CleaningPrice = 3000m,
+                            Name = "Шторы",
+                            RecommendedCleaningMethod = "Аквачистка"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CleaningPrice = 2300m,
+                            Name = "Пуховики",
+                            RecommendedCleaningMethod = "Аквачистка"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CleaningPrice = 5900m,
+                            Name = "Дублёнки",
+                            RecommendedCleaningMethod = "Чистка для кожи"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            CleaningPrice = 6500m,
+                            Name = "Меховые изделия",
+                            RecommendedCleaningMethod = "Деликатная чистка меха"
+                        });
                 });
 
             modelBuilder.Entity("DryCleaning.Domain.Entities.Order", b =>
