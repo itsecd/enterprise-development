@@ -1,10 +1,27 @@
-# Автосервис. Лабораторная работа 4
+# Автосервис. Лабораторная работа 5
 
-Вариант 42. REST API на ASP.NET Core и .NET 10 хранит данные в Microsoft SQL Server 2022 через EF Core 10. Aspire 13.6.5 запускает SQL Server, приложение миграций и API, передавая им строку подключения. Эта версия Aspire содержит исправления безопасности для AppHost и Dashboard.
+Вариант 42. Клиент на Blazor WebAssembly подключён к REST API лабораторной работы 4. API на ASP.NET Core и .NET 10 хранит данные в Microsoft SQL Server 2022 через EF Core 10. Aspire 13.6.5 управляет запуском SQL Server, RabbitMQ, миграций, API, генератора и веб-клиента.
 
 ## Состав работы
 
-В лабораторной работе 2 реализованы REST API с CRUD для пяти сущностей и пять аналитических отчётов. В лабораторной работе 3 тот же API работает с SQL Server. В лабораторной работе 4 Bogus-генератор создаёт заказы по актуальным справочникам и отправляет их через RabbitMQ. Сервер проверяет заказы и сохраняет их в SQL Server.
+На странице `/orders` доступен список заказов с поиском и фильтром по статусу. Из списка можно открыть карточку, посмотреть участников и стоимость работ, изменить даты приёма и выдачи. Даты отображаются в UTC. Пустая дата выдачи переводит заказ в статус «В работе».
+
+На странице `/cars` можно найти автомобиль по госномеру, марке, модели или имени владельца. Страница `/analytics` показывает пять отчётов из задания и позволяет менять их параметры.
+
+## Скриншоты
+
+![Список заказов с поиском и фильтром по статусу](docs/images/lab5-orders.png)
+
+<details>
+<summary>Автомобили, карточка заказа и отчёты</summary>
+
+![Справочник автомобилей и их владельцев](docs/images/lab5-cars.png)
+
+![Карточка заказа с формой редактирования дат и стоимостью работ](docs/images/lab5-order.png)
+
+![Аналитика с отчётом по популярным работам](docs/images/lab5-analytics.png)
+
+</details>
 
 ## Архитектура
 
@@ -19,7 +36,9 @@
 | `AutoService.Migrator` | Однократное применение миграций перед запуском API. |
 | `AutoService.Messaging` | Приём заказов из RabbitMQ и передача в сервис заказов. |
 | `AutoService.Generator` | Генерация заказов на Bogus. Ссылка из решения только на `AutoService.Contracts`. |
-| `AutoService.AppHost` | Оркестрация SQL Server, RabbitMQ, миграций, API и генератора. |
+| `AutoService.Web.Client` | Blazor WebAssembly. Страницы заказов, автомобилей и отчётов. |
+| `AutoService.Web` | Раздача файлов клиента и перенаправление запросов `/api/*` в API через YARP. |
+| `AutoService.AppHost` | Оркестрация SQL Server, RabbitMQ, миграций, API, генератора и веб-клиента. |
 
 `Api → Application → Domain` и `Persistence → Domain`. Проекты API и Application используют `Contracts`. Сервис заказов можно вызвать через `IOrderService` из контроллера или обработчика сообщений.
 
@@ -33,12 +52,16 @@
 dotnet run --project AutoService.AppHost
 ```
 
-Откройте ссылку Aspire Dashboard из консоли. Ресурсы запускаются в следующем порядке:
+Откройте ссылку Aspire Dashboard из консоли. Ресурсы запускаются в следующем порядке.
 
 1. `sql` и `rabbitmq` запускают SQL Server и RabbitMQ с постоянными томами Docker.
 2. `autoservice-migrator` ждёт готовности базы и применяет миграции. `CreateAutoServiceSchema` создаёт таблицы и связи. `SeedAutoServiceData` добавляет 11 автомобилей, 10 клиентов, 10 механиков, 10 видов работ и 17 заказов.
 3. `autoservice-api` ждёт брокер и успешное завершение миграций. Приём заказов начинается после подписки на очередь.
 4. `autoservice-generator` ждёт готовности API, загружает автомобили, механиков и виды работ, публикует заказы и завершает работу.
+
+5. `autoservice-web` также ждёт готовности API. Откройте его HTTP-адрес из Dashboard, чтобы перейти к списку заказов.
+
+Aspire назначает веб-серверу порт через `.WithHttpEndpoint(name: "http")` и передаёт адрес API через `Api__BaseAddress`. Браузер обращается к веб-серверу по тому же адресу, по которому загрузил клиент. Готовность веб-сервера проверяется по пути `/health`. [Разбор настройки в PR #261](https://github.com/itsecd/enterprise-development/pull/261#discussion_r4916559300)
 
 У ресурса `autoservice-api` указан адрес API. Интерактивная документация в режиме разработки доступна по пути `/scalar/v1`, JSON-спецификация — по пути `/openapi/v1.json`. Готовность API можно проверить по пути `/health`.
 
@@ -72,6 +95,7 @@ flowchart LR
 ```sh
 dotnet run --project AutoService.Migrator
 dotnet run --project AutoService.Host --launch-profile http
+Api__BaseAddress=http://localhost:5163 dotnet run --project AutoService.Web
 ```
 
 Запустите генератор в отдельном терминале с той же строкой подключения к RabbitMQ. Передайте адрес работающего API через `Generator__ApiUrl` и при необходимости задайте `Generator__OrderCount`.
@@ -102,6 +126,8 @@ erDiagram
 
 `GET` и `POST` работают с коллекцией. `GET`, `PUT` и `DELETE` по адресу `/{id}` читают, обновляют и удаляют запись. Фильтр `GET /api/cars?clientId=1` показывает автомобили клиента. Продолжительность работ указывается в минутах. Даты заказов передаются в ISO 8601 и хранятся в UTC.
 
+Веб-клиент сохраняет даты через `PATCH /api/orders/{id}/dates`. Запрос передаёт `receiptDate` и `issueDate` и изменяет два поля заказа. Сервер проверяет, что выдача происходит в момент приёма или позже.
+
 | Отчёт | Пример запроса |
 | --- | --- |
 | Механики по виду работ | `GET /api/reports/work-types/5/mechanics` |
@@ -114,13 +140,17 @@ erDiagram
 
 ## Проверки
 
+Для установки Chromium для браузерных тестов нужен Node.js.
+
 ```sh
-dotnet test AutoService.slnx
+dotnet build AutoService.slnx
+node AutoService.IntegrationTests/bin/Debug/net10.0/.playwright/package/cli.js install --only-shell chromium
+dotnet test AutoService.slnx --no-build
 dotnet tool restore
 dotnet ef migrations has-pending-model-changes --project AutoService.Persistence
 ```
 
-`AutoService.Tests` проверяет эталонные результаты LINQ-запросов и правила сервиса заказов через подставные репозитории без HTTP и SQL Server. `AutoService.IntegrationTests` запускает отдельный SQL Server через Aspire и проверяет миграции, перезапуск API, CRUD, отчёты и маршруты документации. Сквозные тесты запускают Bogus-генератор через Aspire и проверяют доставку, импорт, обработку дублей и очередь отклонённых сообщений на реальном RabbitMQ. GitHub Actions запускает тесты при обновлении pull request.
+`AutoService.Tests` проверяет эталонные результаты LINQ-запросов и правила сервиса заказов через подставные репозитории без HTTP и SQL Server. `AutoService.IntegrationTests` запускает отдельный SQL Server через Aspire и проверяет миграции, перезапуск API, CRUD, отчёты и маршруты документации. Сквозные тесты запускают Bogus-генератор через Aspire и проверяют доставку, импорт, обработку дублей и очередь отклонённых сообщений на реальном RabbitMQ. Chromium проверяет работу клиента на порту Aspire, сохранение дат и пять отчётов. GitHub Actions запускает тесты и сохраняет скриншоты.
 
 [Требования курса](https://github.com/itsecd/enterprise-development)
 [Список вариантов](https://docs.google.com/document/d/1Gn70MbwrJ7gJxTkafr5xWAzxEY9B9y2cP1e2-jzsF-8/edit)
