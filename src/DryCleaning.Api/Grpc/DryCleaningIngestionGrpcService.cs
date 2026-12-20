@@ -107,6 +107,14 @@ public sealed class DryCleaningIngestionGrpcService(
                                 $"Некорректный формат даты приёма: '{message.Order.ReceivedOn}'."));
                         }
 
+                        var orderStatus = (OrderStatus)message.Order.Status;
+                        if (!Enum.IsDefined(orderStatus))
+                        {
+                            throw new RpcException(new Status(
+                                StatusCode.InvalidArgument,
+                                $"Некорректный статус заказа: {message.Order.Status}."));
+                        }
+
                         var order = new Order
                         {
                             Id = 0,
@@ -114,7 +122,7 @@ public sealed class DryCleaningIngestionGrpcService(
                             Item = item,
                             ReceivedOn = receivedOn,
                             ProcessingDays = message.Order.ProcessingDays,
-                            Status = (OrderStatus)message.Order.Status
+                            Status = orderStatus
                         };
                         dbContext.Orders.Add(order);
                         ordersAdded++;
