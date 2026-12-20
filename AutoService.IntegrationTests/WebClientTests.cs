@@ -40,6 +40,8 @@ public sealed class WebClientTests(SqlServerApiFixture fixture)
         await SaveScreenshotAsync(page, "lab5-orders.png");
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Автомобили", Exact = true }).ClickAsync();
+        await Expect(page.Locator("tbody tr")).ToHaveCountAsync(11);
+        await SaveScreenshotAsync(page, "lab5-cars.png");
         await page.GetByRole(AriaRole.Searchbox).FillAsync("А101АА163");
         await Expect(page.GetByRole(AriaRole.Cell, new() { Name = "А101АА163" })).ToBeVisibleAsync();
         await Expect(page.Locator("tbody tr")).ToHaveCountAsync(1);
