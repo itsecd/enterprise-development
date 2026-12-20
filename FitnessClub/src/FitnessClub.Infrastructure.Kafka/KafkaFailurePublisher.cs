@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Confluent.Kafka;
-using FitnessClub.Contracts.Messaging;
 using FitnessClub.Infrastructure.Kafka.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -8,12 +7,12 @@ using Microsoft.Extensions.Options;
 namespace FitnessClub.Infrastructure.Kafka;
 
 public sealed class KafkaFailurePublisher(
-    IProducer<string, string> producer,
+    KafkaMessageProducer producer,
     IOptions<KafkaOptions> options,
     ILogger<KafkaFailurePublisher> logger)
 {
     public async Task SendToDeadLetterAsync(
-        ConsumeResult<string, string> result, int retryCount,
+        ConsumeResult<string, string> result,
         Exception exception, CancellationToken cancellationToken)
     {
         var deadLetter = new DeadLetterMessage(
@@ -22,7 +21,6 @@ public sealed class KafkaFailurePublisher(
             Offset: result.Offset.Value,
             Key: result.Message.Key,
             Payload: result.Message.Value,
-            RetryCount: retryCount,
             ErrorType: exception.GetType().Name,
             ErrorMessage: exception.Message,
             FailedAt: DateTime.UtcNow);
@@ -31,7 +29,7 @@ public sealed class KafkaFailurePublisher(
             Key = result.Message.Key,
             Value = JsonSerializer.Serialize(deadLetter)
         };
-        await producer.ProduceAsync(options.Value.DeadLetterTopic, message, cancellationToken);
+        await producer.SendAsync(options.Value.DeadLetterTopic, message, cancellationToken);
         logger.LogError(exception, "Сообщение {Key} отправлено в DLT {Topic}",
             message.Key, options.Value.DeadLetterTopic);
     }

@@ -14,106 +14,88 @@ public sealed class KafkaTopicInitializer(
     IOptions<KafkaOptions> options,
     ILogger<KafkaTopicInitializer> logger)
 {
+    private readonly KafkaOptions _settings = options.Value;
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        var bootstrapServers = configuration.GetConnectionString("kafka");
-        if (string.IsNullOrWhiteSpace(bootstrapServers))
+        using var admin = CreateAdminClient();
+        var topics = CreateTopicSpecifications();
+        var retry = CreateRetryPipeline();
+
+        await retry.ExecuteAsync(token => CreateTopicsAsync(admin, topics, token), cancellationToken);
+        await retry.ExecuteAsync(token => WaitForTopicsAsync(admin, topics, token), cancellationToken);
+        logger.LogInformation("Топики {Main} и {Dlt} готовы", _settings.BookingTopic, _settings.DeadLetterTopic);
+    }
+
+    private IAdminClient CreateAdminClient()
+    {
+        var address = configuration.GetConnectionString("kafka");
+        if (string.IsNullOrWhiteSpace(address))
             throw new InvalidOperationException("Не настроено подключение к Kafka.");
 
-        using var adminClient = new AdminClientBuilder(new AdminClientConfig
-        {
-            BootstrapServers = bootstrapServers
-        })
-            .Build();
-        var settings = options.Value;
-        var topics = new[] { settings.BookingTopic, settings.DeadLetterTopic }
+        return new AdminClientBuilder(new AdminClientConfig { BootstrapServers = address }).Build();
+    }
+
+    private TopicSpecification[] CreateTopicSpecifications() =>
+        new[] { _settings.BookingTopic, _settings.DeadLetterTopic }
             .Select(name => new TopicSpecification
             {
                 Name = name,
-                NumPartitions = settings.Partitions,
-                ReplicationFactor = settings.ReplicationFactor
+                NumPartitions = _settings.Partitions,
+                ReplicationFactor = _settings.ReplicationFactor
             }).ToArray();
-        cancellationToken.ThrowIfCancellationRequested();
-        if (logger.IsEnabled(LogLevel.Information))
-            logger.LogInformation("Начало инициализации {TopicCount} Kafka-топиков", topics.Length);
-        var createPipeline = new ResiliencePipelineBuilder()
-            .AddRetry(new RetryStrategyOptions
-            {
-                MaxRetryAttempts = 6,
-                Delay = TimeSpan.FromSeconds(1),
-                ShouldHandle = new PredicateBuilder()
-                    .Handle<KafkaException>(KafkaErrorClassifier.CanRetryCreation),
-                OnRetry = args =>
-                {
-                    logger.LogWarning(args.Outcome.Exception,
-                        "Не удалось создать Kafka-топики. Попытка {Attempt}",
-                        args.AttemptNumber + 1);
-                    return ValueTask.CompletedTask;
-                }
-            })
-            .Build();
-        await createPipeline.ExecuteAsync(async token =>
+
+    private static async ValueTask CreateTopicsAsync(
+        IAdminClient admin, TopicSpecification[] topics, CancellationToken token)
+    {
+        try
         {
-            try
+            await admin.CreateTopicsAsync(topics, new CreateTopicsOptions
             {
-                await adminClient.CreateTopicsAsync(topics, new CreateTopicsOptions
-                {
-                    OperationTimeout = TimeSpan.FromSeconds(15),
-                    RequestTimeout = TimeSpan.FromSeconds(20)
-                }).WaitAsync(token);
-            }
-            catch (CreateTopicsException exception) when (exception.Results.All(result =>
-                result.Error.Code is ErrorCode.NoError or ErrorCode.TopicAlreadyExists))
-            {
-                logger.LogInformation("Kafka-топики созданы или уже существуют");
-            }
-        }, cancellationToken);
-        await WaitForTopicsAsync(adminClient, [.. topics.Select(topic => topic.Name)], cancellationToken);
-        logger.LogInformation("Инициализация Kafka успешно завершена");
+                OperationTimeout = TimeSpan.FromSeconds(15),
+                RequestTimeout = TimeSpan.FromSeconds(20)
+            }).WaitAsync(token);
+        }
+        catch (CreateTopicsException batch) when (batch.Results.All(r => Created(r.Error)))
+        {
+            // Повторный запуск инициализатора оставляет существующие топики без изменений.
+        }
     }
 
-    private async Task WaitForTopicsAsync(
-        IAdminClient adminClient,
-        string[] topicNames,
-        CancellationToken cancellationToken)
+    private static ValueTask WaitForTopicsAsync(
+        IAdminClient admin, TopicSpecification[] topics, CancellationToken token)
     {
-        var pipeline = new ResiliencePipelineBuilder<bool>()
-            .AddRetry(new RetryStrategyOptions<bool>
-            {
-                MaxRetryAttempts = 6,
-                Delay = TimeSpan.FromSeconds(1),
-                ShouldHandle = new PredicateBuilder<bool>()
-                    .Handle<KafkaException>(exception =>
-                        KafkaErrorClassifier.IsTransient(exception.Error))
-                    .HandleResult(ready => !ready),
-                OnRetry = args =>
-                {
-                    logger.LogWarning(
-                        args.Outcome.Exception,
-                        "Kafka-топики пока не готовы. Повторная попытка {Attempt}",
-                        args.AttemptNumber + 1);
-                    return ValueTask.CompletedTask;
-                }
-            })
-            .Build();
-        var ready = await pipeline.ExecuteAsync(token =>
+        token.ThrowIfCancellationRequested();
+        var metadata = admin.GetMetadata(TimeSpan.FromSeconds(3));
+        foreach (var expected in topics)
         {
-            token.ThrowIfCancellationRequested();
-            var metadata = adminClient.GetMetadata(TimeSpan.FromSeconds(3));
-            var allTopicsReady = topicNames.All(topicName =>
-                metadata.Topics.Any(topic =>
-                    topic.Topic == topicName &&
-                    !topic.Error.IsError &&
-                    topic.Partitions.Count >= options.Value.Partitions &&
-                    topic.Partitions.All(partition =>
-                        !partition.Error.IsError &&
-                        partition.Leader >= 0)));
-            return ValueTask.FromResult(allTopicsReady);
-        }, cancellationToken);
-        if (!ready)
-            throw new TimeoutException("Не удалось дождаться готовности Kafka-топиков.");
-        foreach (var topicName in topicNames)
-            if (logger.IsEnabled(LogLevel.Information))
-                logger.LogInformation("Kafka-топик {Topic} готов к работе", topicName);
+            var topic = metadata.Topics.FirstOrDefault(t => t.Topic == expected.Name);
+            if (topic is null || topic.Error.IsError || topic.Partitions.Count < expected.NumPartitions ||
+                topic.Partitions.Any(p => p.Error.IsError || p.Leader < 0))
+            {
+                throw new TimeoutException($"Топик {expected.Name} ещё не готов.");
+            }
+        }
+        return ValueTask.CompletedTask;
     }
+
+    private static bool Created(Error error) =>
+        error.Code is ErrorCode.NoError or ErrorCode.TopicAlreadyExists;
+
+    private ResiliencePipeline CreateRetryPipeline() =>
+        new ResiliencePipelineBuilder().AddRetry(new RetryStrategyOptions
+        {
+            MaxRetryAttempts = 6,
+            Delay = TimeSpan.FromSeconds(1),
+            ShouldHandle = new PredicateBuilder()
+                .Handle<TimeoutException>()
+                .Handle<KafkaException>(e => e is CreateTopicsException batch
+                    ? batch.Results.All(r => Created(r.Error) || KafkaErrorClassifier.IsTransient(r.Error))
+                    : KafkaErrorClassifier.IsTransient(e.Error)),
+            OnRetry = args =>
+            {
+                logger.LogWarning(args.Outcome.Exception, "Повтор инициализации Kafka {Attempt}", args.AttemptNumber + 1);
+                return ValueTask.CompletedTask;
+            }
+        }).Build();
 }
