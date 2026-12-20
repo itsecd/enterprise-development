@@ -58,7 +58,7 @@ public sealed class KafkaTopicInitializer(
         }
         catch (CreateTopicsException batch) when (batch.Results.All(r => Created(r.Error)))
         {
-            // Повторный запуск инициализатора оставляет существующие топики без изменений.
+            // топики уже есть
         }
     }
 
