@@ -2,9 +2,13 @@ name: .NET CI
 
 on:
   push:
-    branches: [ "main", "lab1", "lab3", "lab4" ]
+    branches: [ "main", "lab1", "lab3", "lab4", "lab5" ]
   pull_request:
     branches: [ "main" ]
+
+env:
+  PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright-browsers
+  AUTOSERVICE_SCREENSHOT_DIRECTORY: ${{ runner.temp }}/autoservice-screenshots
 
 jobs:
   build:
@@ -24,5 +28,16 @@ jobs:
     - name: Build
       run: dotnet build --no-restore
       
+    - name: Install browser
+      run: node AutoService.IntegrationTests/bin/Debug/net10.0/.playwright/package/cli.js install --only-shell chromium
+
     - name: Test
       run: dotnet test --no-build --verbosity normal
+
+    - name: Upload client screenshots
+      if: success()
+      uses: actions/upload-artifact@v4
+      with:
+        name: autoservice-lab5-screenshots
+        path: ${{ env.AUTOSERVICE_SCREENSHOT_DIRECTORY }}
+        if-no-files-found: error

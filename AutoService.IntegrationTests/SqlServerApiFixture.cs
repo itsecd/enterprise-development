@@ -48,6 +48,17 @@ public sealed class SqlServerApiFixture : IAsyncLifetime
         }
     }
 
+    /// <summary>Подключается к веб-клиенту на назначенном Aspire порту после успешной проверки готовности.</summary>
+    public async Task<HttpClient> CreateWebClientAsync(CancellationToken cancellationToken)
+    {
+        var app = _app ?? throw new InvalidOperationException("The app has not started.");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        await app.ResourceNotifications.WaitForResourceHealthyAsync("autoservice-web", timeout.Token);
+
+        return app.CreateHttpClient("autoservice-web", "http");
+    }
+
     /// <summary>Открывает контекст тестовой базы независимо от процесса API.</summary>
     public async Task<AutoServiceDbContext> CreateDbContextAsync(CancellationToken cancellationToken)
     {

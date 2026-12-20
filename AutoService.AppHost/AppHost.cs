@@ -44,4 +44,11 @@ if (builder.Configuration.GetValue<bool>("AutoService:ManualGenerator"))
     generator.WithExplicitStart();
 }
 
+builder.AddProject<Projects.AutoService_Web>("autoservice-web", options => options.ExcludeLaunchProfile = true)
+    .WithHttpEndpoint(name: "http")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
+    .WithEnvironment("Api__BaseAddress", api.GetEndpoint("http"))
+    .WaitFor(api)
+    .WithHttpHealthCheck("/health", endpointName: "http");
+
 await builder.Build().RunAsync();
