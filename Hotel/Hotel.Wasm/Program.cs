@@ -1,3 +1,4 @@
+using Hotel.Wasm.Api;
 using Hotel.Wasm;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -22,6 +23,7 @@ builder.Services.AddHttpClient("HotelApi")
         };
     });
 
+builder.Services.AddTransient<HotelApiWrapper>();
 builder.Services.AddMudServices();
 
 await builder.Build().RunAsync();

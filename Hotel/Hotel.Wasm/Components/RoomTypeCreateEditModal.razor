@@ -1,0 +1,101 @@
+﻿@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+
+        <MudForm @ref="_form">
+            <MudSelect T="int" Label="Категория" @bind-Value="_model.Category">
+                <MudSelectItem T="int" Value="0">Эконом</MudSelectItem>
+                <MudSelectItem T="int" Value="1">Стандарт</MudSelectItem>
+                <MudSelectItem T="int" Value="2">Комфорт</MudSelectItem>
+                <MudSelectItem T="int" Value="3">Люкс</MudSelectItem>
+            </MudSelect>
+
+            <MudNumericField Label="Площадь, м²" @bind-Value="_model.Area" Min="0.1" Max="10000" Required Class="mt-3" />
+
+            <MudNumericField Label="Количество кроватей" @bind-Value="_model.BedCount" Min="1" Max="100" Required Class="mt-3" />
+
+            <MudCheckBox Label="Наличие санузла" @bind-Value="_model.HasBathroom" Class="mt-3" />
+
+            <MudNumericField Label="Стоимость за сутки" @bind-Value="_model.PricePerDay" Min="0.01" Max="1000000" Required Class="mt-3" />
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_saving">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitAsync" Disabled="_saving">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public RoomTypeDto? RoomTypeToEdit { get; set; }
+
+    private CreateRoomTypeDto _model = new();
+    private MudForm _form = default!;
+    private string? _error;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        if (RoomTypeToEdit is not null)
+        {
+            _model = new CreateRoomTypeDto
+            {
+                Category = RoomTypeToEdit.Category,
+                Area = RoomTypeToEdit.Area,
+                BedCount = RoomTypeToEdit.BedCount,
+                HasBathroom = RoomTypeToEdit.HasBathroom,
+                PricePerDay = RoomTypeToEdit.PricePerDay
+            };
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+
+        await _form.ValidateAsync();
+
+        if (!_form.IsValid)
+            return;
+
+        _saving = true;
+
+        try
+        {
+            if (RoomTypeToEdit is null)
+                await HotelApi.CreateRoomTypeAsync(_model);
+            else
+                await HotelApi.UpdateRoomTypeAsync(RoomTypeToEdit.Id, _model);
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            _error = ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось сохранить тип номера";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось сохранить тип номера";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
