@@ -1,4 +1,5 @@
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using Xunit;
 
@@ -7,7 +8,7 @@ using Xunit;
 namespace FitnessClub.Integration.Tests.Infrastructure;
 
 /// <summary>
-/// Один раз запускает Aspire, временную базу MySQL, миграции и API для всех интеграционных тестов
+/// Запускает Aspire с временными MySQL и Kafka для интеграционных тестов
 /// </summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
@@ -20,6 +21,15 @@ public sealed class ApiFixture : IAsyncLifetime
     /// </summary>
     public HttpClient Client =>
         _client ?? throw new InvalidOperationException("Фикстура не инициализирована.");
+
+    public async Task<string> GetKafkaConnectionAsync(CancellationToken token)
+    {
+        var app = _app ?? throw new InvalidOperationException("Фикстура не инициализирована.");
+        await app.ResourceNotifications.WaitForResourceAsync(
+            "fitnessclub-bookings-consumer", KnownResourceStates.Running, token);
+        return await app.GetConnectionStringAsync("kafka", token)
+            ?? throw new InvalidOperationException("Не найден адрес тестовой Kafka.");
+    }
 
     /// <summary>
     /// Запускает приложение с изолированным хранилищем и ожидает готовности API
