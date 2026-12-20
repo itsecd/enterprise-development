@@ -1,0 +1,113 @@
+@page "/orders"
+@inject AutoServiceApi Api
+
+<PageTitle>Заказы | Автосервис</PageTitle>
+<header class="page-heading">
+    <h1>Заказы</h1>
+    <p class="hint">Журнал приёма и выдачи автомобилей. Время указано в UTC.</p>
+</header>
+
+@if (_loading)
+{
+    <p class="notice" role="status">Загружаем заказы…</p>
+}
+else if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error <button class="button secondary" @onclick="LoadAsync">Повторить</button></div>
+}
+else
+{
+    var visible = GetVisibleOrders().ToArray();
+    <div class="metrics">
+        <div class="metric"><span>Всего заказов</span><strong>@_orders.Length</strong></div>
+        <div class="metric"><span>В работе</span><strong>@_orders.Count(order => order.IssueDate is null)</strong></div>
+        <div class="metric"><span>Выдано</span><strong>@_orders.Count(order => order.IssueDate is not null)</strong></div>
+    </div>
+    <section class="panel" aria-label="Журнал заказов">
+        <div class="toolbar">
+            <label>Поиск <input type="search" placeholder="Номер, автомобиль или клиент" @bind="_query" @bind:event="oninput" /></label>
+            <label>Статус
+                <select @bind="_status">
+                    <option value="">Все</option>
+                    <option value="open">В работе</option>
+                    <option value="closed">Выдан</option>
+                </select>
+            </label>
+            <span class="result-count">Найдено @visible.Length</span>
+        </div>
+        @if (visible.Length == 0)
+        {
+            <p class="empty">Заказы не найдены.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th scope="col">Заказ</th><th scope="col">Автомобиль</th><th scope="col">Клиент</th><th scope="col">Приём</th><th scope="col">Статус</th></tr></thead>
+                    <tbody>
+                        @foreach (var order in visible)
+                        {
+                            <tr @key="order.Id">
+                                <td class="order-number">№ @order.Id</td>
+                                <td>@CarName(order.CarId)</td>
+                                <td>@ClientName(order.ClientId)</td>
+                                <td class="datetime">@Display.Date(order.ReceiptDate)</td>
+                                <td><span class="status @(order.IssueDate is null ? "open" : "closed")">@(order.IssueDate is null ? "В работе" : "Выдан")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private OrderResponse[] _orders = [];
+    private Dictionary<int, CarResponse> _cars = [];
+    private Dictionary<int, ClientResponse> _clients = [];
+    private string _query = "";
+    private string _status = "";
+    private bool _loading;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var orders = Api.GetOrdersAsync();
+            var cars = Api.GetCarsAsync();
+            var clients = Api.GetClientsAsync();
+            await Task.WhenAll(orders, cars, clients);
+
+            _orders = [.. (await orders).OrderByDescending(order => order.ReceiptDate).ThenByDescending(order => order.Id)];
+            _cars = (await cars).ToDictionary(car => car.Id);
+            _clients = (await clients).ToDictionary(client => client.Id);
+        }
+        catch (HttpRequestException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private IEnumerable<OrderResponse> GetVisibleOrders()
+    {
+        return _orders.Where(order =>
+            (_status == "" || (_status == "open") == (order.IssueDate is null))
+            && (Display.Matches(order.Id.ToString(), _query)
+                || Display.Matches(CarName(order.CarId), _query)
+                || Display.Matches(ClientName(order.ClientId), _query)));
+    }
+
+    private string CarName(int id) => _cars.TryGetValue(id, out var car) ? $"{car.Brand} {car.Model} · {car.GovNumber}" : $"№ {id}";
+
+    private string ClientName(int id) => _clients.TryGetValue(id, out var client) ? client.FullName : $"№ {id}";
+}

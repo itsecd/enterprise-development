@@ -1,0 +1,85 @@
+@page "/cars"
+@inject AutoServiceApi Api
+
+<PageTitle>Автомобили | Автосервис</PageTitle>
+<header class="page-heading">
+    <h1>Автомобили</h1>
+    <p class="hint">Справочник автомобилей и их владельцев.</p>
+</header>
+
+@if (_loading)
+{
+    <p class="notice" role="status">Загружаем автомобили…</p>
+}
+else if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error <button class="button secondary" @onclick="LoadAsync">Повторить</button></div>
+}
+else
+{
+    var visible = _cars.Where(car => Display.Matches($"{car.GovNumber} {car.Brand} {car.Model} {OwnerName(car)}", _query)).ToArray();
+    <section class="panel" aria-label="Справочник автомобилей">
+        <div class="toolbar">
+            <label>Поиск <input type="search" placeholder="Госномер, марка или владелец" @bind="_query" @bind:event="oninput" /></label>
+            <span class="result-count">Найдено @visible.Length</span>
+        </div>
+        @if (visible.Length == 0)
+        {
+            <p class="empty">Автомобили не найдены.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th scope="col">Госномер</th><th scope="col">Марка и модель</th><th scope="col">Год выпуска</th><th scope="col">Владелец</th></tr></thead>
+                    <tbody>
+                        @foreach (var car in visible)
+                        {
+                            <tr @key="car.Id">
+                                <td class="plate">@car.GovNumber</td>
+                                <td>@car.Brand @car.Model</td>
+                                <td>@car.Year</td>
+                                <td>@OwnerName(car)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private CarResponse[] _cars = [];
+    private Dictionary<int, ClientResponse> _clients = [];
+    private string _query = "";
+    private bool _loading;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var cars = Api.GetCarsAsync();
+            var clients = Api.GetClientsAsync();
+            await Task.WhenAll(cars, clients);
+
+            _cars = await cars;
+            _clients = (await clients).ToDictionary(client => client.Id);
+        }
+        catch (HttpRequestException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string OwnerName(CarResponse car) => _clients.TryGetValue(car.ClientId, out var owner) ? owner.FullName : $"№ {car.ClientId}";
+}

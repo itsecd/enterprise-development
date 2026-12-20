@@ -1,0 +1,14 @@
+@inherits LayoutComponentBase
+
+<div class="workspace">
+    <aside class="sidebar">
+        <a class="brand" href="/orders">Автосервис<span>Сервисная станция</span></a>
+        <nav aria-label="Разделы автосервиса">
+            <NavLink href="/orders">Заказы</NavLink>
+            <NavLink href="/cars">Автомобили</NavLink>
+        </nav>
+    </aside>
+    <main id="main-content" class="content">
+        @Body
+    </main>
+</div>

@@ -11,4 +11,6 @@
   <Project Path="AutoService.Migrator/AutoService.Migrator.csproj" />
   <Project Path="AutoService.Persistence/AutoService.Persistence.csproj" />
   <Project Path="AutoService.Tests/AutoService.Tests.csproj" />
+  <Project Path="AutoService.Web/AutoService.Web.csproj" />
+  <Project Path="AutoService.Web.Client/AutoService.Web.Client.csproj" />
 </Solution>
