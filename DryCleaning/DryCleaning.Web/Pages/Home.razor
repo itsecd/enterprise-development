@@ -1,0 +1,57 @@
+﻿@page "/"
+
+<PageTitle>Химчистка — Главная</PageTitle>
+
+<div class="p-4 mb-4 bg-light rounded-3 border">
+    <div class="container-fluid py-2">
+        <h1 class="display-6 fw-bold">Информационная система «Химчистка»</h1>
+        <p class="col-md-9 fs-5 text-muted">
+            Веб-клиент на базе Blazor WebAssembly для управления справочниками, оформления заказов на чистку изделий и анализа показателей работы предприятия.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a href="orders" class="btn btn-primary">Перейти к заказам</a>
+            <a href="analytics" class="btn btn-outline-secondary">Открыть аналитику</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Заказы</h5>
+                <p class="card-text text-muted">Прием изделий в чистку, контроль сроков и статусов выполнения.</p>
+                <a href="orders" class="btn btn-sm btn-outline-primary">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Клиенты</h5>
+                <p class="card-text text-muted">Ведение базы клиентов химчистки и контактных данных.</p>
+                <a href="clients" class="btn btn-sm btn-outline-primary">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Изделия и категории</h5>
+                <p class="card-text text-muted">Каталог вещей, материалов и тарифов на услуги чистки.</p>
+                <a href="items" class="btn btn-sm btn-outline-primary">Изделия</a>
+                <a href="categories" class="btn btn-sm btn-outline-secondary ms-1">Категории</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Аналитика</h5>
+                <p class="card-text text-muted">Отчеты по заказам в работе, топ-клиентам и популярности категорий.</p>
+                <a href="analytics" class="btn btn-sm btn-outline-primary">Смотреть отчеты</a>
+            </div>
+        </div>
+    </div>
+</div>
+

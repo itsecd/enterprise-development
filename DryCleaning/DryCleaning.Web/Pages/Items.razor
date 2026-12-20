@@ -1,0 +1,178 @@
+﻿@page "/items"
+@inject DryCleaningApiClient Api
+
+<PageTitle>Изделия</PageTitle>
+
+<h3>Каталог изделий</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        @(editingId.HasValue ? $"Редактирование изделия #{editingId}" : "Новое изделие")
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Наименование</label>
+                <input class="form-control" @bind="name" placeholder="Пальто зимнее" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Материал</label>
+                <input class="form-control" @bind="material" placeholder="Шерсть / Кашемир" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Категория</label>
+                <select class="form-select" @bind="categoryId">
+                    <option value="0">-- Выберите категорию --</option>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat.Id">@cat.Name (@cat.Price.ToString("N0") ₽)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary me-2" @onclick="SaveAsync">
+                    @(editingId.HasValue ? "Сохранить" : "Добавить")
+                </button>
+                @if (editingId.HasValue)
+                {
+                    <button class="btn btn-secondary" @onclick="CancelEdit">Отмена</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (items is null)
+{
+    <p><em>Загрузка данных...</em></p>
+}
+else
+{
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Наименование</th>
+                <th>Материал</th>
+                <th>Категория</th>
+                <th class="text-end">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in items)
+            {
+                <tr>
+                    <td>@item.Id</td>
+                    <td>@item.Name</td>
+                    <td>@item.Material</td>
+                    <td>@item.CategoryName</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => StartEdit(item)">Изменить</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(item.Id)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ItemDto>? items;
+    private List<CategoryDto> categories = [];
+    private int? editingId;
+    private string name = string.Empty;
+    private string material = string.Empty;
+    private int categoryId;
+    private string? errorMessage;
+
+    /// <summary>
+    /// Инициализирует компонент и загружает справочники категорий и изделий
+    /// </summary>
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    /// <summary>
+    /// Загружает списки категорий и изделий с сервера
+    /// </summary>
+    private async Task LoadAsync()
+    {
+        errorMessage = null;
+        try
+        {
+            categories = await Api.GetCategoriesAsync();
+            items = await Api.GetItemsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки данных: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Заполняет форму параметрами выбранного изделия для редактирования
+    /// </summary>
+    /// <param name="item">Выбранное изделие</param>
+    private void StartEdit(ItemDto item)
+    {
+        editingId = item.Id;
+        name = item.Name;
+        material = item.Material;
+        categoryId = item.CategoryId;
+    }
+
+    /// <summary>
+    /// Сбрасывает поля формы и отменяет режим редактирования изделия
+    /// </summary>
+    private void CancelEdit()
+    {
+        editingId = null;
+        name = string.Empty;
+        material = string.Empty;
+        categoryId = 0;
+    }
+
+    /// <summary>
+    /// Создает новое изделие или сохраняет изменения существующего через API
+    /// </summary>
+    private async Task SaveAsync()
+    {
+        errorMessage = null;
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(material) || categoryId == 0)
+        {
+            errorMessage = "Укажите название, материал изделия и выберите категорию.";
+            return;
+        }
+
+        HttpResponseMessage response = editingId.HasValue
+            ? await Api.UpdateItemAsync(editingId.Value, new UpdateItemDto(name, material, categoryId))
+            : await Api.CreateItemAsync(new CreateItemDto(name, material, categoryId));
+
+        if (response.IsSuccessStatusCode)
+        {
+            CancelEdit();
+            await LoadAsync();
+        }
+        else
+        {
+            errorMessage = $"Сервер вернул ошибку: {response.StatusCode}";
+        }
+    }
+
+    /// <summary>
+    /// Удаляет изделие из каталога по идентификатору
+    /// </summary>
+    /// <param name="id">Идентификатор удаляемого изделия</param>
+    private async Task DeleteAsync(int id)
+    {
+        errorMessage = null;
+        var response = await Api.DeleteItemAsync(id);
+        if (response.IsSuccessStatusCode)
+            await LoadAsync();
+        else
+            errorMessage = $"Не удалось удалить изделие: {response.StatusCode}";
+    }
+}

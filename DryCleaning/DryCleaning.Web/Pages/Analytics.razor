@@ -1,0 +1,244 @@
+﻿@page "/analytics"
+@inject DryCleaningApiClient Api
+
+<PageTitle>Аналитика</PageTitle>
+
+<h3>Аналитические отчеты</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="row g-4 mt-1">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">Лидер по сумме затрат</div>
+            <div class="card-body">
+                @if (topSpending.Count == 0)
+                {
+                    <p class="text-muted">Данные отсутствуют</p>
+                }
+                else
+                {
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Клиент</th>
+                                <th class="text-end">Общая сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in topSpending)
+                            {
+                                <tr>
+                                    <td>@c.FullName</td>
+                                    <td class="text-end fw-bold">@c.TotalSpent.ToString("N2") ₽</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">Клиенты с максимальной длительностью заказов</div>
+            <div class="card-body">
+                @if (longestOrderClients.Count == 0)
+                {
+                    <p class="text-muted">Данные отсутствуют</p>
+                }
+                else
+                {
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>ФИО</th>
+                                <th>Телефон</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in longestOrderClients)
+                            {
+                                <tr>
+                                    <td>@c.FullName</td>
+                                    <td>@c.PhoneNumber</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">Наиболее популярные категории</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Категория</th>
+                            <th class="text-end">Количество заказов</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in mostPopular)
+                        {
+                            <tr>
+                                <td>@cat.CategoryName</td>
+                                <td class="text-end">@cat.OrdersCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-bold">Наименее популярные категории</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Категория</th>
+                            <th class="text-end">Количество заказов</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in leastPopular)
+                        {
+                            <tr>
+                                <td>@cat.CategoryName</td>
+                                <td class="text-end">@cat.OrdersCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-bold">Топ-5 клиентов по количеству сданных изделий за период</div>
+            <div class="card-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label">С даты</label>
+                        <input type="date" class="form-control" @bind="startDate" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">По дату</label>
+                        <input type="date" class="form-control" @bind="endDate" />
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-primary" @onclick="LoadTopClientsAsync">Показать</button>
+                    </div>
+                </div>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Клиент</th>
+                            <th class="text-end">Сдано изделий</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in topClients)
+                        {
+                            <tr>
+                                <td>@c.FullName</td>
+                                <td class="text-end">@c.ItemsCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-bold">Невыполненные заказы (в обработке)</div>
+            <div class="card-body">
+                <table class="table table-striped table-sm">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Клиент</th>
+                            <th>Изделие</th>
+                            <th>Дата приема</th>
+                            <th>Срок (дн.)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in ordersInProgress)
+                        {
+                            <tr>
+                                <td>@o.Id</td>
+                                <td>@o.ClientName</td>
+                                <td>@o.ItemName</td>
+                                <td>@o.AcceptDate.ToString("dd.MM.yyyy")</td>
+                                <td>@o.ExeDays</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<OrderDto> ordersInProgress = [];
+    private List<TopClientDto> topClients = [];
+    private List<ClientDto> longestOrderClients = [];
+    private List<CategoryPopularityDto> mostPopular = [];
+    private List<CategoryPopularityDto> leastPopular = [];
+    private List<TopSpendingClientDto> topSpending = [];
+
+    private DateTime? startDate = DateTime.Today.AddMonths(-6);
+    private DateTime? endDate = DateTime.Today.AddDays(1);
+    private string? errorMessage;
+
+    /// <summary>
+    /// Инициализирует страницу и загружает все аналитические отчеты с сервера
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ordersInProgress = await Api.GetOrdersInProgressAsync();
+            longestOrderClients = await Api.GetClientsWithLongestOrdersAsync();
+            mostPopular = await Api.GetMostPopularCategoriesAsync();
+            leastPopular = await Api.GetLeastPopularCategoriesAsync();
+            topSpending = await Api.GetTopSpendingClientAsync();
+            await LoadTopClientsAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки аналитики: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Загружает рейтинг топ-5 клиентов по количеству сданных изделий за выбранный период
+    /// </summary>
+    private async Task LoadTopClientsAsync()
+    {
+        try
+        {
+            topClients = await Api.GetTopClientsAsync(startDate, endDate);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки топ-клиентов: {ex.Message}";
+        }
+    }
+}

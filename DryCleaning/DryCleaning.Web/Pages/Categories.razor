@@ -1,0 +1,170 @@
+﻿@page "/categories"
+@inject DryCleaningApiClient Api
+
+<PageTitle>Категории изделий</PageTitle>
+
+<h3>Категории изделий</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        @(editingId.HasValue ? $"Редактирование категории #{editingId}" : "Новая категория")
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Название</label>
+                <input class="form-control" @bind="name" placeholder="Например: Верхняя одежда" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Вид чистки</label>
+                <input class="form-control" @bind="cleaningType" placeholder="Например: Сухая химчистка" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Цена (₽)</label>
+                <input type="number" step="0.01" class="form-control" @bind="price" />
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary me-2" @onclick="SaveAsync">
+                    @(editingId.HasValue ? "Сохранить" : "Добавить")
+                </button>
+                @if (editingId.HasValue)
+                {
+                    <button class="btn btn-secondary" @onclick="CancelEdit">Отмена</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (categories is null)
+{
+    <p><em>Загрузка данных...</em></p>
+}
+else
+{
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Рекомендуемый вид чистки</th>
+                <th>Стоимость за единицу</th>
+                <th class="text-end">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in categories)
+            {
+                <tr>
+                    <td>@item.Id</td>
+                    <td>@item.Name</td>
+                    <td>@item.CleaningType</td>
+                    <td>@item.Price.ToString("N2") ₽</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => StartEdit(item)">Изменить</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(item.Id)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<CategoryDto>? categories;
+    private int? editingId;
+    private string name = string.Empty;
+    private string cleaningType = string.Empty;
+    private decimal price;
+    private string? errorMessage;
+
+    /// <summary>
+    /// Инициализирует компонент и загружает список категорий при открытии страницы
+    /// </summary>
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    /// <summary>
+    /// Загружает актуальный список категорий изделий с сервера
+    /// </summary>
+    private async Task LoadAsync()
+    {
+        errorMessage = null;
+        try
+        {
+            categories = await Api.GetCategoriesAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки категорий: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Переводит форму в режим редактирования выбранной категории
+    /// </summary>
+    /// <param name="item">Выбранная категория для редактирования</param>
+    private void StartEdit(CategoryDto item)
+    {
+        editingId = item.Id;
+        name = item.Name;
+        cleaningType = item.CleaningType;
+        price = item.Price;
+    }
+
+    /// <summary>
+    /// Сбрасывает поля формы и отменяет режим редактирования
+    /// </summary>
+    private void CancelEdit()
+    {
+        editingId = null;
+        name = string.Empty;
+        cleaningType = string.Empty;
+        price = 0;
+    }
+
+    /// <summary>
+    /// Сохраняет новую категорию или обновляет существующую через API
+    /// </summary>
+    private async Task SaveAsync()
+    {
+        errorMessage = null;
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(cleaningType))
+        {
+            errorMessage = "Введите название категории и вид чистки.";
+            return;
+        }
+
+        HttpResponseMessage response = editingId.HasValue
+            ? await Api.UpdateCategoryAsync(editingId.Value, new UpdateCategoryDto(name, cleaningType, price))
+            : await Api.CreateCategoryAsync(new CreateCategoryDto(name, cleaningType, price));
+
+        if (response.IsSuccessStatusCode)
+        {
+            CancelEdit();
+            await LoadAsync();
+        }
+        else
+        {
+            errorMessage = $"Сервер вернул ошибку: {response.StatusCode}";
+        }
+    }
+
+    /// <summary>
+    /// Удаляет категорию по идентификатору и обновляет таблицу
+    /// </summary>
+    /// <param name="id">Идентификатор удаляемой категории</param>
+    private async Task DeleteAsync(int id)
+    {
+        errorMessage = null;
+        var response = await Api.DeleteCategoryAsync(id);
+        if (response.IsSuccessStatusCode)
+            await LoadAsync();
+        else
+            errorMessage = $"Не удалось удалить запись: {response.StatusCode}";
+    }
+}

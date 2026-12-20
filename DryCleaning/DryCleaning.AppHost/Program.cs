@@ -1,3 +1,5 @@
+using Google.Protobuf.WellKnownTypes;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 /// <summary>
@@ -15,7 +17,7 @@ var rabbitmq = builder.AddRabbitMQ("messaging")
 /// <summary>
 /// Добавляем API и связываем с БД и брокером сообщений
 /// </summary>
-builder.AddProject<Projects.DryCleaning_Api>("drycleaning-api")
+var api = builder.AddProject<Projects.DryCleaning_Api>("drycleaning-api")
     .WithReference(db)
     .WithReference(rabbitmq)
     .WaitFor(db)
@@ -27,5 +29,12 @@ builder.AddProject<Projects.DryCleaning_Api>("drycleaning-api")
 builder.AddProject<Projects.DryCleaning_Generator>("drycleaning-generator")
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq);
+
+/// <summary>
+/// Добавляем клиентское приложение Blazor WebAssembly
+/// </summary>
+builder.AddProject<Projects.DryCleaning_Web>("drycleaning-web")
+    .WithReference(api)
+    .WaitFor(api);
 
 builder.Build().Run();

@@ -1,0 +1,243 @@
+﻿@page "/orders"
+@inject DryCleaningApiClient Api
+
+<PageTitle>Заказы</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Заказы химчистки</h3>
+    <button class="btn btn-outline-secondary btn-sm" @onclick="LoadAsync">Обновить список</button>
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        @(editingId.HasValue ? $"Редактирование заказа #{editingId}" : "Оформить новый заказ")
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Клиент</label>
+                <select class="form-select" @bind="clientId">
+                    <option value="0">-- Выберите клиента --</option>
+                    @foreach (var c in clients)
+                    {
+                        <option value="@c.Id">@c.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Изделие</label>
+                <select class="form-select" @bind="itemId">
+                    <option value="0">-- Выберите изделие --</option>
+                    @foreach (var i in items)
+                    {
+                        <option value="@i.Id">@i.Name (@i.Material)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Дата приема</label>
+                <input type="date" class="form-control" @bind="acceptDate" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">Дней</label>
+                <input type="number" min="1" class="form-control" @bind="exeDays" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Статус</label>
+                <select class="form-select mb-2" @bind="status">
+                    <option value="@OrderStatusDto.Accept">Принят</option>
+                    <option value="@OrderStatusDto.InProgress">В работе</option>
+                    <option value="@OrderStatusDto.Completed">Выполнен</option>
+                    <option value="@OrderStatusDto.Given">Выдан клиенту</option>
+                </select>
+                <button class="btn btn-primary btn-sm me-1" @onclick="SaveAsync">
+                    @(editingId.HasValue ? "Сохранить" : "Создать")
+                </button>
+                @if (editingId.HasValue)
+                {
+                    <button class="btn btn-secondary btn-sm" @onclick="CancelEdit">Отмена</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (orders is null)
+{
+    <p><em>Загрузка заказов...</em></p>
+}
+else
+{
+    <table class="table table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Клиент</th>
+                <th>Изделие</th>
+                <th>Дата приема</th>
+                <th>Срок (дн.)</th>
+                <th>Статус</th>
+                <th class="text-end">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in orders)
+            {
+                <tr>
+                    <td>@order.Id</td>
+                    <td>@order.ClientName</td>
+                    <td>@order.ItemName</td>
+                    <td>@order.AcceptDate.ToString("dd.MM.yyyy")</td>
+                    <td>@order.ExeDays</td>
+                    <td>
+                        <span class="badge @GetStatusBadgeClass(order.Status)">
+                            @GetStatusText(order.Status)
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => StartEdit(order)">Изменить</button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(order.Id)">Удалить</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<OrderDto>? orders;
+    private List<ClientDto> clients = [];
+    private List<ItemDto> items = [];
+
+    private int? editingId;
+    private int clientId;
+    private int itemId;
+    private DateTime acceptDate = DateTime.Today;
+    private int exeDays = 3;
+    private OrderStatusDto status = OrderStatusDto.Accept;
+    private string? errorMessage;
+
+    /// <summary>
+    /// Инициализирует компонент и загружает клиентов, изделия и список заказов
+    /// </summary>
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    /// <summary>
+    /// Обновляет справочники клиентов, изделий и актуальный список заказов с сервера
+    /// </summary>
+    private async Task LoadAsync()
+    {
+        errorMessage = null;
+        try
+        {
+            clients = await Api.GetClientsAsync();
+            items = await Api.GetItemsAsync();
+            orders = await Api.GetOrdersAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Ошибка загрузки заказов: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Заполняет форму данными выбранного заказа для изменения параметров или статуса
+    /// </summary>
+    /// <param name="order">Выбранный заказ</param>
+    private void StartEdit(OrderDto order)
+    {
+        editingId = order.Id;
+        clientId = order.ClientId;
+        itemId = order.ItemId;
+        acceptDate = order.AcceptDate;
+        exeDays = order.ExeDays;
+        status = order.Status;
+    }
+
+    /// <summary>
+    /// Сбрасывает поля формы заказа к значениям по умолчанию
+    /// </summary>
+    private void CancelEdit()
+    {
+        editingId = null;
+        clientId = 0;
+        itemId = 0;
+        acceptDate = DateTime.Today;
+        exeDays = 3;
+        status = OrderStatusDto.Accept;
+    }
+
+    /// <summary>
+    /// Оформляет новый заказ или сохраняет изменения существующего заказа через API
+    /// </summary>
+    private async Task SaveAsync()
+    {
+        errorMessage = null;
+        if (clientId == 0 || itemId == 0)
+        {
+            errorMessage = "Выберите клиента и изделие.";
+            return;
+        }
+
+        HttpResponseMessage response = editingId.HasValue
+            ? await Api.UpdateOrderAsync(editingId.Value, new UpdateOrderDto(clientId, itemId, acceptDate, exeDays, status))
+            : await Api.CreateOrderAsync(new CreateOrderDto(clientId, itemId, acceptDate, exeDays, status));
+
+        if (response.IsSuccessStatusCode)
+        {
+            CancelEdit();
+            await LoadAsync();
+        }
+        else
+        {
+            errorMessage = $"Сервер вернул ошибку: {response.StatusCode}";
+        }
+    }
+
+    /// <summary>
+    /// Удаляет заказ по идентификатору и обновляет таблицу
+    /// </summary>
+    /// <param name="id">Идентификатор удаляемого заказа</param>
+    private async Task DeleteAsync(int id)
+    {
+        errorMessage = null;
+        var response = await Api.DeleteOrderAsync(id);
+        if (response.IsSuccessStatusCode)
+            await LoadAsync();
+        else
+            errorMessage = $"Не удалось удалить заказ: {response.StatusCode}";
+    }
+
+    /// <summary>
+    /// Возвращает локализованное текстовое представление статуса заказа
+    /// </summary>
+    /// <param name="s">Статус заказа</param>
+    /// <returns>Название статуса на русском языке</returns>
+    private static string GetStatusText(OrderStatusDto s) => s switch
+    {
+        OrderStatusDto.Accept => "Принят",
+        OrderStatusDto.InProgress => "В работе",
+        OrderStatusDto.Completed => "Выполнен",
+        OrderStatusDto.Given => "Выдан клиенту",
+        _ => s.ToString()
+    };
+
+    /// <summary>
+    /// Возвращает CSS-класс бейджа Bootstrap в зависимости от статуса заказа
+    /// </summary>
+    /// <param name="s">Статус заказа</param>
+    /// <returns>Строка с классами стилей Bootstrap</returns>
+    private static string GetStatusBadgeClass(OrderStatusDto s) => s switch
+    {
+        OrderStatusDto.Accept => "bg-secondary",
+        OrderStatusDto.InProgress => "bg-warning text-dark",
+        OrderStatusDto.Completed => "bg-info text-dark",
+        OrderStatusDto.Given => "bg-success",
+        _ => "bg-light text-dark"
+    };
+}
