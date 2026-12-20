@@ -5,7 +5,7 @@
   <Folder Name="/src/">
     <Project Path="src/FitnessClub.Api/FitnessClub.Api.csproj" />
     <Project Path="src/FitnessClub.Application/FitnessClub.Application.csproj" />
-    <Project Path="src/FitnessClub.EntityEvents.Consumer/FitnessClub.EntityEvents.Consumer.csproj" />
+    <Project Path="src/FitnessClub.Bookings.Consumer/FitnessClub.Bookings.Consumer.csproj" />
     <Project Path="src/FitnessClub.Contracts/FitnessClub.Contracts.csproj" />
     <Project Path="src/FitnessClub.DataGenerator/FitnessClub.DataGenerator.csproj" />
     <Project Path="src/FitnessClub.Domain/FitnessClub.Domain.csproj" />
