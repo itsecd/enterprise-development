@@ -1,0 +1,194 @@
+@page "/orders/{Id:int}"
+@implements IDisposable
+@inject AutoServiceApi Api
+
+<PageTitle>Заказ № @Id | Автосервис</PageTitle>
+<a href="/orders" class="back-link">← К заказам</a>
+<header class="page-heading detail-heading">
+    <h1>Заказ № @Id</h1>
+    @if (_order is { } current)
+    {
+        <span class="status @(current.IssueDate is null ? "open" : "closed")">@(current.IssueDate is null ? "В работе" : "Выдан")</span>
+    }
+</header>
+
+@if (_loading)
+{
+    <p class="notice" role="status">Загружаем заказ…</p>
+}
+else if (_order is null)
+{
+    <div class="notice error" role="alert">@_error <button class="button secondary" @onclick="LoadAsync">Повторить</button></div>
+}
+else
+{
+    <div class="detail-grid">
+        <section class="panel card" aria-labelledby="vehicle-title">
+            <h2 id="vehicle-title">Автомобиль и участники</h2>
+            <dl class="facts">
+                <div><dt>Автомобиль</dt><dd>@_car</dd></div>
+                <div><dt>Клиент</dt><dd>@_client</dd></div>
+                <div><dt>Механик</dt><dd>@_mechanic</dd></div>
+            </dl>
+        </section>
+        <section class="panel card" aria-labelledby="dates-title">
+            <h2 id="dates-title">Приём и выдача</h2>
+            <p class="hint">Время в UTC. Для открытого заказа дату выдачи можно оставить пустой.</p>
+            <form class="date-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+                <label>Дата приёма
+                    <input id="receipt-date" type="datetime-local" step="1" required @bind="_receiptDate" disabled="@_saving" />
+                </label>
+                <label>Дата выдачи
+                    <input id="issue-date" type="datetime-local" step="1" @bind="_issueDate" disabled="@_saving" />
+                </label>
+                <button class="button primary" disabled="@_saving" type="submit">@(_saving ? "Сохраняем…" : "Сохранить даты")</button>
+                @if (_saved)
+                {
+                    <p class="success" role="status">Изменения сохранены.</p>
+                }
+                @if (_error is not null)
+                {
+                    <p class="notice error" role="alert">@_error</p>
+                }
+            </form>
+        </section>
+    </div>
+    <section class="panel card work-panel" aria-labelledby="work-title">
+        <h2 id="work-title">Работы по заказу</h2>
+        <ul class="work-list">
+            @foreach (var work in _works)
+            {
+                <li><span>@work.Name</span><strong>@Display.Money(work.Cost)</strong></li>
+            }
+        </ul>
+        <div class="total"><span>Итого</span><strong>@Display.Money(_totalCost)</strong></div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private CancellationTokenSource? _request;
+    private OrderResponse? _order;
+    private WorkTypeResponse[] _works = [];
+    private string _car = "";
+    private string _client = "";
+    private string _mechanic = "";
+    private decimal _totalCost;
+    private DateTime? _receiptDate;
+    private DateTime? _issueDate;
+    private string? _error;
+    private bool _loading;
+    private bool _saving;
+    private bool _saved;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _request?.Cancel();
+        _request?.Dispose();
+        _request = new();
+        var cancellationToken = _request.Token;
+        var id = Id;
+        _loading = true;
+        _saving = false;
+        _saved = false;
+        _error = null;
+        _order = null;
+        try
+        {
+            var order = await Api.GetOrderAsync(id, cancellationToken);
+            var cars = Api.GetCarsAsync(cancellationToken);
+            var clients = Api.GetClientsAsync(cancellationToken);
+            var mechanics = Api.GetMechanicsAsync(cancellationToken);
+            var workTypes = Api.GetWorkTypesAsync(cancellationToken);
+            var cost = Api.GetOrderCostAsync(id, cancellationToken);
+            await Task.WhenAll(cars, clients, mechanics, workTypes, cost);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var car = (await cars).SingleOrDefault(item => item.Id == order.CarId);
+            _car = car is null ? $"№ {order.CarId}" : $"{car.Brand} {car.Model} · {car.GovNumber}";
+            _client = (await clients).SingleOrDefault(item => item.Id == order.ClientId)?.FullName ?? $"№ {order.ClientId}";
+            _mechanic = (await mechanics).SingleOrDefault(item => item.Id == order.MechanicId)?.FullName ?? $"№ {order.MechanicId}";
+            _works = [.. (await workTypes).Where(work => order.WorkTypeIds.Contains(work.Id))];
+            _totalCost = (await cost).TotalCost;
+            _receiptDate = order.ReceiptDate.UtcDateTime;
+            _issueDate = order.IssueDate?.UtcDateTime;
+            _order = order;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _error = exception.StatusCode == System.Net.HttpStatusCode.NotFound ? "Заказ не найден." : exception.Message;
+        }
+        finally
+        {
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_order is not { } order || _request is null || _saving)
+        {
+            return;
+        }
+
+        _error = null;
+        _saved = false;
+        if (_receiptDate is not { } receiptDate)
+        {
+            _error = "Укажите дату приёма.";
+            return;
+        }
+
+        if (_issueDate < receiptDate)
+        {
+            _error = "Дата выдачи должна быть не раньше даты приёма.";
+            return;
+        }
+
+        var cancellationToken = _request.Token;
+        var input = new OrderDatesInput
+        {
+            ReceiptDate = Display.AsUtc(receiptDate),
+            IssueDate = _issueDate is { } issueDate ? Display.AsUtc(issueDate) : null
+        };
+
+        _saving = true;
+        try
+        {
+            await Api.UpdateOrderDatesAsync(order.Id, input, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            _order = order with { ReceiptDate = input.ReceiptDate, IssueDate = input.IssueDate };
+            _saved = true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                _saving = false;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _request?.Cancel();
+        _request?.Dispose();
+    }
+}

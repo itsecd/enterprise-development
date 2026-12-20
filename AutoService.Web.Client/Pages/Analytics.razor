@@ -1,0 +1,225 @@
+@page "/analytics"
+@inject AutoServiceApi Api
+
+<PageTitle>Аналитика | Автосервис</PageTitle>
+<header class="page-heading">
+    <h1>Аналитика</h1>
+    <p class="hint">Отчёты по заказам, клиентам и работам автосервиса.</p>
+</header>
+
+@if (_initializing)
+{
+    <p class="notice" role="status">Загружаем справочники…</p>
+}
+else if (_catalogError is not null)
+{
+    <div class="notice error" role="alert">@_catalogError <button class="button secondary" @onclick="LoadCatalogAsync">Повторить</button></div>
+}
+else
+{
+    <div class="report-picker" aria-label="Выбор отчёта">
+        <button type="button" class="@ReportClass(Top)" aria-pressed="@(_report == Top)" disabled="@_loading" @onclick="() => SelectAsync(Top)">Популярные работы</button>
+        <button type="button" class="@ReportClass(Mechanics)" aria-pressed="@(_report == Mechanics)" disabled="@_loading" @onclick="() => SelectAsync(Mechanics)">Механики по виду работ</button>
+        <button type="button" class="@ReportClass(Clients)" aria-pressed="@(_report == Clients)" disabled="@_loading" @onclick="() => SelectAsync(Clients)">Клиенты механика</button>
+        <button type="button" class="@ReportClass(Repeat)" aria-pressed="@(_report == Repeat)" disabled="@_loading" @onclick="() => SelectAsync(Repeat)">Повторные обращения</button>
+        <button type="button" class="@ReportClass(Cost)" aria-pressed="@(_report == Cost)" disabled="@_loading" @onclick="() => SelectAsync(Cost)">Стоимость заказа</button>
+    </div>
+    <section class="panel" aria-label="Результат отчёта">
+        @if (_report != Top)
+        {
+            <form class="toolbar report-toolbar" @onsubmit="RunAsync" @onsubmit:preventDefault>
+                @switch (_report)
+                {
+                    case Mechanics:
+                        <label>Вид работ
+                            <select id="report-work-type" @bind="_workTypeId" disabled="@_loading">
+                                @foreach (var work in _workTypes)
+                                {
+                                    <option value="@work.Id">@work.Name</option>
+                                }
+                            </select>
+                        </label>
+                        break;
+                    case Clients:
+                        <label>Механик
+                            <select id="report-mechanic" @bind="_mechanicId" disabled="@_loading">
+                                @foreach (var mechanic in _mechanics)
+                                {
+                                    <option value="@mechanic.Id">@mechanic.FullName</option>
+                                }
+                            </select>
+                        </label>
+                        break;
+                    case Repeat:
+                        <label>Конец периода, UTC
+                            <input id="report-date" type="datetime-local" required @bind="_referenceDate" disabled="@_loading" />
+                        </label>
+                        break;
+                    case Cost:
+                        <label>Заказ
+                            <select id="report-order" @bind="_orderId" disabled="@_loading">
+                                @foreach (var order in _orders)
+                                {
+                                    <option value="@order.Id">№ @order.Id · @Display.Date(order.ReceiptDate)</option>
+                                }
+                            </select>
+                        </label>
+                        break;
+                }
+                <button class="button primary" type="submit" disabled="@_loading">Показать отчёт</button>
+            </form>
+        }
+
+        @if (_loading)
+        {
+            <p class="empty" role="status">Строим отчёт…</p>
+        }
+        else if (_error is not null)
+        {
+            <div class="notice error" role="alert">@_error <button type="button" class="button secondary" @onclick="RunAsync">Повторить</button></div>
+        }
+        else if (_rows.Count == 0)
+        {
+            <p class="empty">За выбранный период или для указанного параметра данных нет.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead><tr>
+                        @foreach (var heading in _headings)
+                        {
+                            <th scope="col">@heading</th>
+                        }
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var row in _rows)
+                        {
+                            <tr>
+                                @foreach (var cell in row)
+                                {
+                                    <td>@cell</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private const string Top = "top";
+    private const string Mechanics = "mechanics";
+    private const string Clients = "clients";
+    private const string Repeat = "repeat";
+    private const string Cost = "cost";
+
+    private WorkTypeResponse[] _workTypes = [];
+    private MechanicResponse[] _mechanics = [];
+    private OrderResponse[] _orders = [];
+    private string[] _headings = [];
+    private IReadOnlyList<string[]> _rows = [];
+    private string _report = Top;
+    private int _workTypeId;
+    private int _mechanicId;
+    private int _orderId;
+    private DateTime _referenceDate;
+    private bool _initializing;
+    private bool _loading;
+    private string? _catalogError;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => LoadCatalogAsync();
+
+    private async Task LoadCatalogAsync()
+    {
+        _initializing = true;
+        _catalogError = null;
+        try
+        {
+            var workTypes = Api.GetWorkTypesAsync();
+            var mechanics = Api.GetMechanicsAsync();
+            var orders = Api.GetOrdersAsync();
+            await Task.WhenAll(workTypes, mechanics, orders);
+
+            _workTypes = await workTypes;
+            _mechanics = await mechanics;
+            _orders = await orders;
+            _workTypeId = _workTypes.FirstOrDefault()?.Id ?? 0;
+            _mechanicId = _mechanics.FirstOrDefault()?.Id ?? 0;
+            _orderId = _orders.FirstOrDefault()?.Id ?? 0;
+            _referenceDate = _orders.MaxBy(item => item.ReceiptDate)?.ReceiptDate.UtcDateTime ?? DateTime.UtcNow;
+
+            await RunAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            _catalogError = exception.Message;
+        }
+        finally
+        {
+            _initializing = false;
+        }
+    }
+
+    private string ReportClass(string report) => _report == report ? "selected" : "";
+
+    private async Task SelectAsync(string report)
+    {
+        _report = report;
+        await RunAsync();
+    }
+
+    private async Task RunAsync()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _loading = true;
+        _error = null;
+        _rows = [];
+        try
+        {
+            switch (_report)
+            {
+                case Top:
+                    _headings = ["Вид работ", "Специализация", "Заказов"];
+                    _rows = [.. (await Api.GetTopWorkTypesAsync()).Select(work =>
+                        new[] { work.Name, Display.Specialization(work.Category), work.OrderCount.ToString() })];
+                    break;
+                case Mechanics when _workTypeId != 0:
+                    _headings = ["Механик", "Специализация", "Стаж, лет"];
+                    _rows = [.. (await Api.GetMechanicsByWorkTypeAsync(_workTypeId)).Select(mechanic =>
+                        new[] { mechanic.FullName, Display.Specialization(mechanic.Specialization), mechanic.Experience.ToString() })];
+                    break;
+                case Clients when _mechanicId != 0:
+                    _headings = ["Клиент", "Телефон"];
+                    _rows = [.. (await Api.GetClientsByMechanicAsync(_mechanicId)).Select(client =>
+                        new[] { client.FullName, client.Phone ?? "—" })];
+                    break;
+                case Repeat:
+                    _headings = ["Клиент", "Заказов за месяц"];
+                    _rows = [.. (await Api.GetRepeatClientsAsync(Display.AsUtc(_referenceDate))).Select(client =>
+                        new[] { client.FullName, client.OrderCount.ToString() })];
+                    break;
+                case Cost when _orderId != 0:
+                    _headings = ["Заказ", "Стоимость"];
+                    var cost = await Api.GetOrderCostAsync(_orderId);
+                    _rows = [[$"№ {cost.OrderId}", Display.Money(cost.TotalCost)]];
+                    break;
+            }
+        }
+        catch (HttpRequestException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

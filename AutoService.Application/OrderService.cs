@@ -52,6 +52,16 @@ internal sealed class OrderService(
         return true;
     }
 
+    public async Task UpdateDatesAsync(int id, OrderDatesInput input, CancellationToken cancellationToken)
+    {
+        ValidateDates(input.ReceiptDate, input.IssueDate);
+        var order = await FindRequiredAsync(id, cancellationToken);
+
+        order.ReceiptDate = input.ReceiptDate.UtcDateTime;
+        order.IssueDate = input.IssueDate?.UtcDateTime;
+        await SaveAsync(cancellationToken);
+    }
+
     protected override OrderResponse ToResponse(Order order) => EntityMapping.ToResponse(order);
 
     protected override async ValueTask<Order> CreateEntityAsync(OrderInput input, CancellationToken cancellationToken)
@@ -85,15 +95,7 @@ internal sealed class OrderService(
     private async Task<(Client Client, Car Car, Mechanic Mechanic, IReadOnlyList<WorkType> Works)> ResolveOrderAsync(
         OrderInput input, CancellationToken cancellationToken)
     {
-        if (input.ReceiptDate == default)
-        {
-            throw InputValidation.Invalid(nameof(input.ReceiptDate), "A receipt date is required.");
-        }
-
-        if (input.IssueDate < input.ReceiptDate)
-        {
-            throw InputValidation.Invalid(nameof(input.IssueDate), "The issue date must be on or after the receipt date.");
-        }
+        ValidateDates(input.ReceiptDate, input.IssueDate);
 
         if (input.WorkTypeIds.Distinct().Count() != input.WorkTypeIds.Length)
         {
@@ -118,5 +120,18 @@ internal sealed class OrderService(
         }
 
         return (client, car, mechanic, works);
+    }
+
+    private static void ValidateDates(DateTimeOffset receiptDate, DateTimeOffset? issueDate)
+    {
+        if (receiptDate == default)
+        {
+            throw InputValidation.Invalid(nameof(OrderInput.ReceiptDate), "A receipt date is required.");
+        }
+
+        if (issueDate < receiptDate)
+        {
+            throw InputValidation.Invalid(nameof(OrderInput.IssueDate), "The issue date must be on or after the receipt date.");
+        }
     }
 }

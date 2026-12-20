@@ -48,7 +48,7 @@ else
                         @foreach (var order in visible)
                         {
                             <tr @key="order.Id">
-                                <td class="order-number">№ @order.Id</td>
+                                <td class="order-number"><a href="@($"/orders/{order.Id}")">№ @order.Id</a></td>
                                 <td>@CarName(order.CarId)</td>
                                 <td>@ClientName(order.ClientId)</td>
                                 <td class="datetime">@Display.Date(order.ReceiptDate)</td>

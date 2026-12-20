@@ -58,6 +58,22 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Обновляет даты приёма и выдачи автомобиля по заказу.</summary>
+    /// <param name="id">Идентификатор заказа.</param>
+    /// <param name="input">Новые даты приёма и выдачи автомобиля.</param>
+    /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>
+    [HttpPatch("{id:int}/dates")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateDates(int id, OrderDatesInput input, CancellationToken cancellationToken)
+    {
+        await service.UpdateDatesAsync(id, input, cancellationToken);
+
+        return NoContent();
+    }
+
     /// <summary>Удаляет заказ и его связи с видами работ.</summary>
     /// <param name="id">Идентификатор заказа.</param>
     /// <param name="cancellationToken">Токен отмены HTTP-запроса.</param>

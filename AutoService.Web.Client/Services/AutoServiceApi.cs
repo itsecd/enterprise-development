@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -25,6 +26,48 @@ internal sealed class AutoServiceApi(HttpClient http)
     public Task<MechanicResponse[]> GetMechanicsAsync(CancellationToken cancellationToken = default)
     {
         return GetAsync("api/mechanics", ApiJsonContext.Default.MechanicResponseArray, cancellationToken);
+    }
+
+    public Task<OrderResponse> GetOrderAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return GetAsync($"api/orders/{id}", ApiJsonContext.Default.OrderResponse, cancellationToken);
+    }
+
+    public async Task UpdateOrderDatesAsync(int id, OrderDatesInput dates, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PatchAsJsonAsync($"api/orders/{id}/dates", dates, ApiJsonContext.Default.OrderDatesInput, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public Task<WorkTypeResponse[]> GetWorkTypesAsync(CancellationToken cancellationToken = default)
+    {
+        return GetAsync("api/work-types", ApiJsonContext.Default.WorkTypeResponseArray, cancellationToken);
+    }
+
+    public Task<MechanicResponse[]> GetMechanicsByWorkTypeAsync(int id)
+    {
+        return GetAsync($"api/reports/work-types/{id}/mechanics", ApiJsonContext.Default.MechanicResponseArray, default);
+    }
+
+    public Task<ClientResponse[]> GetClientsByMechanicAsync(int id)
+    {
+        return GetAsync($"api/reports/mechanics/{id}/clients", ApiJsonContext.Default.ClientResponseArray, default);
+    }
+
+    public Task<RepeatClientResponse[]> GetRepeatClientsAsync(DateTimeOffset referenceDate)
+    {
+        var date = Uri.EscapeDataString(referenceDate.ToString("O", CultureInfo.InvariantCulture));
+        return GetAsync($"api/reports/repeat-clients?referenceDate={date}", ApiJsonContext.Default.RepeatClientResponseArray, default);
+    }
+
+    public Task<OrderCostResponse> GetOrderCostAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return GetAsync($"api/reports/orders/{id}/cost", ApiJsonContext.Default.OrderCostResponse, cancellationToken);
+    }
+
+    public Task<FrequentWorkTypeResponse[]> GetTopWorkTypesAsync()
+    {
+        return GetAsync("api/reports/work-types/top", ApiJsonContext.Default.FrequentWorkTypeResponseArray, default);
     }
 
     private async Task<T> GetAsync<T>(string path, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken) where T : class

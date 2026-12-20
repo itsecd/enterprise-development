@@ -54,7 +54,7 @@ internal abstract class CrudService<TEntity, TCreate, TUpdate, TResponse>(
 
     protected abstract ValueTask UpdateEntityAsync(TEntity entity, TUpdate input, CancellationToken cancellationToken);
 
-    private async Task<TEntity> FindRequiredAsync(int id, CancellationToken cancellationToken)
+    protected async Task<TEntity> FindRequiredAsync(int id, CancellationToken cancellationToken)
     {
         return await repository.FindAsync(id, cancellationToken) ?? throw new ResourceNotFoundException(typeof(TEntity).Name, id);
     }
