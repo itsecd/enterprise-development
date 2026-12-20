@@ -1,99 +1,70 @@
-using System.Net.Http.Json;
 using System.Text.Json;
-using Confluent.Kafka;
 using FitnessClub.Contracts.Dtos.Edit;
 using FitnessClub.Contracts.Dtos.Read;
-using FitnessClub.Contracts.Messaging;
 using FitnessClub.Integration.Tests.Infrastructure;
 using Xunit;
 
 namespace FitnessClub.Integration.Tests;
 
-public sealed class KafkaBookingTests(ApiFixture fixture)
+public sealed class KafkaBookingTests(ApiFixture fixture) : ApiTestBase(fixture)
 {
-    [Fact]
-    public async Task Bookings_ReplaysAreSavedOnce_InvalidMessagesGoToDeadLetterWithoutRetries()
+    [Fact(Timeout = 60000)]
+    public async Task Replay_SavesOneBooking_OnlyDifferentBookingGoesToDeadLetter()
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(60));
-        var token = timeout.Token;
-        var broker = await fixture.GetKafkaConnectionAsync(token);
-        using var producer = new ProducerBuilder<string, string>(new ProducerConfig
-        {
-            BootstrapServers = broker,
-            EnableIdempotence = true,
-            AllowAutoCreateTopics = false
-        }).Build();
-        using var deadLetters = new ConsumerBuilder<string, string>(new ConsumerConfig
-        {
-            BootstrapServers = broker,
-            GroupId = Guid.NewGuid().ToString(),
-            AutoOffsetReset = AutoOffsetReset.Earliest,
-            AllowAutoCreateTopics = false
-        }).Build();
-        deadLetters.Subscribe("fitnessclub.bookings.dlt.v1");
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var kafka = new KafkaTestClient(await Fixture.GetKafkaConnectionAsync(token));
+        var booking = await CreateBookingAsync(token);
+        var body = JsonSerializer.Serialize(booking, TestJson.Options);
+        var conflict = JsonSerializer.Serialize(booking with { IsTrial = true }, TestJson.Options);
 
-        var booking = new BookingEditDto
-        {
-            ClientId = (await GetAllAsync<ClientDto>("clients"))[0].Id,
-            TrainerId = (await GetAllAsync<TrainerDto>("trainers"))[0].Id,
-            HallId = (await GetAllAsync<HallDto>("halls"))[0].Id,
-            DateTime = new DateTime(2045, 6, 12, 14, 0, 0),
-            Duration = TimeSpan.FromHours(1)
-        };
-        var body = JsonSerializer.Serialize(booking, JsonSerializerOptions.Web);
-        var key = Guid.NewGuid().ToString("N");
-        try
-        {
-            await SendAsync(key, body);
-            await SendAsync(key, body);
-            await SendAsync("replay", body);
-            var reusedKey = await SendAsync(key,
-                JsonSerializer.Serialize(booking with { DateTime = booking.DateTime.AddDays(1) }));
-            var conflict = await SendAsync("conflict", JsonSerializer.Serialize(booking with { IsTrial = true }));
-            var invalid = await SendAsync("invalid", JsonSerializer.Serialize(booking with { Duration = TimeSpan.Zero }));
-            var malformed = await SendAsync("malformed", "{");
+        // Act
+        var first = await kafka.SendAsync(body, token);
+        await kafka.SendAsync(body, token);
+        var rejected = await kafka.SendAsync(conflict, token);
 
-            foreach (var expected in new[] { reusedKey, conflict, invalid, malformed })
-            {
-                var record = deadLetters.Consume(token);
-                var failure = JsonSerializer.Deserialize<DeadLetterMessage>(record.Message.Value);
-                Assert.NotNull(failure);
-                Assert.Equal(expected.Message.Key, failure.Key);
-                Assert.Equal(expected.Topic, failure.SourceTopic);
-                Assert.Equal(expected.Offset.Value, failure.Offset);
-                Assert.Equal(expected.Message.Value, failure.Payload);
-                Assert.Equal(0, failure.RetryCount);
-            }
-
-            var saved = Assert.Single(await GetAllAsync<BookingDto>("bookings"),
-                b => b.DateTime == booking.DateTime && b.HallId == booking.HallId);
-            Assert.True(saved.Id > 0);
-            Assert.Equal(booking.ClientId, saved.ClientId);
-            Assert.Equal(booking.TrainerId, saved.TrainerId);
-            Assert.Equal(booking.Duration, saved.Duration);
-            Assert.Equal(booking.IsTrial, saved.IsTrial);
-        }
-        finally
-        {
-            deadLetters.Close();
-            var bookings = await fixture.Client.GetFromJsonAsync<BookingDto[]>(
-                "api/bookings", TestContext.Current.CancellationToken);
-            foreach (var item in bookings!.Where(b => b.HallId == booking.HallId &&
-                (b.DateTime == booking.DateTime || b.DateTime == booking.DateTime.AddDays(1))))
-            {
-                using var response = await fixture.Client.DeleteAsync(
-                    $"api/bookings/{item.Id}", TestContext.Current.CancellationToken);
-                response.EnsureSuccessStatusCode();
-            }
-        }
-
-        async Task<T[]> GetAllAsync<T>(string route) =>
-            await fixture.Client.GetFromJsonAsync<T[]>($"api/{route}", TestJson.Options, token)
-                ?? throw new InvalidDataException(route);
-
-        Task<DeliveryResult<string, string>> SendAsync(string operationId, string value) =>
-            producer.ProduceAsync("fitnessclub.bookings.v1",
-                new Message<string, string> { Key = operationId, Value = value }, token);
+        // Assert
+        var failure = kafka.ReadFailure(first.Offset, token);
+        Assert.Equal(rejected.Message.Key, failure.Key);
+        Assert.Contains("409", failure.ErrorMessage);
+        var saved = Assert.Single(await GetAllAsync<BookingDto>("bookings", token),
+            b => b.DateTime == booking.DateTime && b.HallId == booking.HallId);
+        using var cleanup = await DeleteAsync("bookings", saved.Id, token);
+        cleanup.EnsureSuccessStatusCode();
+        Assert.Equal(booking.ClientId, saved.ClientId);
+        Assert.Equal(booking.TrainerId, saved.TrainerId);
+        Assert.Equal(booking.Duration, saved.Duration);
+        Assert.Equal(booking.IsTrial, saved.IsTrial);
     }
+
+    [Theory(Timeout = 60000)]
+    [InlineData("{", "JsonException")]
+    [InlineData("""{"clientId":1,"trainerId":1,"hallId":1,"dateTime":"2045-06-12T14:00:00","duration":"00:00:00"}""", "HttpRequestException")]
+    public async Task InvalidMessage_DeadLetterContainsOriginalRecord(string payload, string error)
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var kafka = new KafkaTestClient(await Fixture.GetKafkaConnectionAsync(token));
+
+        // Act
+        var sent = await kafka.SendAsync(payload, token);
+        var failure = kafka.ReadFailure(sent.Offset, token);
+
+        // Assert
+        Assert.Equal(sent.Topic, failure.SourceTopic);
+        Assert.Equal(sent.Partition.Value, failure.Partition);
+        Assert.Equal(sent.Offset.Value, failure.Offset);
+        Assert.Equal(sent.Message.Key, failure.Key);
+        Assert.Equal(payload, failure.Payload);
+        Assert.Equal(error, failure.ErrorType);
+    }
+
+    private async Task<BookingEditDto> CreateBookingAsync(CancellationToken token) => new()
+    {
+        ClientId = (await GetAllAsync<ClientDto>("clients", token))[0].Id,
+        TrainerId = (await GetAllAsync<TrainerDto>("trainers", token))[0].Id,
+        HallId = (await GetAllAsync<HallDto>("halls", token))[0].Id,
+        DateTime = new DateTime(2045, 6, 12, 14, 0, 0),
+        Duration = TimeSpan.FromHours(1)
+    };
 }

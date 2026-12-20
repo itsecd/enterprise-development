@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FitnessClub.Contracts\FitnessClub.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\FitnessClub.Infrastructure.Kafka\FitnessClub.Infrastructure.Kafka.csproj" />
     <ProjectReference Include="..\..\aspire\FitnessClub.AppHost\FitnessClub.AppHost.csproj" />
   </ItemGroup>
 

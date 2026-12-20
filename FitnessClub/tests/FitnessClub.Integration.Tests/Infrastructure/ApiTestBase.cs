@@ -12,12 +12,13 @@ namespace FitnessClub.Integration.Tests.Infrastructure;
 /// <param name="fixture">Общая фикстура запущенного приложения</param>
 public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
 {
+    protected ApiFixture Fixture { get; } = fixture;
     private readonly List<(string Route, int Id)> _createdResources = [];
 
     /// <summary>
     /// Клиент для обращения к API
     /// </summary>
-    protected HttpClient Client => fixture.Client;
+    protected HttpClient Client => Fixture.Client;
 
     /// <inheritdoc />
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
