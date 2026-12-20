@@ -16,7 +16,7 @@
     <ProjectReference Include="..\..\src\FitnessClub.DataGenerator\FitnessClub.DataGenerator.csproj" />
     <ProjectReference Include="..\..\src\FitnessClub.KafkaInitializationService\FitnessClub.KafkaInitializationService.csproj" />
     <ProjectReference Include="..\..\src\FitnessClub.MigrationService\FitnessClub.MigrationService.csproj" />
-    <ProjectReference Include="..\..\src\FitnessClub.EntityEvents.Consumer\FitnessClub.EntityEvents.Consumer.csproj" />
+    <ProjectReference Include="..\..\src\FitnessClub.Bookings.Consumer\FitnessClub.Bookings.Consumer.csproj" />
   </ItemGroup>
 
   <ItemGroup>

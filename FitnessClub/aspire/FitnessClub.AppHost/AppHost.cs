@@ -58,14 +58,10 @@ var api = builder.AddProject<Projects.FitnessClub_Api>("fitnessclub-api")
     .WithUrl("/scalar/v1", "Scalar")
     .WithHttpHealthCheck("/health")
     .WithReference(db)
-    .WithReference(kafka)
     .WaitFor(db)
-    .WithEnvironment("Aspire__Confluent__Kafka__Producer__DisableHealthChecks", "true")
     .WaitForCompletion(migrations);
 
-ConfigureKafka(api);
-
-var consumer = builder.AddProject<Projects.FitnessClub_EntityEvents_Consumer>(
+var consumer = builder.AddProject<Projects.FitnessClub_Bookings_Consumer>(
         "fitnessclub-bookings-consumer")
     .WithReference(kafka)
     .WithReference(api)
