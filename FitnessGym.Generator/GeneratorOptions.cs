@@ -34,4 +34,9 @@ public sealed class GeneratorOptions
     /// Пауза между попытками подключения в миллисекундах
     /// </summary>
     public int RetryDelayMilliseconds { get; init; } = 2000;
+
+    /// <summary>
+    /// Адрес сервера, принимающего сгенерированные записи
+    /// </summary>
+    public string ServerAddress { get; init; } = string.Empty;
 }

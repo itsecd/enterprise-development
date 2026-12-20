@@ -4,6 +4,7 @@ using FitnessGym.Generator;
 using FitnessGym.Generator.Host;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -14,9 +15,11 @@ builder.AddServiceDefaults();
 builder.Services.Configure<GeneratorOptions>(builder.Configuration.GetSection(GeneratorOptions.SectionName));
 builder.Services.AddSingleton<TrainingSessionGenerator>();
 
-builder.Services.AddGrpcClient<SessionImportGrpc.SessionImportGrpcClient>(options =>
+builder.Services.AddGrpcClient<SessionImportGrpc.SessionImportGrpcClient>((provider, options) =>
 {
-    options.Address = new Uri("https://fitnessgym-api");
+    var generatorOptions = provider.GetRequiredService<IOptions<GeneratorOptions>>().Value;
+
+    options.Address = new Uri(generatorOptions.ServerAddress);
 });
 
 builder.Services.AddHostedService<SessionImportWorker>();
