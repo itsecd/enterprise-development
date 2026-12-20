@@ -10,6 +10,9 @@ namespace FitnessGym.Api.ExceptionHandlers;
 /// </summary>
 public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
+    /// <summary>
+    /// Преобразует исключение в ответ ProblemDetails с соответствующим кодом
+    /// </summary>
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
