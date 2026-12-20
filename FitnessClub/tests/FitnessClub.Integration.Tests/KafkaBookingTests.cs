@@ -54,7 +54,6 @@ public sealed class KafkaBookingTests(ApiFixture fixture)
             var invalid = await SendAsync("invalid", JsonSerializer.Serialize(booking with { Duration = TimeSpan.Zero }));
             var malformed = await SendAsync("malformed", "{");
 
-            // В тестовом топике одна партиция. Порядок записей сохраняется.
             foreach (var expected in new[] { reusedKey, conflict, invalid, malformed })
             {
                 var record = deadLetters.Consume(token);
