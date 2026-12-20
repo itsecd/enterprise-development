@@ -19,9 +19,7 @@ public class BookingService(
     IRepository<Trainer> trainerRepository,
     IRepository<Hall> hallRepository,
     BookingScheduleValidator scheduleValidator,
-    ILogger<BookingService> logger,
-    IEntityEventPublisher<BookingDto> eventPublisher
-    ) : ICrudService<BookingDto, BookingEditDto>
+    ILogger<BookingService> logger) : ICrudService<BookingDto, BookingEditDto>
 {
     /// <summary>
     /// Получить список бронирований
@@ -59,10 +57,7 @@ public class BookingService(
                 savedBooking.Trainer.Id,
                 savedBooking.Hall.Id);
         }
-        var result = savedBooking.ToDto();
-        await eventPublisher.PublishAsync(
-            new("BookingCreated", result.Id, result, DateTime.UtcNow), cancellationToken);
-        return result;
+        return savedBooking.ToDto();
     }
     /// <summary>
     /// Обновить бронирование с проверкой доступности
@@ -87,10 +82,7 @@ public class BookingService(
         if (logger.IsEnabled(LogLevel.Information))
             logger.LogInformation("Обновлено бронирование {BookingId}", id);
 
-        var result = existingBooking.ToDto();
-        await eventPublisher.PublishAsync(
-            new("BookingUpdated", result.Id, result, DateTime.UtcNow), cancellationToken);
-        return result;
+        return existingBooking.ToDto();
     }
     /// <summary>
     /// Удалить бронирование по идентификатору
@@ -102,8 +94,6 @@ public class BookingService(
         {
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Удалено бронирование {BookingId}", id);
-            await eventPublisher.PublishAsync(
-                new("BookingDeleted", id, null, DateTime.UtcNow), cancellationToken);
         }
         else
             logger.LogWarning("Бронирование {BookingId} не найдено для удаления", id);
