@@ -1,27 +1,25 @@
 using Confluent.Kafka;
-using FitnessClub.EntityEvents.Consumer;
+using FitnessClub.Bookings.Consumer;
 using FitnessClub.Infrastructure.Kafka;
-using Microsoft.Extensions.Http.Resilience;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddKafkaConfiguration(builder.Configuration);
-builder.AddBookingProducer();
+builder.AddKafkaMessageProducer();
 builder.AddKafkaConsumer<string, string>("kafka", configureSettings: settings =>
 {
     settings.Config.GroupId = builder.Configuration["Kafka:ConsumerGroupId"];
     settings.Config.AutoOffsetReset = AutoOffsetReset.Earliest;
-    settings.Config.EnableAutoCommit = false;
+    settings.Config.EnableAutoCommit = true;
     settings.Config.EnableAutoOffsetStore = false;
     settings.Config.AllowAutoCreateTopics = false;
+    settings.Config.TopicMetadataRefreshIntervalMs = 10000;
 });
 
 builder.Services.AddHttpClient("FitnessClubApi", client =>
 {
     client.BaseAddress = new Uri("http://fitnessclub-api");
 });
-builder.Services.PostConfigureAll<HttpStandardResilienceOptions>(options =>
-    options.Retry.ShouldHandle = static _ => ValueTask.FromResult(false));
 
 builder.Services.AddSingleton<KafkaFailurePublisher>();
 builder.Services.AddSingleton<BookingMessageHandler>();
