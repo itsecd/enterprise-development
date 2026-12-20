@@ -18,7 +18,6 @@ public sealed class FitnessClubApiClient(
     {
         if (cache.TryGetValue<BookingIds>(typeof(BookingIds), out var cached))
             return cached;
-
         try
         {
             using var client = httpClientFactory.CreateClient("FitnessClubApi");
@@ -26,14 +25,12 @@ public sealed class FitnessClubApiClient(
             var trainers = ReadIdsAsync(client, "api/trainers", token);
             var halls = ReadIdsAsync(client, "api/halls", token);
             await Task.WhenAll(clients, trainers, halls);
-
             var ids = new BookingIds(await clients, await trainers, await halls);
             if (ids.Clients.Length == 0 || ids.Trainers.Length == 0 || ids.Halls.Length == 0)
             {
                 logger.LogWarning("Для генерации нужны клиенты, тренеры и залы");
                 return null;
             }
-
             return cache.Set(typeof(BookingIds), ids, TimeSpan.FromMinutes(1));
         }
         catch (Exception exception) when (!token.IsCancellationRequested &&
