@@ -1,0 +1,149 @@
+﻿@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+
+        <MudForm @ref="_form">
+            <MudSelect T="int" Label="Клиент" @bind-Value="_model.ClientId" Required Disabled="_loading">
+                @foreach (var client in _clients)
+                {
+                    <MudSelectItem T="int" Value="@client.Id">@($"{client.LastName} {client.FirstName} {client.MiddleName} ({client.PassportNumber})")</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="int" Label="Номер" @bind-Value="_model.RoomId" Required Disabled="_loading" Class="mt-3">
+                @foreach (var room in _rooms)
+                {
+                    <MudSelectItem T="int" Value="@room.Id">@($"№{room.RoomNumber}, этаж {room.Floor}")</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudDatePicker Label="Дата заезда" @bind-Date="_checkInDate" Required Class="mt-3" />
+
+            <MudNumericField Label="Количество дней проживания" @bind-Value="_model.DaysCount" Min="1" Required Class="mt-3" />
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_saving">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitAsync" Disabled="@(_saving || _loading || _clients.Count == 0 || _rooms.Count == 0)">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public BookingDto? BookingToEdit { get; set; }
+
+    private CreateBookingDto _model = new() { DaysCount = 1 };
+    private IList<HotelClientDto> _clients = [];
+    private IList<RoomDto> _rooms = [];
+    private MudForm _form = default!;
+    private DateTime? _checkInDate = DateTime.Today;
+    private string? _error;
+    private bool _loading = true;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (BookingToEdit is not null)
+        {
+            _model = new CreateBookingDto
+            {
+                ClientId = BookingToEdit.ClientId,
+                RoomId = BookingToEdit.RoomId,
+                DaysCount = BookingToEdit.DaysCount
+            };
+
+            _checkInDate = BookingToEdit.CheckInDate.ToDateTime(TimeOnly.MinValue);
+        }
+
+        try
+        {
+            _clients = await HotelApi.GetAllHotelClientsAsync();
+            _rooms = await HotelApi.GetAllRoomsAsync();
+
+            if (_clients.Count == 0 || _rooms.Count == 0)
+                _error = "Для создания бронирования необходимы клиенты и номера";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось загрузить клиентов и номера";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+
+        await _form.ValidateAsync();
+
+        if (!_form.IsValid || !_checkInDate.HasValue)
+            return;
+
+        if (!_clients.Any(client => client.Id == _model.ClientId))
+        {
+            _error = "Выберите клиента";
+            return;
+        }
+
+        if (!_rooms.Any(room => room.Id == _model.RoomId))
+        {
+            _error = "Выберите номер";
+            return;
+        }
+
+        _model.CheckInDate = DateOnly.FromDateTime(_checkInDate.Value);
+
+        if (_model.DaysCount < 1 || _model.DaysCount > DateOnly.MaxValue.DayNumber - _model.CheckInDate.DayNumber)
+        {
+            _error = "Укажите допустимое количество дней проживания";
+            return;
+        }
+
+        _saving = true;
+
+        try
+        {
+            if (BookingToEdit is null)
+                await HotelApi.CreateBookingAsync(_model);
+            else
+                await HotelApi.UpdateBookingAsync(BookingToEdit.Id, _model);
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            _error = ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось сохранить бронирование";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось сохранить бронирование";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

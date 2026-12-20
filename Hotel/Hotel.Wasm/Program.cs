@@ -1,5 +1,5 @@
-using Hotel.Wasm.Api;
 using Hotel.Wasm;
+using Hotel.Wasm.Api;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MudBlazor.Services;

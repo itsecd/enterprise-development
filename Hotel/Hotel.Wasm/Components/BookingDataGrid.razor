@@ -1,0 +1,151 @@
+﻿@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
+@inject IDialogService DialogService
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Бронирования</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Outlined" OnClick="RefreshCollectionAsync" Disabled="_loading" Class="mr-2">Обновить</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateModal" Disabled="_loading">Создать</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+
+    <MudCardContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+
+        <MudTable T="BookingDto" Items="_bookings" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
+            <HeaderContent>
+                <MudTh>Действия</MudTh>
+                <MudTh>Клиент</MudTh>
+                <MudTh>Номер</MudTh>
+                <MudTh>Дата заезда</MudTh>
+                <MudTh>Количество дней проживания</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>
+                    <MudMenu Label="Действия" Variant="Variant.Outlined" Size="Size.Small" EndIcon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Secondary" Disabled="_loading">
+                        <MudMenuItem OnClick="@(() => OpenEditModal(context))">Редактировать</MudMenuItem>
+                        <MudMenuItem OnClick="@(() => DeleteBookingAsync(context))">Удалить</MudMenuItem>
+                    </MudMenu>
+                </MudTd>
+                <MudTd DataLabel="Клиент">@ClientCaption(context.ClientId)</MudTd>
+                <MudTd DataLabel="Номер">@RoomCaption(context.RoomId)</MudTd>
+                <MudTd DataLabel="Дата заезда">@context.CheckInDate.ToString("dd.MM.yyyy")</MudTd>
+                <MudTd DataLabel="Количество дней проживания">@context.DaysCount</MudTd>
+            </RowTemplate>
+
+            <NoRecordsContent>
+                <MudText>Нет данных</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private IList<BookingDto> _bookings = [];
+    private Dictionary<int, string> _clientNames = [];
+    private Dictionary<int, string> _roomNames = [];
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await RefreshCollectionAsync();
+
+    private async Task RefreshCollectionAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            var clients = await HotelApi.GetAllHotelClientsAsync();
+            var rooms = await HotelApi.GetAllRoomsAsync();
+            var bookings = await HotelApi.GetAllBookingsAsync();
+
+            _clientNames = clients.ToDictionary(
+                client => client.Id,
+                client => $"{client.LastName} {client.FirstName} {client.MiddleName}".Trim());
+
+            _roomNames = rooms.ToDictionary(
+                room => room.Id,
+                room => $"№{room.RoomNumber}, этаж {room.Floor}");
+
+            _bookings = bookings;
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось загрузить бронирования";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string ClientCaption(int id) =>
+        _clientNames.TryGetValue(id, out var name) ? name : "Клиент не найден";
+
+    private string RoomCaption(int id) =>
+        _roomNames.TryGetValue(id, out var name) ? name : "Номер не найден";
+
+    private async Task OpenCreateModal()
+    {
+        var dialog = await DialogService.ShowAsync<BookingCreateEditModal>("Новое бронирование");
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await RefreshCollectionAsync();
+    }
+
+    private async Task OpenEditModal(BookingDto booking)
+    {
+        var parameters = new DialogParameters<BookingCreateEditModal>
+        {
+            { x => x.BookingToEdit, booking }
+        };
+
+        var dialog = await DialogService.ShowAsync<BookingCreateEditModal>("Изменить бронирование", parameters);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await RefreshCollectionAsync();
+    }
+
+    private async Task DeleteBookingAsync(BookingDto booking)
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            await HotelApi.DeleteBookingAsync(booking.Id);
+            await RefreshCollectionAsync();
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            _error = ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось удалить бронирование";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось удалить бронирование";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
