@@ -32,7 +32,6 @@
     <ProjectReference Include="..\FitnessGym.Domain\FitnessGym.Domain.csproj" />
     <ProjectReference Include="..\FitnessGym.Contracts\FitnessGym.Contracts.csproj" />
     <ProjectReference Include="..\FitnessGym.Application\FitnessGym.Application.csproj" />
-    <ProjectReference Include="..\FitnessGym.Infrastructure.InMemory\FitnessGym.Infrastructure.InMemory.csproj" />
     <ProjectReference Include="..\FitnessGym.Infrastructure.EFCore\FitnessGym.Infrastructure.EFCore.csproj" />
     <ProjectReference Include="..\FitnessGym.ServiceDefaults\FitnessGym.ServiceDefaults.csproj" />
   </ItemGroup>
