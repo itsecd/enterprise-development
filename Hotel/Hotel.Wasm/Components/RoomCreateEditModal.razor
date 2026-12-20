@@ -1,0 +1,135 @@
+﻿@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+
+        <MudForm @ref="_form">
+            <MudNumericField Label="Номер комнаты" @bind-Value="_model.RoomNumber" Min="1" Required />
+
+            <MudNumericField Label="Этаж" @bind-Value="_model.Floor" Required Class="mt-3" />
+
+            <MudCheckBox Label="Наличие балкона" @bind-Value="_model.HasBalcony" Class="mt-3" />
+
+            <MudSelect T="int" Label="Тип номера" @bind-Value="_model.RoomTypeId" Required RequiredError="Выберите тип номера" Disabled="_loading" Class="mt-3">
+                @foreach (var roomType in _roomTypes)
+                {
+                    <MudSelectItem T="int" Value="@roomType.Id">@($"{GetCategoryName(roomType.Category)}, {roomType.Area} м², {roomType.BedCount} кров., {roomType.PricePerDay:N2} за сутки")</MudSelectItem>
+                }
+            </MudSelect>
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_saving">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SubmitAsync" Disabled="@(_saving || _loading || _roomTypes.Count == 0)">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public RoomDto? RoomToEdit { get; set; }
+
+    private CreateRoomDto _model = new();
+    private IList<RoomTypeDto> _roomTypes = [];
+    private MudForm _form = default!;
+    private string? _error;
+    private bool _loading = true;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (RoomToEdit is not null)
+        {
+            _model = new CreateRoomDto
+            {
+                RoomNumber = RoomToEdit.RoomNumber,
+                Floor = RoomToEdit.Floor,
+                HasBalcony = RoomToEdit.HasBalcony,
+                RoomTypeId = RoomToEdit.RoomTypeId
+            };
+        }
+
+        try
+        {
+            _roomTypes = await HotelApi.GetAllRoomTypesAsync();
+
+            if (_roomTypes.Count == 0)
+                _error = "Сначала создайте тип номера";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось загрузить типы номеров";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+
+        await _form.ValidateAsync();
+
+        if (!_form.IsValid)
+            return;
+
+        if (!_roomTypes.Any(roomType => roomType.Id == _model.RoomTypeId))
+        {
+            _error = "Выберите тип номера";
+            return;
+        }
+
+        _saving = true;
+
+        try
+        {
+            if (RoomToEdit is null)
+                await HotelApi.CreateRoomAsync(_model);
+            else
+                await HotelApi.UpdateRoomAsync(RoomToEdit.Id, _model);
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            _error = ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось сохранить номер";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось сохранить номер";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string GetCategoryName(int category) => category switch
+    {
+        0 => "Эконом",
+        1 => "Стандарт",
+        2 => "Комфорт",
+        3 => "Люкс",
+        _ => "Неизвестная категория"
+    };
+}

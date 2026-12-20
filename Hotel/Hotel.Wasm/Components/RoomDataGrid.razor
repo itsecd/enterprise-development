@@ -1,0 +1,151 @@
+﻿@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
+@inject IDialogService DialogService
+
+<MudCard Elevation="2">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">Номера</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton Variant="Variant.Outlined" OnClick="RefreshCollectionAsync" Disabled="_loading" Class="mr-2">Обновить</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateModal" Disabled="_loading">Создать</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+
+    <MudCardContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+        }
+
+        <MudTable T="RoomDto" Items="_rooms" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
+            <HeaderContent>
+                <MudTh>Действия</MudTh>
+                <MudTh>Номер комнаты</MudTh>
+                <MudTh>Этаж</MudTh>
+                <MudTh>Балкон</MudTh>
+                <MudTh>Тип номера</MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+                <MudTd>
+                    <MudMenu Label="Действия" Variant="Variant.Outlined" Size="Size.Small" EndIcon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Secondary" Disabled="_loading">
+                        <MudMenuItem OnClick="@(() => OpenEditModal(context))">Редактировать</MudMenuItem>
+                        <MudMenuItem OnClick="@(() => DeleteRoomAsync(context))">Удалить</MudMenuItem>
+                    </MudMenu>
+                </MudTd>
+                <MudTd DataLabel="Номер комнаты">@context.RoomNumber</MudTd>
+                <MudTd DataLabel="Этаж">@context.Floor</MudTd>
+                <MudTd DataLabel="Балкон">@(context.HasBalcony ? "Да" : "Нет")</MudTd>
+                <MudTd DataLabel="Тип номера">@RoomTypeCaption(context.RoomTypeId)</MudTd>
+            </RowTemplate>
+
+            <NoRecordsContent>
+                <MudText>Нет данных</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private IList<RoomDto> _rooms = [];
+    private Dictionary<int, string> _roomTypeNames = [];
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await RefreshCollectionAsync();
+
+    private async Task RefreshCollectionAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            var roomTypes = await HotelApi.GetAllRoomTypesAsync();
+            var rooms = await HotelApi.GetAllRoomsAsync();
+
+            _roomTypeNames = roomTypes.ToDictionary(
+                roomType => roomType.Id,
+                roomType => $"{GetCategoryName(roomType.Category)}, {roomType.Area} м², {roomType.BedCount} кров., {roomType.PricePerDay:N2} за сутки");
+
+            _rooms = rooms;
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось загрузить номера";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string RoomTypeCaption(int id) =>
+        _roomTypeNames.TryGetValue(id, out var name) ? name : "Тип не найден";
+
+    private async Task OpenCreateModal()
+    {
+        var dialog = await DialogService.ShowAsync<RoomCreateEditModal>("Новый номер");
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await RefreshCollectionAsync();
+    }
+
+    private async Task OpenEditModal(RoomDto room)
+    {
+        var parameters = new DialogParameters<RoomCreateEditModal>
+        {
+            { x => x.RoomToEdit, room }
+        };
+
+        var dialog = await DialogService.ShowAsync<RoomCreateEditModal>("Изменить номер", parameters);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+            await RefreshCollectionAsync();
+    }
+
+    private async Task DeleteRoomAsync(RoomDto room)
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            await HotelApi.DeleteRoomAsync(room.Id);
+            await RefreshCollectionAsync();
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            _error = ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось удалить номер";
+        }
+        catch (ApiException)
+        {
+            _error = "Не удалось удалить номер";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string GetCategoryName(int category) => category switch
+    {
+        0 => "Эконом",
+        1 => "Стандарт",
+        2 => "Комфорт",
+        3 => "Люкс",
+        _ => "Неизвестная категория"
+    };
+}
