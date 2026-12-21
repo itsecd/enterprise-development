@@ -44,6 +44,11 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+builder.Services.AddCors(options => options.AddPolicy("WasmClient",
+    policy => policy.WithOrigins("https://localhost:7102", "http://localhost:5081")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -56,6 +61,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.UseCors("WasmClient");
 app.UseHttpsRedirection();
 
 app.MapControllers();

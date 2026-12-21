@@ -14,6 +14,7 @@
 	<PackageReference Include="Aspire.Hosting.Nats" Version="13.6.5" />
     <ProjectReference Include="..\Hotel.Api.Host\Hotel.Api.Host.csproj" />
     <ProjectReference Include="..\Hotel.Generator.Nats.Host\Hotel.Generator.Nats.Host.csproj" />
+	<ProjectReference Include="..\Hotel.Wasm\Hotel.Wasm.csproj" />
   </ItemGroup>
 
 </Project>
