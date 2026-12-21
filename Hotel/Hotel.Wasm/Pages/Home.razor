@@ -1,7 +1,195 @@
 ﻿@page "/"
+@using Hotel.Wasm.Api
+@inject HotelApiWrapper HotelApi
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Главная</PageTitle>
 
-<h1>Hello, world!</h1>
+<MudText Typo="Typo.h5" Class="mb-4">Аналитические запросы</MudText>
 
-Welcome to your new app.
+<MudGrid>
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Текущие бронирования</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetCurrentBookingsAsync" Disabled="_loading" Class="mb-4">Получить</MudButton>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_currentBookingsText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Топ-5 наиболее бронируемых номеров</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetTopRoomsAsync" Disabled="_loading" Class="mb-4">Получить</MudButton>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_topRoomsText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Топ-5 клиентов по стоимости проживания</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetTopClientsAsync" Disabled="_loading" Class="mb-4">Получить</MudButton>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_topClientsText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Количество бронирований по номерам</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetRoomBookingCountsAsync" Disabled="_loading" Class="mb-4">Получить</MudButton>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_roomBookingCountsText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6" Class="d-flex">
+        <MudCard Elevation="2" Style="width:100%">
+            <MudCardHeader>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.h6">Клиенты по категории номера</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent>
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.End" Class="mb-4">
+                    <MudSelect T="int" Label="Категория" @bind-Value="_category" Disabled="_loading">
+                        <MudSelectItem T="int" Value="0">Эконом</MudSelectItem>
+                        <MudSelectItem T="int" Value="1">Стандарт</MudSelectItem>
+                        <MudSelectItem T="int" Value="2">Комфорт</MudSelectItem>
+                        <MudSelectItem T="int" Value="3">Люкс</MudSelectItem>
+                    </MudSelect>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GetClientsByCategoryAsync" Disabled="_loading">Получить</MudButton>
+                </MudStack>
+                <MudTextField T="string" Label="Результат" Variant="Variant.Outlined" Lines="6" ReadOnly Text="@_clientsByCategoryText" />
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private int _category;
+    private bool _loading;
+
+    private string _currentBookingsText = "Запросите данные";
+    private string _topRoomsText = "Запросите данные";
+    private string _topClientsText = "Запросите данные";
+    private string _roomBookingCountsText = "Запросите данные";
+    private string _clientsByCategoryText = "Запросите данные";
+
+    private async Task GetCurrentBookingsAsync()
+    {
+        _currentBookingsText = await ExecuteReportAsync(async () =>
+        {
+            var clients = await HotelApi.GetAllHotelClientsAsync();
+            var rooms = await HotelApi.GetAllRoomsAsync();
+            var bookings = await HotelApi.GetCurrentBookingsAsync();
+
+            var clientNames = clients.ToDictionary(client => client.Id, ClientCaption);
+            var roomNames = rooms.ToDictionary(room => room.Id, RoomCaption);
+
+            return FormatReport(bookings.Select(booking =>
+                $"{clientNames.GetValueOrDefault(booking.ClientId, "Клиент не найден")}, " +
+                $"{roomNames.GetValueOrDefault(booking.RoomId, "Номер не найден")}, " +
+                $"{booking.CheckInDate:dd.MM.yyyy}, дней: {booking.DaysCount}"));
+        });
+    }
+
+    private async Task GetTopRoomsAsync()
+    {
+        _topRoomsText = await ExecuteReportAsync(async () =>
+        {
+            var rooms = await HotelApi.GetTopFiveMostBookedRoomsAsync();
+            return FormatReport(rooms.Select(RoomBookingCaption));
+        });
+    }
+
+    private async Task GetTopClientsAsync()
+    {
+        _topClientsText = await ExecuteReportAsync(async () =>
+        {
+            var clients = await HotelApi.GetTopFiveClientsByTotalStayCostAsync();
+
+            return FormatReport(clients.Select(client =>
+                $"{ClientCaption(client.Client)} - {client.TotalStayCost:N2}"));
+        });
+    }
+
+    private async Task GetRoomBookingCountsAsync()
+    {
+        _roomBookingCountsText = await ExecuteReportAsync(async () =>
+        {
+            var rooms = await HotelApi.GetRoomBookingCountsAsync();
+            return FormatReport(rooms.Select(RoomBookingCaption));
+        });
+    }
+
+    private async Task GetClientsByCategoryAsync()
+    {
+        _clientsByCategoryText = await ExecuteReportAsync(async () =>
+        {
+            var clients = await HotelApi.GetClientsByRoomCategoryAsync(_category);
+            return FormatReport(clients.Select(ClientCaption));
+        });
+    }
+
+    private async Task<string> ExecuteReportAsync(Func<Task<string>> loadReport)
+    {
+        _loading = true;
+
+        try
+        {
+            return await loadReport();
+        }
+        catch (ApiException<ProblemDetails> ex)
+        {
+            return ex.Result?.Detail ?? ex.Result?.Title ?? "Не удалось получить данные";
+        }
+        catch (ApiException)
+        {
+            return "Не удалось получить данные";
+        }
+        catch (HttpRequestException)
+        {
+            return "Не удалось подключиться к серверу";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string FormatReport(IEnumerable<string> lines)
+    {
+        var result = string.Join(Environment.NewLine, lines);
+        return string.IsNullOrEmpty(result) ? "Нет данных" : result;
+    }
+
+    private static string ClientCaption(HotelClientDto client) =>
+        $"{client.LastName} {client.FirstName} {client.MiddleName}".Trim();
+
+    private static string RoomCaption(RoomDto room) =>
+        $"Номер {room.RoomNumber}, этаж {room.Floor}";
+
+    private static string RoomBookingCaption(RoomBookingCountDto item) =>
+        $"{RoomCaption(item.Room)} - бронирований: {item.BookingCount}";
+}

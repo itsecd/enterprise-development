@@ -19,6 +19,26 @@
             <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
         }
 
+        <MudGrid Class="mb-3">
+            <MudItem xs="12" md="6">
+                <MudSelect T="int?" Label="Фильтр по клиенту" Value="@_clientId" ValueChanged="SelectClientAsync" Clearable Disabled="_loading">
+                    @foreach (var client in _clientNames)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)client.Key)">@client.Value</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" md="6">
+                <MudSelect T="int?" Label="Фильтр по номеру" Value="@_roomId" ValueChanged="SelectRoomAsync" Clearable Disabled="_loading">
+                    @foreach (var room in _roomNames)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)room.Key)">@room.Value</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
         <MudTable T="BookingDto" Items="_bookings" Striped Hover Breakpoint="Breakpoint.Sm" Loading="_loading" LoadingProgressColor="Color.Info">
             <HeaderContent>
                 <MudTh>Действия</MudTh>
@@ -52,6 +72,8 @@
     private IList<BookingDto> _bookings = [];
     private Dictionary<int, string> _clientNames = [];
     private Dictionary<int, string> _roomNames = [];
+    private int? _clientId;
+    private int? _roomId;
     private bool _loading = true;
     private string? _error;
 
@@ -61,12 +83,12 @@
     {
         _loading = true;
         _error = null;
+        _bookings = [];
 
         try
         {
             var clients = await HotelApi.GetAllHotelClientsAsync();
             var rooms = await HotelApi.GetAllRoomsAsync();
-            var bookings = await HotelApi.GetAllBookingsAsync();
 
             _clientNames = clients.ToDictionary(
                 client => client.Id,
@@ -76,7 +98,18 @@
                 room => room.Id,
                 room => $"№{room.RoomNumber}, этаж {room.Floor}");
 
-            _bookings = bookings;
+            if (_clientId.HasValue && !_clientNames.ContainsKey(_clientId.Value))
+                _clientId = null;
+
+            if (_roomId.HasValue && !_roomNames.ContainsKey(_roomId.Value))
+                _roomId = null;
+
+            _bookings = (_clientId, _roomId) switch
+            {
+                (int clientId, _) => await HotelApi.GetClientBookingsAsync(clientId),
+                (_, int roomId) => await HotelApi.GetRoomBookingsAsync(roomId),
+                _ => await HotelApi.GetAllBookingsAsync()
+            };
         }
         catch (ApiException)
         {
@@ -90,6 +123,22 @@
         {
             _loading = false;
         }
+    }
+
+    private async Task SelectClientAsync(int? clientId)
+    {
+        _clientId = clientId;
+        _roomId = null;
+
+        await RefreshCollectionAsync();
+    }
+
+    private async Task SelectRoomAsync(int? roomId)
+    {
+        _roomId = roomId;
+        _clientId = null;
+
+        await RefreshCollectionAsync();
     }
 
     private string ClientCaption(int id) =>
