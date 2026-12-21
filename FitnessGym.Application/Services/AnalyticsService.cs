@@ -1,4 +1,5 @@
-﻿using FitnessGym.Application.Exceptions;
+﻿using FitnessGym.Application.Common;
+using FitnessGym.Application.Exceptions;
 using FitnessGym.Application.Mapping;
 using FitnessGym.Contracts.Dtos;
 using FitnessGym.Contracts.Interfaces;
@@ -34,8 +35,7 @@ public class AnalyticsService(
     /// </summary>
     public async Task<bool> IsHallAvailableAsync(string hallName, DateTime moment)
     {
-        if (!Enum.TryParse<Hall>(hallName, ignoreCase: true, out var hall))
-            throw new BadRequestException($"Недопустимое название зала: {hallName}");
+        var hall = EnumParser.ParseOrThrow<Hall>(hallName, "зала");
 
         var sessions = await sessionRepository.GetAllAsync();
         var isBusy = sessions.Any(s =>
@@ -71,8 +71,7 @@ public class AnalyticsService(
     /// </summary>
     public async Task<IReadOnlyList<TrainingSessionDto>> GetSessionsForMonthInHallAsync(int year, int month, string hallName)
     {
-        if (!Enum.TryParse<Hall>(hallName, ignoreCase: true, out var hall))
-            return new List<TrainingSessionDto>();
+        var hall = EnumParser.ParseOrThrow<Hall>(hallName, "зала");
 
         var sessions = await sessionRepository.GetAllAsync();
         return sessions

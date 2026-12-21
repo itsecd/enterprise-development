@@ -1,4 +1,5 @@
-﻿using FitnessGym.Application.Exceptions;
+﻿using FitnessGym.Application.Common;
+using FitnessGym.Application.Exceptions;
 using FitnessGym.Application.Mapping;
 using FitnessGym.Contracts.Dtos;
 using FitnessGym.Contracts.Interfaces;
@@ -44,8 +45,7 @@ public class TrainingSessionService(
         if (client is null || trainer is null)
             throw new NotFoundException("Клиент или тренер не найдены");
 
-        if (!Enum.TryParse<Hall>(dto.Hall, ignoreCase: true, out var hall))
-            throw new BadRequestException($"Недопустимое значение для зала: {dto.Hall}");
+        var hall = EnumParser.ParseOrThrow<Hall>(dto.Hall, "зала");
 
         var session = new TrainingSession
         {

@@ -1,4 +1,5 @@
-﻿using FitnessGym.Application.Exceptions;
+﻿using FitnessGym.Application.Common;
+using FitnessGym.Application.Exceptions;
 using FitnessGym.Application.Mapping;
 using FitnessGym.Contracts.Dtos;
 using FitnessGym.Contracts.Interfaces;
@@ -42,8 +43,7 @@ public class TrainerService(
         if (spec is null)
             throw new NotFoundException("Специализация не найдена");
 
-        if (!Enum.TryParse<Gender>(dto.Gender, ignoreCase: true, out var gender))
-            throw new BadRequestException($"Недопустимое значение для пола: {dto.Gender}");
+        var gender = EnumParser.ParseOrThrow<Gender>(dto.Gender, "пола");
 
         var trainer = new Trainer
         {
@@ -70,8 +70,7 @@ public class TrainerService(
         var spec = await specRepository.GetByIdAsync(dto.SpecializationId);
         if (spec is null) throw new NotFoundException("Специализация не найдена");
 
-        if (!Enum.TryParse<Gender>(dto.Gender, ignoreCase: true, out var gender))
-            throw new BadRequestException($"Недопустимое значение для пола: {dto.Gender}");
+        var gender = EnumParser.ParseOrThrow<Gender>(dto.Gender, "пола");
 
         trainer.PassportNumber = dto.PassportNumber;
         trainer.FullName = dto.FullName;

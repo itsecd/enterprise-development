@@ -1,4 +1,5 @@
-﻿using FitnessGym.Application.Exceptions;
+﻿using FitnessGym.Application.Common;
+using FitnessGym.Application.Exceptions;
 using FitnessGym.Contracts.Dtos;
 using FitnessGym.Contracts.Interfaces;
 using FitnessGym.Domain.Entities;
@@ -35,8 +36,7 @@ public class ClientService(IClientRepository repository) : IClientService
     /// </summary>
     public async Task<ClientDto> CreateAsync(ClientEditDto dto)
     {
-        if (!Enum.TryParse<Gender>(dto.Gender, ignoreCase: true, out var gender))
-            throw new BadRequestException($"Недопустимое значение для пола: {dto.Gender}");
+        var gender = EnumParser.ParseOrThrow<Gender>(dto.Gender, "пола");
 
         var client = new Client
         {
@@ -61,8 +61,7 @@ public class ClientService(IClientRepository repository) : IClientService
         var client = await repository.GetByIdAsync(id);
         if (client is null) throw new NotFoundException("Клиент не найден");
 
-        if (!Enum.TryParse<Gender>(dto.Gender, ignoreCase: true, out var gender))
-            throw new BadRequestException($"Недопустимое значение для пола: {dto.Gender}");
+        var gender = EnumParser.ParseOrThrow<Gender>(dto.Gender, "пола");
 
         client.PassportNumber = dto.PassportNumber;
         client.FullName = dto.FullName;
