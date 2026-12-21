@@ -1,9 +1,7 @@
 using DryCleaning.Domain.Data;
 using DryCleaning.Domain.Interfaces;
-using DryCleaning.Infrastructure.Data;
 using DryCleaning.Infrastructure.Repositories.InMemory;
 using DryCleaning.Infrastructure.Repositories.PostgreSql;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DryCleaning.Infrastructure;
@@ -37,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, PostgreSqlCategoryRepository>();
         services.AddScoped<IItemRepository, PostgreSqlItemRepository>();
         services.AddScoped<IOrderRepository, PostgreSqlOrderRepository>();
+        services.AddScoped<IIngestionRepository, PostgreSqlIngestionRepository>();
 
         return services;
     }
