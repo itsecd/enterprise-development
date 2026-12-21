@@ -1,0 +1,192 @@
+﻿@page "/"
+@using VetClinic.Application.Contracts.Appointments
+@using VetClinic.Application.Contracts.Owners
+@using VetClinic.Application.Contracts.Pets
+@using VetClinic.Application.Contracts.Vets
+@using VetClinic.Wasm.Services
+@using VetClinic.Domain.Shared
+@inject VetClinicApiClient ApiClient
+@inject ISnackbar Snackbar
+
+<PageTitle>Дашборд — Ветеринарная клиника</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Панель управления ветеринарной клиникой</MudText>
+
+@if (_isLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-4" />
+}
+else
+{
+    <!-- Верхние карточки со сводной статистикой из БД -->
+    <MudGrid Class="mb-6">
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex align-center justify-space-between">
+                <div>
+                    <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Всего питомцев</MudText>
+                    <MudText Typo="Typo.h4">@_pets.Count</MudText>
+                </div>
+                <MudIcon Icon="@Icons.Material.Filled.Pets" Color="Color.Primary" Size="Size.Large" />
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex align-center justify-space-between">
+                <div>
+                    <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Приёмных листов</MudText>
+                    <MudText Typo="Typo.h4">@_appointments.Count</MudText>
+                </div>
+                <MudIcon Icon="@Icons.Material.Filled.EventNote" Color="Color.Secondary" Size="Size.Large" />
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex align-center justify-space-between">
+                <div>
+                    <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Владельцев</MudText>
+                    <MudText Typo="Typo.h4">@_owners.Count</MudText>
+                </div>
+                <MudIcon Icon="@Icons.Material.Filled.People" Color="Color.Info" Size="Size.Large" />
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Elevation="2" Class="pa-4 d-flex align-center justify-space-between">
+                <div>
+                    <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Врачей в штате</MudText>
+                    <MudText Typo="Typo.h4">@_vets.Count</MudText>
+                </div>
+                <MudIcon Icon="@Icons.Material.Filled.MedicalServices" Color="Color.Success" Size="Size.Large" />
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Блок интеграции с генератором NATS из 4-й лабораторной -->
+    <MudPaper Elevation="2" Class="pa-5 mb-6">
+        <MudText Typo="Typo.h6" GutterBottom="true">
+            <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Class="mr-2" Style="vertical-align: middle;" />
+            Генерация синтетических приёмных листов (NATS JetStream + Bogus)
+        </MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+            Отправляет команду в брокер NATS для генерации реалистичных приёмов с учётом специализации врачей и видов животных.
+        </MudText>
+
+        <div class="d-flex align-center gap-4 flex-wrap">
+            <MudNumericField @bind-Value="_generateCount"
+                             Label="Количество записей"
+                             Variant="Variant.Outlined"
+                             Min="1"
+                             Max="100"
+                             Style="max-width: 220px;" />
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Send"
+                       Disabled="@_isGenerating"
+                       OnClick="GenerateAppointmentsAsync">
+                @(_isGenerating ? "Отправка в NATS..." : "Сгенерировать через NATS")
+            </MudButton>
+
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="LoadDataAsync">
+                Обновить данные из БД
+            </MudButton>
+        </div>
+    </MudPaper>
+
+    <!-- Таблица последних приёмных листов для мгновенной проверки результата -->
+    <MudPaper Elevation="2" Class="pa-4">
+        <MudText Typo="Typo.h6" Class="mb-3">Последние приёмные листы в базе данных</MudText>
+        <MudTable Items="@_appointments.OrderByDescending(a => a.Id).Take(10)" Hover="true" Dense="true" Striped="true">
+            <HeaderContent>
+                <MudTh>ID</MudTh>
+                <MudTh>Дата приёма</MudTh>
+                <MudTh>Кабинет</MudTh>
+                <MudTh>Диагноз</MudTh>
+                <MudTh>Повторный</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="ID">@context.Id</MudTd>
+                <MudTd DataLabel="Дата приёма">@context.DateTime.ToString("dd.MM.yyyy HH:mm")</MudTd>
+                <MudTd DataLabel="Кабинет">@context.RoomNumber</MudTd>
+                <MudTd DataLabel="Диагноз">@context.Diagnosis</MudTd>
+                <MudTd DataLabel="Повторный">
+                    <MudChip T="string" Size="Size.Small" Color="@(context.VisitType == "Yes" ? Color.Warning : Color.Success)">
+                        @context.VisitType
+                    </MudChip>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>В базе пока нет ни одного приёмного листа.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private bool _isLoading = true;
+    private bool _isGenerating = false;
+    private int _generateCount = 5;
+
+    private List<PetDto> _pets = [];
+    private List<AppointmentDto> _appointments = [];
+    private List<OwnerDto> _owners = [];
+    private List<VetDto> _vets = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            // Параллельно загружаем данные из API
+            var petsTask = ApiClient.GetPetsAsync();
+            var appointmentsTask = ApiClient.GetAppointmentsAsync();
+            var ownersTask = ApiClient.GetOwnersAsync();
+            var vetsTask = ApiClient.GetVetsAsync();
+
+            await Task.WhenAll(petsTask, appointmentsTask, ownersTask, vetsTask);
+
+            _pets = await petsTask;
+            _appointments = await appointmentsTask;
+            _owners = await ownersTask;
+            _vets = await vetsTask;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Ошибка загрузки данных из API: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task GenerateAppointmentsAsync()
+    {
+        _isGenerating = true;
+        try
+        {
+            await ApiClient.TriggerNatsGenerationAsync(_generateCount);
+            Snackbar.Add($"Команда на генерацию {_generateCount} записей отправлена в NATS!", Severity.Success);
+
+            // Небольшая пауза, чтобы фоновый Consumer успел записать пачку из JetStream в MySQL
+            await Task.Delay(1200);
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Ошибка при отправке команды в NATS: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isGenerating = false;
+        }
+    }
+}

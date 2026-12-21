@@ -1,0 +1,116 @@
+﻿@using VetClinic.Application.Contracts.Appointments
+@using VetClinic.Application.Contracts.Pets
+@using VetClinic.Application.Contracts.Services
+@using VetClinic.Application.Contracts.Vets
+@using VetClinic.Domain.Shared.Enums
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(AppointmentToEdit is null ? "Новый приёмный лист" : $"Приём #{AppointmentToEdit.Id}")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="@_isValid">
+            <MudDatePicker @bind-Date="_date" Label="Дата приёма" Required="true" Class="mb-3" />
+            <MudNumericField @bind-Value="_roomNumber" Label="Номер кабинета" Min="100" Max="999" Required="true" Class="mb-3" />
+            <MudTextField @bind-Value="_diagnosis" Label="Диагноз" Lines="2" Class="mb-3" />
+
+            <MudSelect T="RepeatVisitIndicator?" @bind-Value="_repeatVisitIndicator" Label="Повторный визит" Clearable="true" Class="mb-3">
+                @foreach (var item in Enum.GetValues<RepeatVisitIndicator>())
+                {
+                    <MudSelectItem T="RepeatVisitIndicator?" Value="@item">@item</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="int" @bind-Value="_petId" Label="Питомец" Required="true" Class="mb-3">
+                @foreach (var pet in Pets)
+                {
+                    <MudSelectItem Value="@pet.Id">@($"{pet.Name} ({pet.SpeciesTitle})")</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="int" @bind-Value="_vetId" Label="Врач" Required="true" Class="mb-3">
+                @foreach (var vet in Vets)
+                {
+                    <MudSelectItem Value="@vet.Id">@($"{vet.FullName}")</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="int" @bind-Value="_serviceId" Label="Услуга" Required="true" Class="mb-3">
+                @foreach (var srv in Services)
+                {
+                    <MudSelectItem Value="@srv.Id">@($"{srv.Title} — {srv.Price} ₽")</MudSelectItem>
+                }
+            </MudSelect>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!_isValid)" OnClick="Submit">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public AppointmentDto? AppointmentToEdit { get; set; }
+    [Parameter] public List<PetDto> Pets { get; set; } = [];
+    [Parameter] public List<VetDto> Vets { get; set; } = [];
+    [Parameter] public List<ServiceDto> Services { get; set; } = [];
+
+    private MudForm _form = default!;
+    private bool _isValid;
+
+    private DateTime? _date = DateTime.Today;
+    private int _roomNumber = 101;
+    private string? _diagnosis;
+    private RepeatVisitIndicator? _repeatVisitIndicator;
+    private int _petId;
+    private int _vetId;
+    private int _serviceId;
+
+    protected override void OnInitialized()
+    {
+        if (AppointmentToEdit is not null)
+        {
+            _date = AppointmentToEdit.DateTime;
+            _roomNumber = AppointmentToEdit.RoomNumber;
+            _diagnosis = AppointmentToEdit.Diagnosis;
+
+            if (Enum.TryParse<RepeatVisitIndicator>(AppointmentToEdit.VisitType, ignoreCase: true, out var parsedVisit))
+            {
+                _repeatVisitIndicator = parsedVisit;
+            }
+
+            _petId = Pets.FirstOrDefault(p => p.Name == AppointmentToEdit.PetName)?.Id
+                     ?? Pets.FirstOrDefault()?.Id ?? 1;
+
+            _vetId = Vets.FirstOrDefault(v => AppointmentToEdit.VetName.Contains(v.FullName))?.Id
+                     ?? Vets.FirstOrDefault()?.Id ?? 1;
+
+            _serviceId = Services.FirstOrDefault(s => s.Title == AppointmentToEdit.ServiceTitle)?.Id
+                         ?? Services.FirstOrDefault()?.Id ?? 1;
+        }
+        else
+        {
+            _petId = Pets.FirstOrDefault()?.Id ?? 1;
+            _vetId = Vets.FirstOrDefault()?.Id ?? 1;
+            _serviceId = Services.FirstOrDefault()?.Id ?? 1;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit()
+    {
+        var dto = new AppointmentCreateUpdateDto(
+            DateTime: _date ?? DateTime.Now,
+            Diagnosis: _diagnosis,
+            PetId: _petId,
+            VetId: _vetId,
+            ServiceId: _serviceId,
+            RoomNumber: _roomNumber,
+            RepeatVisitIndicator: _repeatVisitIndicator
+        );
+        MudDialog.Close(DialogResult.Ok(dto));
+    }
+}

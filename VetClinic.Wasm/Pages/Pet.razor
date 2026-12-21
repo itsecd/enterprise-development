@@ -1,0 +1,166 @@
+﻿@page "/pets"
+@using VetClinic.Application.Contracts.Breeds
+@using VetClinic.Application.Contracts.Owners
+@using VetClinic.Application.Contracts.Pets
+@using VetClinic.Wasm.Components
+@using VetClinic.Wasm.Services
+@inject VetClinicApiClient ApiClient
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Питомцы — Ветеринарная клиника</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-4">
+    <MudText Typo="Typo.h4">Питомцы</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenCreateDialog">
+        Добавить питомца
+    </MudButton>
+</div>
+
+<MudTable Items="@_pets" Hover="true" Striped="true" Loading="@_isLoading" Filter="new Func<PetDto, bool>(FilterFunc)">
+    <ToolBarContent>
+        <MudTextField @bind-Value="_searchString" Placeholder="Поиск по кличке, породе или владельцу..." Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0" />
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>ID</MudTh>
+        <MudTh>Кличка</MudTh>
+        <MudTh>Вид</MudTh>
+        <MudTh>Порода</MudTh>
+        <MudTh>Вес</MudTh>
+        <MudTh>Владелец</MudTh>
+        <MudTh Style="text-align:right">Действия</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="ID">@context.Id</MudTd>
+        <MudTd DataLabel="Кличка"><b>@context.Name</b></MudTd>
+        <MudTd DataLabel="Вид">@context.SpeciesTitle</MudTd>
+        <MudTd DataLabel="Порода">@context.BreedTitle</MudTd>
+        <MudTd DataLabel="Вес">@(context.Weight.HasValue ? $"{context.Weight:N2} кг" : "—")</MudTd>
+        <MudTd DataLabel="Владелец">@context.OwnerName</MudTd>
+        <MudTd DataLabel="Действия" Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeletePetAsync(context))" />
+        </MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    private bool _isLoading = true;
+    private string _searchString = string.Empty;
+
+    private List<PetDto> _pets = [];
+    private List<BreedDto> _breeds = [];
+    private List<OwnerDto> _owners = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAllAsync();
+
+    private async Task LoadAllAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            var petsTask = ApiClient.GetPetsAsync();
+            var breedsTask = ApiClient.GetBreedsAsync();
+            var ownersTask = ApiClient.GetOwnersAsync();
+
+            await Task.WhenAll(petsTask, breedsTask, ownersTask);
+
+            _pets = await petsTask;
+            _breeds = await breedsTask;
+            _owners = await ownersTask;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Ошибка загрузки: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private bool FilterFunc(PetDto pet) =>
+        string.IsNullOrWhiteSpace(_searchString) ||
+        pet.Name.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ||
+        pet.BreedTitle.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ||
+        pet.OwnerName.Contains(_searchString, StringComparison.OrdinalIgnoreCase);
+
+    private async Task OpenCreateDialog()
+    {
+        var parameters = new DialogParameters<PetDialog>
+        {
+            { x => x.Breeds, _breeds },
+            { x => x.Owners, _owners }
+        };
+
+        var dialog = await DialogService.ShowAsync<PetDialog>("Новый питомец", parameters);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: PetCreateUpdateDto dto })
+        {
+            try
+            {
+                await ApiClient.CreatePetAsync(dto);
+                Snackbar.Add("Питомец успешно добавлен", Severity.Success);
+                await LoadAllAsync();
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Ошибка при создании: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+    private async Task OpenEditDialog(PetDto pet)
+    {
+        var parameters = new DialogParameters<PetDialog>
+        {
+            { x => x.PetToEdit, pet },
+            { x => x.Breeds, _breeds },
+            { x => x.Owners, _owners }
+        };
+
+        var dialog = await DialogService.ShowAsync<PetDialog>("Редактирование питомца", parameters);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: PetCreateUpdateDto dto })
+        {
+            try
+            {
+                await ApiClient.UpdatePetAsync(pet.Id, dto);
+                Snackbar.Add("Данные питомца обновлены", Severity.Success);
+                await LoadAllAsync();
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Ошибка при обновлении: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+    private async Task DeletePetAsync(PetDto pet)
+    {
+        var confirm = await DialogService.ShowMessageBoxAsync(
+            "Удаление питомца",
+            $"Вы действительно хотите удалить питомца «{pet.Name}»?",
+            yesText: "Удалить", cancelText: "Отмена");
+
+        if (confirm == true)
+        {
+            try
+            {
+                await ApiClient.DeletePetAsync(pet.Id);
+                Snackbar.Add("Питомец удалён", Severity.Info);
+                await LoadAllAsync();
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Ошибка при удалении: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

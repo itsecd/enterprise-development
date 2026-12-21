@@ -1,0 +1,178 @@
+﻿@page "/appointments"
+@using VetClinic.Application.Contracts.Appointments
+@using VetClinic.Application.Contracts.Pets
+@using VetClinic.Application.Contracts.Services
+@using VetClinic.Application.Contracts.Vets
+@using VetClinic.Wasm.Components
+@using VetClinic.Wasm.Services
+@inject VetClinicApiClient ApiClient
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Приёмные листы — Ветеринарная клиника</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-4">
+    <MudText Typo="Typo.h4">Приёмные листы</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenCreateDialog">
+        Оформить приём
+    </MudButton>
+</div>
+
+<MudTable Items="@_appointments" Hover="true" Striped="true" Loading="@_isLoading" Filter="new Func<AppointmentDto, bool>(FilterFunc)">
+    <ToolBarContent>
+        <MudTextField @bind-Value="_searchString" Placeholder="Поиск по диагнозу, питомцу или врачу..." Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0" />
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>ID</MudTh>
+        <MudTh>Дата</MudTh>
+        <MudTh>Кабинет</MudTh>
+        <MudTh>Питомец</MudTh>
+        <MudTh>Врач</MudTh>
+        <MudTh>Услуга</MudTh>
+        <MudTh>Цена</MudTh>
+        <MudTh>Диагноз</MudTh>
+        <MudTh>Повторный</MudTh>
+        <MudTh Style="text-align:right">Действия</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="ID">@context.Id</MudTd>
+        <MudTd DataLabel="Дата">@context.DateTime.ToString("dd.MM.yyyy HH:mm")</MudTd>
+        <MudTd DataLabel="Кабинет">@context.RoomNumber</MudTd>
+        <MudTd DataLabel="Питомец"><b>@context.PetName</b></MudTd>
+        <MudTd DataLabel="Врач">@context.VetName</MudTd>
+        <MudTd DataLabel="Услуга">@context.ServiceTitle</MudTd>
+        <MudTd DataLabel="Цена">@($"{context.Price:N2} ₽")</MudTd>
+        <MudTd DataLabel="Диагноз">@(context.Diagnosis ?? "—")</MudTd>
+        <MudTd DataLabel="Повторный">@(context.VisitType ?? "—")</MudTd>
+        <MudTd DataLabel="Действия" Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => OpenEditDialog(context))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteAppointmentAsync(context))" />
+        </MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    private bool _isLoading = true;
+    private string _searchString = string.Empty;
+
+    private List<AppointmentDto> _appointments = [];
+    private List<PetDto> _pets = [];
+    private List<VetDto> _vets = [];
+    private List<ServiceDto> _services = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAllAsync();
+
+    private async Task LoadAllAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            var appointmentsTask = ApiClient.GetAppointmentsAsync();
+            var petsTask = ApiClient.GetPetsAsync();
+            var vetsTask = ApiClient.GetVetsAsync();
+            var servicesTask = ApiClient.GetServicesAsync();
+
+            await Task.WhenAll(appointmentsTask, petsTask, vetsTask, servicesTask);
+
+            _appointments = await appointmentsTask;
+            _pets = await petsTask;
+            _vets = await vetsTask;
+            _services = await servicesTask;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Ошибка загрузки: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private bool FilterFunc(AppointmentDto item) =>
+        string.IsNullOrWhiteSpace(_searchString) ||
+        (item.Diagnosis?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+        item.PetName.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ||
+        item.VetName.Contains(_searchString, StringComparison.OrdinalIgnoreCase);
+
+    private async Task OpenCreateDialog()
+    {
+        var parameters = new DialogParameters<AppointmentDialog>
+        {
+            { x => x.Pets, _pets },
+            { x => x.Vets, _vets },
+            { x => x.Services, _services }
+        };
+
+        var dialog = await DialogService.ShowAsync<AppointmentDialog>("Новый приёмный лист", parameters);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: AppointmentCreateUpdateDto dto })
+        {
+            try
+            {
+                await ApiClient.CreateAppointmentAsync(dto);
+                Snackbar.Add("Приёмный лист создан", Severity.Success);
+                await LoadAllAsync();
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Ошибка создания: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+    private async Task OpenEditDialog(AppointmentDto item)
+    {
+        var parameters = new DialogParameters<AppointmentDialog>
+        {
+            { x => x.AppointmentToEdit, item },
+            { x => x.Pets, _pets },
+            { x => x.Vets, _vets },
+            { x => x.Services, _services }
+        };
+
+        var dialog = await DialogService.ShowAsync<AppointmentDialog>("Редактирование приёма", parameters);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: AppointmentCreateUpdateDto dto })
+        {
+            try
+            {
+                await ApiClient.UpdateAppointmentAsync(item.Id, dto);
+                Snackbar.Add("Приёмный лист обновлён", Severity.Success);
+                await LoadAllAsync();
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Ошибка обновления: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+    private async Task DeleteAppointmentAsync(AppointmentDto item)
+    {
+        var confirm = await DialogService.ShowMessageBoxAsync(
+            "Удаление приёма",
+            $"Удалить приёмный лист #{item.Id} ({item.PetName})?",
+            yesText: "Удалить", cancelText: "Отмена");
+
+        if (confirm == true)
+        {
+            try
+            {
+                await ApiClient.DeleteAppointmentAsync(item.Id);
+                Snackbar.Add("Приёмный лист удалён", Severity.Info);
+                await LoadAllAsync();
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Ошибка удаления: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

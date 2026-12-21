@@ -1,0 +1,104 @@
+﻿@using VetClinic.Application.Contracts.Breeds
+@using VetClinic.Application.Contracts.Owners
+@using VetClinic.Application.Contracts.Pets
+@using VetClinic.Domain.Shared.Enums
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(PetToEdit is null ? "Новый питомец" : $"Редактирование: {PetToEdit.Name}")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="@_isValid">
+            <MudTextField @bind-Value="_name" Label="Кличка" Required="true" RequiredError="Укажите кличку" Class="mb-3" />
+
+            <MudSelect T="Species" @bind-Value="_type" Label="Вид животного" Class="mb-3">
+                @foreach (var sp in Enum.GetValues<Species>())
+                {
+                    <MudSelectItem Value="@sp">@sp</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudDatePicker @bind-Date="_birthDate" Label="Дата рождения" Editable="true" Required="true" Class="mb-3" />
+
+            <MudNumericField @bind-Value="_weight" Label="Вес (кг)" Format="N2" Min="0.01m" Step="0.1m" Clearable="true" Class="mb-3" />
+
+            <MudSelect T="int" @bind-Value="_breedId" Label="Порода" Required="true" Class="mb-3">
+                @foreach (var breed in Breeds)
+                {
+                    <MudSelectItem Value="@breed.Id">@breed.Title</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="int" @bind-Value="_ownerId" Label="Владелец" Required="true" Class="mb-3">
+                @foreach (var owner in Owners)
+                {
+                    <MudSelectItem Value="@owner.Id">@($"{owner.FullName}")</MudSelectItem>
+                }
+            </MudSelect>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Отмена</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!_isValid)" OnClick="Submit">Сохранить</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public PetDto? PetToEdit { get; set; }
+    [Parameter] public List<BreedDto> Breeds { get; set; } = [];
+    [Parameter] public List<OwnerDto> Owners { get; set; } = [];
+
+    private MudForm _form = default!;
+    private bool _isValid;
+
+    private string _name = string.Empty;
+    private Species _type = Species.Cat;
+    private DateTime? _birthDate = DateTime.Today.AddYears(-1);
+    private decimal? _weight;
+    private int _breedId;
+    private int _ownerId;
+
+    protected override void OnInitialized()
+    {
+        if (PetToEdit is not null)
+        {
+            _name = PetToEdit.Name;
+            _weight = PetToEdit.Weight;
+
+            // Пытаемся сопоставить строковое название вида с Enum
+            if (Enum.TryParse<Species>(PetToEdit.SpeciesTitle, ignoreCase: true, out var parsedSpecies))
+            {
+                _type = parsedSpecies;
+            }
+
+            // Ищем ID породы и владельца по их названиям из PetDto
+            _breedId = Breeds.FirstOrDefault(b => b.Title == PetToEdit.BreedTitle)?.Id
+                       ?? Breeds.FirstOrDefault()?.Id ?? 1;
+
+            _ownerId = Owners.FirstOrDefault(o => PetToEdit.OwnerName.Contains(o.FullName))?.Id
+                       ?? 1;
+        }
+        else
+        {
+            _breedId = Breeds.FirstOrDefault()?.Id ?? 1;
+            _ownerId = Owners.FirstOrDefault()?.Id ?? 1;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit()
+    {
+        var dto = new PetCreateUpdateDto(
+            Name: _name,
+            Type: _type,
+            BirthDate: DateOnly.FromDateTime(_birthDate ?? DateTime.Today),
+            Weight: _weight,
+            BreedId: _breedId,
+            OwnerId: _ownerId
+        );
+        MudDialog.Close(DialogResult.Ok(dto));
+    }
+}
