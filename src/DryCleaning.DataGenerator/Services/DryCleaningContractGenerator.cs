@@ -7,55 +7,64 @@ namespace DryCleaning.DataGenerator.Services;
 /// <summary>Сервис генерации gRPC-контрактов химчистки с помощью библиотеки Bogus</summary>
 public sealed class DryCleaningContractGenerator
 {
-    private static readonly string[] _categoryNames =
-    [
-        "Пальто и плащи",
-        "Деловые костюмы",
-        "Вечерние платья",
-        "Пуховики и куртки",
-        "Изделия из кожи и замши",
-        "Меховые изделия",
-        "Свитера и трикотаж",
-        "Рубашки и блузки",
-        "Шторы и портьеры",
-        "Свадебные платья"
-    ];
+    private sealed record CategoryPreset(
+        string Name,
+        string CleaningMethod,
+        double MinPrice,
+        double MaxPrice,
+        (string ItemName, string Material)[] Items);
 
-    private static readonly string[] _cleaningMethods =
+    private static readonly CategoryPreset[] _presets =
     [
-        "Деликатная сухая химчистка",
-        "Аквачистка с кондиционированием",
-        "Биочистка бальзамами",
-        "Паровая обработка и отпаривание",
-        "Специализированная чистка с водоотталкивающей пропиткой"
+        new("Пальто и плащи", "Деликатная сухая химчистка", 2000, 4500,
+        [
+            ("Пальто кашемировое", "Кашемир"),
+            ("Пальто двубортное", "Шерсть"),
+            ("Плащ классический", "Хлопок")
+        ]),
+        new("Деловые костюмы", "Деликатная сухая химчистка", 1800, 3800,
+        [
+            ("Костюм-двойка шерстяной", "Шерсть"),
+            ("Костюм льняной", "Лён"),
+            ("Пиджак твидовый", "Шерсть")
+        ]),
+        new("Вечерние платья", "Биочистка бальзамами", 1700, 4200,
+        [
+            ("Платье шёлковое", "Шёлк"),
+            ("Платье коктейльное", "Вискоза"),
+            ("Платье вечернее", "Шифон")
+        ]),
+        new("Пуховики и куртки", "Аквачистка с кондиционированием", 1500, 3500,
+        [
+            ("Пуховик зимний", "Полиэстер"),
+            ("Куртка демисезонная", "Нейлон"),
+            ("Куртка стёганая", "Полиэстер")
+        ]),
+        new("Изделия из кожи и замши", "Специализированная чистка с водоотталкивающей пропиткой", 3500, 6500,
+        [
+            ("Куртка кожаная", "Натуральная кожа"),
+            ("Дублёнка короткая", "Овчина"),
+            ("Плащ замшевый", "Замша")
+        ]),
+        new("Меховые изделия", "Деликатная чистка меха", 4500, 6500,
+        [
+            ("Шуба норковая", "Мех норки"),
+            ("Жилет меховой", "Мех лисы"),
+            ("Полушубок мутоновый", "Мутон")
+        ]),
+        new("Рубашки и блузки", "Аквачистка с кондиционированием", 600, 1400,
+        [
+            ("Рубашка хлопковая", "Хлопок"),
+            ("Сорочка офисная", "Хлопок"),
+            ("Блузка шёлковая", "Шёлк")
+        ]),
+        new("Шторы и портьеры", "Аквачистка с кондиционированием", 2500, 5500,
+        [
+            ("Шторы портьерные", "Жаккард"),
+            ("Шторы бархатные", "Хлопок"),
+            ("Тюль оконный", "Полиэстер")
+        ])
     ];
-
-    private static readonly string[] _itemNames =
-    [
-        "Пальто кашемировое",
-        "Костюм-двойка шерстяной",
-        "Пуховик зимний",
-        "Платье шёлковое",
-        "Куртка кожаная",
-        "Свитер мериносовый",
-        "Рубашка хлопковая",
-        "Брюки классические",
-        "Пиджак твидовый",
-        "Шуба норковая"
-    ];
-
-    private static readonly string[] _materials =
-    [
-        "Шерсть",
-        "Кашемир",
-        "Хлопок",
-        "Шёлк",
-        "Натуральная кожа",
-        "Полиэстер",
-        "Лён",
-        "Замша"
-    ];
-
 
     /// <summary>Формирует последовательность gRPC-сообщений с категориями, клиентами, изделиями и заказами</summary>
     /// <param name="options">Параметры объёма генерации</param>
@@ -64,32 +73,31 @@ public sealed class DryCleaningContractGenerator
     {
         var faker = new Faker("ru");
 
-        var categoriesCount = Math.Clamp(options.CategoriesCount, 1, _categoryNames.Length);
-        var selectedCategories = faker.PickRandom(_categoryNames, categoriesCount).ToList();
+        var categoriesCount = Math.Clamp(options.CategoriesCount, 1, _presets.Length);
+        var selectedPresets = faker.PickRandom(_presets, categoriesCount).ToList();
 
-        for (var i = 0; i < selectedCategories.Count; i++)
+        for (var i = 0; i < selectedPresets.Count; i++)
         {
-            var externalId = i + 1;
+            var preset = selectedPresets[i];
             yield return new IngestionMessage
             {
                 Category = new CategoryPayload
                 {
-                    ExternalId = externalId,
-                    Name = $"{selectedCategories[i]} ({faker.Random.AlphaNumeric(4).ToUpperInvariant()})",
-                    RecommendedCleaningMethod = faker.PickRandom(_cleaningMethods),
-                    CleaningPrice = Math.Round(faker.Random.Double(600, 6500), 2)
+                    ExternalId = i + 1,
+                    Name = $"{preset.Name} ({faker.Random.AlphaNumeric(4).ToUpperInvariant()})",
+                    RecommendedCleaningMethod = preset.CleaningMethod,
+                    CleaningPrice = Math.Round(faker.Random.Double(preset.MinPrice, preset.MaxPrice), 2)
                 }
             };
         }
 
         for (var i = 0; i < options.CustomersCount; i++)
         {
-            var externalId = i + 1;
             yield return new IngestionMessage
             {
                 Customer = new CustomerPayload
                 {
-                    ExternalId = externalId,
+                    ExternalId = i + 1,
                     FullName = faker.Name.FullName(),
                     PhoneNumber = faker.Phone.PhoneNumber("+7 (9##) ###-##-##")
                 }
@@ -98,15 +106,17 @@ public sealed class DryCleaningContractGenerator
 
         for (var i = 0; i < options.ItemsCount; i++)
         {
-            var externalId = i + 1;
+            var categoryIndex = faker.Random.Int(0, selectedPresets.Count - 1);
+            var (itemName, material) = faker.PickRandom(selectedPresets[categoryIndex].Items);
+
             yield return new IngestionMessage
             {
                 Item = new ItemPayload
                 {
-                    ExternalId = externalId,
-                    Name = faker.PickRandom(_itemNames),
-                    Material = faker.PickRandom(_materials),
-                    CategoryExternalId = faker.Random.Int(1, selectedCategories.Count)
+                    ExternalId = i + 1,
+                    Name = itemName,
+                    Material = material,
+                    CategoryExternalId = categoryIndex + 1
                 }
             };
         }
