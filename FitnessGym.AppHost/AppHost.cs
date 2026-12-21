@@ -32,6 +32,7 @@ if (!isIntegrationTesting)
 {
     builder.AddProject<Projects.FitnessGym_Generator_Host>("fitnessgym-generator")
         .WithReference(api)
+        .WithEnvironment("Generator__ServerAddress", api.GetEndpoint("https"))
         .WaitFor(api);
 }
 
