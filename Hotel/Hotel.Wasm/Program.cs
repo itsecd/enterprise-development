@@ -19,7 +19,8 @@ builder.Services.AddHttpClient("HotelApi")
 
         return new HotelApiClient(httpClient)
         {
-            BaseUrl = serverUrl
+            BaseUrl = serverUrl,
+            ReadResponseAsString = true
         };
     });
 
