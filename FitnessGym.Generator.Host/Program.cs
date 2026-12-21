@@ -8,7 +8,11 @@ using Microsoft.Extensions.Options;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-var builder = Host.CreateApplicationBuilder(args);
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
 
 builder.AddServiceDefaults();
 
