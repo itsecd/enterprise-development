@@ -1,6 +1,5 @@
-using FitnessGym.Contracts.Grpc;
+﻿using FitnessGym.Contracts.Grpc;
 using FitnessGym.Contracts.Import;
-using FitnessGym.Generator;
 using Grpc.Core;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -18,6 +17,9 @@ public sealed class SessionImportWorker(
     IHostApplicationLifetime lifetime,
     ILogger<SessionImportWorker> logger) : BackgroundService
 {
+    /// <summary>
+    /// Запускает генерацию и отправку записей на сервер
+    /// </summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
