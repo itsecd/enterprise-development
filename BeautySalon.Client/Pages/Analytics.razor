@@ -1,0 +1,130 @@
+@page "/analytics"
+@inherits ApiComponent
+
+<div class="heading"><h1>Аналитика</h1></div>
+<section>
+    <form class="toolbar" @onsubmit="ShowAsync" @onsubmit:preventDefault>
+        <select aria-label="Отчёт" @bind="_report" @bind:after="ChangeReportAsync" disabled="@Busy">
+            <option value="popular-services">Пять популярных услуг</option>
+            <option value="experienced-specialists">Специалисты со стажем от 5 лет</option>
+            <option value="customers-with-multiple-specialists">Клиенты разных специалистов</option>
+            <option value="free-windows">Окна между записями</option>
+            <option value="repeat-appointments">Повторные записи за месяц</option>
+        </select>
+        @if (_report == "free-windows")
+        {
+            <select aria-label="Специалист" required @bind="_specialistId" @bind:after="Reset" disabled="@Busy">
+                <option value="">Выберите специалиста</option>
+                @foreach (var specialist in _specialists)
+                {
+                    <option value="@specialist.Id">@specialist.LastName @specialist.FirstName</option>
+                }
+            </select>
+            <input aria-label="Дата" required type="date" @bind="_date" @bind:after="Reset" disabled="@Busy">
+        }
+        @if (_report == "repeat-appointments")
+        {
+            <label>До даты (не включая)
+                <input required type="date" @bind="_until" @bind:after="Reset" disabled="@Busy">
+            </label>
+        }
+        <button class="primary" disabled="@Busy">Показать</button>
+    </form>
+
+    @if (Error is not null)
+    {
+        <p role="alert">@Error</p>
+    }
+    else if (Busy)
+    {
+        <p class="empty">Загрузка...</p>
+    }
+    else if (_repeat is not null)
+    {
+        <p class="summary">
+            Повторных записей с @_repeat.From.ToString("dd.MM.yyyy") по @_repeat.To.AddDays(-1).ToString("dd.MM.yyyy")
+            <strong>@_repeat.Count</strong>
+        </p>
+    }
+    else if (_rows is not null)
+    {
+        <div class="scroll">
+            <table>
+                <thead><tr><th>@_firstColumn</th><th>@_secondColumn</th></tr></thead>
+                <tbody>
+                    @foreach (var row in _rows)
+                    {
+                        <tr><td>@row.Name</td><td>@row.Value</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (_rows.Count == 0)
+        {
+            <p class="empty">Нет данных</p>
+        }
+    }
+</section>
+
+@code {
+    private string _report = "popular-services";
+    private List<SpecialistResponse> _specialists = [];
+    private int? _specialistId;
+    private DateOnly? _date = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly? _until = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+    private RepeatAppointmentsResponse? _repeat;
+    private string _firstColumn = "";
+    private string _secondColumn = "";
+    private List<(string Name, string Value)>? _rows;
+
+    protected override Task OnInitializedAsync() => ShowAsync();
+
+    private async Task ChangeReportAsync()
+    {
+        Reset();
+        if (_report == "free-windows")
+        {
+            await RunAsync(async () => _specialists = await Api.GetAsync<List<SpecialistResponse>>("specialists"));
+        }
+    }
+
+    private void Reset()
+    {
+        _rows = null;
+        _repeat = null;
+        Error = null;
+    }
+
+    private Task ShowAsync() => RunAsync(async () =>
+    {
+        Reset();
+        var path = $"analytics/{_report}";
+        switch (_report)
+        {
+            case "popular-services":
+                var services = await Api.GetAsync<List<PopularServiceResponse>>(path);
+                (_firstColumn, _secondColumn) = ("Услуга", "Количество записей");
+                _rows = services.Select(s => (s.Name, s.AppointmentCount.ToString())).ToList();
+                break;
+            case "experienced-specialists":
+                var experienced = await Api.GetAsync<List<SpecialistResponse>>(path);
+                (_firstColumn, _secondColumn) = ("Специалист", "Стаж, лет");
+                _rows = experienced.Select(s => ($"{s.LastName} {s.FirstName}", s.WorkExperience.ToString())).ToList();
+                break;
+            case "customers-with-multiple-specialists":
+                var customers = await Api.GetAsync<List<CustomerResponse>>(path);
+                (_firstColumn, _secondColumn) = ("Клиент", "Дата рождения");
+                _rows = customers.Select(c => ($"{c.LastName} {c.FirstName}", c.DateOfBirth.ToString("dd.MM.yyyy"))).ToList();
+                break;
+            case "free-windows":
+                var windows = await Api.GetAsync<List<FreeWindowResponse>>(
+                    $"analytics/specialists/{_specialistId}/free-windows?date={_date:yyyy-MM-dd}");
+                (_firstColumn, _secondColumn) = ("Свободное время", "Длительность");
+                _rows = windows.Select(w => ($"{w.Start:HH:mm} - {w.End:HH:mm}", $"{w.DurationMinutes} мин")).ToList();
+                break;
+            case "repeat-appointments":
+                _repeat = await Api.GetAsync<RepeatAppointmentsResponse>($"{path}?asOf={_until:yyyy-MM-dd}");
+                break;
+        }
+    });
+}
