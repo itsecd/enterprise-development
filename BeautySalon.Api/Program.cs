@@ -15,6 +15,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddHealthChecks();
+builder.Services.AddCors();
 
 if (builder.Configuration.GetConnectionString("nats") is not null)
 {
@@ -46,6 +47,13 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+if (app.Configuration["ClientOrigin"] is { } clientOrigin)
+{
+    app.UseCors(policy => policy.WithOrigins(clientOrigin)
+        .WithMethods("GET", "POST", "PUT", "DELETE")
+        .WithHeaders("Content-Type"));
+}
 
 if (app.Environment.IsDevelopment())
 {

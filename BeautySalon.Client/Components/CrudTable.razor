@@ -1,0 +1,136 @@
+@typeparam TItem where TItem : class, IResourceResponse
+@typeparam TRequest
+@inherits ApiComponent
+@inject IJSRuntime Js
+
+<div class="heading">
+    <h1>@Title</h1>
+    <button disabled="@Busy" @onclick="ReloadAsync">Обновить</button>
+    <button class="primary" disabled="@(Busy || _items is null)" @onclick="() => Edit(null)">@AddText</button>
+</div>
+
+@if (!_editing && Error is not null)
+{
+    <p role="alert">@Error</p>
+}
+
+@if (_items is null && Busy)
+{
+    <p>Загрузка...</p>
+}
+else if (_items is not null)
+{
+    <section class="scroll">
+        <table>
+            <thead>
+                <tr>@Columns<th>Действия</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _items)
+                {
+                    <tr @key="item.Id">
+                        @Row(item)
+                        <td>
+                            <button disabled="@Busy" @onclick="() => Edit(item)">Изменить</button>
+                            <button disabled="@Busy" @onclick="() => DeleteAsync(item)">Удалить</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_items.Count == 0)
+        {
+            <p>Нет данных</p>
+        }
+    </section>
+}
+
+@if (_editing)
+{
+    <dialog @ref="_dialog" @onclose="Cancel" aria-labelledby="form-title">
+        <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <h2 id="form-title">@(_id.HasValue ? "Редактирование" : AddText)</h2>
+            <fieldset disabled="@Busy">
+                @Fields
+            </fieldset>
+            @if (Error is not null)
+            {
+                <p role="alert">@Error</p>
+            }
+            <div class="actions">
+                <button type="button" disabled="@Busy" @onclick="Cancel">Отмена</button>
+                <button type="submit" class="primary" disabled="@Busy">Сохранить</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string AddText { get; set; } = "";
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment Columns { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment<TItem> Row { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment Fields { get; set; } = null!;
+    [Parameter, EditorRequired] public Action<TItem?> Prepare { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<TRequest> Request { get; set; } = null!;
+    [Parameter] public Func<Task<List<TItem>>>? Load { get; set; }
+
+    private List<TItem>? _items;
+    private ElementReference _dialog;
+    private int? _id;
+    private bool _editing;
+    private bool _showDialog;
+
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    private Task ReloadAsync() => RunAsync(LoadAsync);
+
+    private async Task LoadAsync()
+    {
+        _items = Load is null ? await Api.GetAsync<List<TItem>>(Path) : await Load();
+    }
+
+    private void Edit(TItem? item)
+    {
+        Prepare(item);
+        _id = item?.Id;
+        Error = null;
+        _editing = true;
+        _showDialog = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_showDialog)
+        {
+            _showDialog = false;
+            await Js.InvokeVoidAsync("showEditor", _dialog);
+        }
+    }
+
+    private void Cancel()
+    {
+        _editing = false;
+        Error = null;
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        await Api.SaveAsync(Path, _id, Request());
+        _editing = false;
+        await LoadAsync();
+    });
+
+    private async Task DeleteAsync(TItem item)
+    {
+        if (await Js.InvokeAsync<bool>("confirm", "Удалить выбранную строку?"))
+        {
+            await RunAsync(async () =>
+            {
+                await Api.DeleteAsync(Path, item.Id);
+                _items!.Remove(item);
+            });
+        }
+    }
+}

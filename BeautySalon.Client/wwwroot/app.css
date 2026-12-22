@@ -1,0 +1,83 @@
+* { box-sizing: border-box }
+:root {
+    --wine: #8c354f;
+    --line: #e8e2df;
+    color: #30282c;
+    background: #f9f7f5;
+    font: 15px/1.45 "Segoe UI", sans-serif;
+    accent-color: var(--wine);
+}
+
+body { margin: 0 }
+.container { width: min(1200px, 94%); margin: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+header .container, nav, .brand, .heading, .actions, .check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+a { color: inherit; text-decoration: none }
+.brand { font: 24px Georgia, serif; margin-right: auto; white-space: nowrap }
+nav { gap: 28px; color: #655b60; font-weight: 500; overflow-x: auto }
+nav a { padding: 22px 0; border-bottom: 3px solid transparent }
+nav a:hover, nav .active { color: var(--wine) }
+nav .active { border-color: var(--wine) }
+.heading { margin: 36px 0 20px; flex-wrap: wrap }
+h1, h2 { margin: 0 auto 0 0; font: 36px Georgia, serif; outline: none }
+h2 { font-size: 26px; margin-bottom: 20px }
+
+section, dialog { background: white; border: 1px solid var(--line); border-radius: 12px; overflow: auto }
+section { margin-bottom: 32px }
+button, input, select {
+    color: inherit;
+    font: inherit;
+    border: 1px solid #dcd5d3;
+    background: white;
+    border-radius: 7px;
+    padding: 0 14px;
+    height: 40px;
+    max-width: 100%;
+}
+button, select { cursor: pointer }
+button { font-weight: 500 }
+button:hover { background: #f7edef; color: var(--wine) }
+.primary { background: var(--wine); border: none; color: white; padding: 0 18px }
+.primary:hover { color: white; background: #71283e }
+:disabled { opacity: .6; cursor: wait }
+
+.scroll { overflow: auto }
+table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap }
+th, td { padding: 12px 16px }
+th { background: #f4efee; color: #5e5156; font-size: 14px; font-weight: 600 }
+td { border-top: 1px solid var(--line) }
+tbody tr:hover { background: #fcf8f8 }
+td button { color: var(--wine); background: transparent; border: none; padding: 5px 8px; height: auto }
+td button + button { color: #71696d }
+section p, .empty { text-align: center; padding: 20px }
+[role=alert] { padding: 12px 18px; background: #fff0ef; color: #982c29; border-radius: 8px }
+
+dialog { padding: 28px; color: inherit; width: min(600px, 96%) }
+dialog::backdrop { background: #30222a66 }
+fieldset { border: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+fieldset label { font-size: 14px; font-weight: 500 }
+fieldset input:not([type=checkbox]), fieldset select { display: block; width: 100%; margin-top: 6px; font-weight: 400 }
+.check { grid-column: 1 / -1; gap: 6px }
+.check input { width: 17px; height: 17px }
+.actions { justify-content: end }
+
+@media (max-width: 900px) {
+    header .container { flex-direction: column; padding-top: 14px }
+    .brand { margin: auto }
+    nav { max-width: 100%; gap: 20px }
+    nav a { padding: 8px 0 }
+    .heading { margin: 24px 0 16px }
+    h1 { font-size: 30px }
+    th, td { padding: 12px }
+}
+@media (max-width: 560px) {
+    nav { flex-wrap: wrap; justify-content: center; column-gap: 12px; row-gap: 0; font-size: 13px }
+    h1 { width: 100% }
+    fieldset { grid-template-columns: minmax(0, 1fr); gap: 10px }
+    dialog { padding: 20px }
+    dialog input, dialog select { height: 36px }
+}

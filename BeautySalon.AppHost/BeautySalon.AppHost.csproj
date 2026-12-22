@@ -14,6 +14,7 @@
     <!-- Aspire 13.6.5 подтягивает уязвимую версию — используем исправление GHSA-jhxf-6qff-p2jg -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <ProjectReference Include="..\BeautySalon.Api\BeautySalon.Api.csproj" />
+    <ProjectReference Include="..\BeautySalon.Client\BeautySalon.Client.csproj" />
     <ProjectReference Include="..\BeautySalon.Generator\BeautySalon.Generator.csproj" />
   </ItemGroup>
 </Project>

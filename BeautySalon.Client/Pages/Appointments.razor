@@ -1,0 +1,93 @@
+@page "/"
+@inject SalonApi Api
+
+<CrudTable TItem="AppointmentResponse" TRequest="SaveAppointmentRequest"
+           Title="Записи" AddText="Новая запись" Path="appointments" Load="LoadAsync"
+           Prepare="Prepare" Request="Request">
+    <Columns>
+        <th>Дата и время</th><th>Клиент</th><th>Услуга</th><th>Специалист</th><th>Постоянный клиент</th>
+    </Columns>
+    <Row Context="item">
+        <td>@item.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")</td>
+        <td>@_customers.GetValueOrDefault(item.CustomerId)</td>
+        <td>@_services.GetValueOrDefault(item.ServiceId)?.Name</td>
+        <td>@_specialists.GetValueOrDefault(item.SpecialistId)</td>
+        <td>@(item.IsRegularCustomer ? "Да" : "Нет")</td>
+    </Row>
+    <Fields>
+        <label>Клиент
+            <select required @bind="_customerId">
+                <option value="">Выберите клиента</option>
+                @foreach (var customer in _customers)
+                {
+                    <option value="@customer.Key">@customer.Value</option>
+                }
+            </select>
+        </label>
+        <label>Специалист
+            <select required @bind="_specialistId">
+                <option value="">Выберите специалиста</option>
+                @foreach (var specialist in _specialists)
+                {
+                    <option value="@specialist.Key">@specialist.Value</option>
+                }
+            </select>
+        </label>
+        <label>Услуга
+            <select required @bind="_serviceId">
+                <option value="">Выберите услугу</option>
+                @foreach (var service in _services.Values)
+                {
+                    <option value="@service.Id">@service.Name (@service.DurationMinutes мин)</option>
+                }
+            </select>
+        </label>
+        <label>Дата и время<input required type="datetime-local" @bind="_start"></label>
+        <label class="check"><input type="checkbox" @bind="_regular"> Постоянный клиент</label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private Dictionary<int, string> _customers = [];
+    private Dictionary<int, string> _specialists = [];
+    private Dictionary<int, ServiceResponse> _services = [];
+    private int? _customerId;
+    private int? _specialistId;
+    private int? _serviceId;
+    private DateTime? _start;
+    private bool _regular;
+
+    private async Task<List<AppointmentResponse>> LoadAsync()
+    {
+        var appointments = await Api.GetAsync<List<AppointmentResponse>>("appointments");
+        var customers = await Api.GetAsync<List<CustomerResponse>>("customers");
+        var specialists = await Api.GetAsync<List<SpecialistResponse>>("specialists");
+        var services = await Api.GetAsync<List<ServiceResponse>>("services");
+
+        _customers = customers.ToDictionary(c => c.Id, c => $"{c.LastName} {c.FirstName}");
+        _specialists = specialists.ToDictionary(s => s.Id, s => $"{s.LastName} {s.FirstName}");
+        _services = services.ToDictionary(s => s.Id);
+
+        return appointments.OrderByDescending(item => item.AppointmentDateTime.Date)
+            .ThenBy(item => item.AppointmentDateTime)
+            .ToList();
+    }
+
+    private void Prepare(AppointmentResponse? item)
+    {
+        _customerId = item?.CustomerId;
+        _specialistId = item?.SpecialistId;
+        _serviceId = item?.ServiceId;
+        _start = item?.AppointmentDateTime;
+        _regular = item?.IsRegularCustomer ?? false;
+    }
+
+    private SaveAppointmentRequest Request() => new()
+    {
+        CustomerId = _customerId,
+        SpecialistId = _specialistId,
+        ServiceId = _serviceId,
+        AppointmentDateTime = _start,
+        IsRegularCustomer = _regular
+    };
+}

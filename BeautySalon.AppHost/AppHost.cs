@@ -25,6 +25,12 @@ var api = builder.AddProject<Projects.BeautySalon_Api>("api")
     .WaitFor(nats)
     .WithHttpHealthCheck("/health");
 
+var client = builder.AddProject<Projects.BeautySalon_Client>("client")
+    .WithReference(api)
+    .WaitFor(api);
+
+api.WithEnvironment("ClientOrigin", client.GetEndpoint("http"));
+
 builder.AddProject<Projects.BeautySalon_Generator>("generator")
     .WithReference(nats)
     .WaitFor(nats)
