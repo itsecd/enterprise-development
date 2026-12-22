@@ -31,7 +31,7 @@ public class AnalyticsService(IOrderRepository orderRepository) : IAnalyticsServ
 
         return results.Select(r => new CustomerOrderCountDto(
             r.CustomerId,
-            r.CustomerName,
+            $"{r.LastName} {r.FirstName}",
             r.OrderCount))
             .ToList();
     }
@@ -43,7 +43,7 @@ public class AnalyticsService(IOrderRepository orderRepository) : IAnalyticsServ
 
         return results.Select(r => new OrderProcessingTimeDto(
             r.CustomerId,
-            r.CustomerName,
+            $"{r.LastName} {r.FirstName}",
             r.CompletionDays))
             .ToList();
     }
@@ -79,12 +79,10 @@ public class AnalyticsService(IOrderRepository orderRepository) : IAnalyticsServ
 
         if (result is null) return null;
 
-        var nameParts = result.CustomerName.Split(' ');
-
         return new TotalSpentCustomerDto(
             result.CustomerId,
-            nameParts.Length > 0 ? nameParts[0] : "",
-            nameParts.Length > 1 ? nameParts[1] : "",
+            result.LastName,
+            result.FirstName,
             result.Patronymic,
             result.TotalSpentAmount);
     }

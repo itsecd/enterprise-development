@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DryCleaner.ServiceDefaults\DryCleaner.ServiceDefaults.csproj" />
     <ProjectReference Include="..\DryCleaner.Application.Contracts\DryCleaner.Application.Contracts.csproj" />
   </ItemGroup>
 

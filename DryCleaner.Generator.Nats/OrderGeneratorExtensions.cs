@@ -1,7 +1,7 @@
 ﻿using Bogus;
 using System.Runtime.CompilerServices;
 
-namespace DryCleaner.Generator.Nats.Domain;
+namespace DryCleaner.Generator.Nats;
 
 /// <summary>
 /// Расширения Bogus для позиционных записей

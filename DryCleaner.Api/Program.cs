@@ -1,13 +1,12 @@
-﻿using System.Text.Json.Serialization;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Reflection;
-using DryCleaner.Api.Nats;
 using DryCleaner.Application.Contracts.Interfaces;
 using DryCleaner.Domain.Entities;
 using DryCleaner.Domain.Repositories;
 using DryCleaner.Application.Services;
 using DryCleaner.Infrastructure.EfCore.Data;
 using DryCleaner.Infrastructure.EfCore.Repositories;
+using DryCleaner.Infrastructure.Nats;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,23 +18,9 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 builder.AddNpgsqlDbContext<DryCleanerDbContext>("drycleanerdb");
 
-if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("nats")))
-{
-    builder.AddNatsClient("nats", options => options with
-    {
-        RetryOnInitialConnect = true,
-        MaxReconnectRetry = -1,
-        ReconnectWaitMin = TimeSpan.FromSeconds(1),
-        ReconnectWaitMax = TimeSpan.FromSeconds(10)
-    });
-    builder.Services.AddHostedService<DryCleanerNatsClient>();
-}
+builder.AddOrderImport();
 
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
+builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

@@ -1,16 +1,17 @@
-﻿using DryCleaner.Application.Contracts.Nats;
-using DryCleaner.Generator.Nats.Domain;
+﻿using System.Diagnostics;
+using DryCleaner.Application.Contracts.Nats;
 using NATS.Client.Core;
 
-namespace DryCleaner.Generator.Nats.Presentation;
+namespace DryCleaner.Generator.Nats;
 
 /// <summary>
 /// Принимает запросы API на генерацию заказов и отвечает несколькими сообщениями NATS
 /// </summary>
-public sealed class DryCleanerNatsServer(
+internal sealed class OrderGenerationWorker(
     INatsConnection connection,
     IConfiguration configuration,
-    ILogger<DryCleanerNatsServer> logger) : BackgroundService
+    ActivitySource activitySource,
+    ILogger<OrderGenerationWorker> logger) : BackgroundService
 {
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -34,12 +35,17 @@ public sealed class DryCleanerNatsServer(
                 continue;
             }
 
+            using var activity = activitySource.StartActivity("GenerateOrders", ActivityKind.Consumer);
+            activity?.SetTag("messaging.destination.name", OrderStreamResponse.Subject);
+            activity?.SetTag("orders.count", payloadLimit);
+
             try
             {
-                await GetOrdersStreamAsync(request, batchSize, payloadLimit, waitTime, stoppingToken);
+                await SendBatchesAsync(request, batchSize, payloadLimit, waitTime, stoppingToken);
             }
             catch (NatsException ex)
             {
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
                 logger.LogError(ex, "Ошибка отправки партии заказов через NATS");
             }
         }
@@ -48,7 +54,7 @@ public sealed class DryCleanerNatsServer(
     /// <summary>
     /// Отправляет партии в тему ответа текущего запроса
     /// </summary>
-    private static async Task GetOrdersStreamAsync(
+    private async Task SendBatchesAsync(
         NatsMsg<byte[]> request, int batchSize, int payloadLimit, int waitTime, CancellationToken token)
     {
         var remaining = payloadLimit;
@@ -62,6 +68,9 @@ public sealed class DryCleanerNatsServer(
 
             var response = new OrderStreamResponse(orders, remaining == 0);
             await request.ReplyAsync(response, cancellationToken: token);
+
+            logger.LogInformation("Отправлено заказов: {Count}. Последняя партия: {IsFinal}",
+                orders.Count, response.IsFinal);
 
             if (!response.IsFinal)
             {

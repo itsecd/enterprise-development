@@ -2,7 +2,7 @@
 using DryCleaner.Application.Contracts.DTOs.Order;
 using DryCleaner.Shared.Enums;
 
-namespace DryCleaner.Generator.Nats.Domain;
+namespace DryCleaner.Generator.Nats;
 
 /// <summary>
 /// Создаёт контракты заказов химчистки

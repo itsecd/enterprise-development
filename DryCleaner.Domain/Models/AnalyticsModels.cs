@@ -3,7 +3,11 @@ namespace DryCleaner.Domain.Models;
 /// <summary>
 /// Результат аналитики по клиентам
 /// </summary>
-public record CustomerOrderCountResult(int CustomerId, string CustomerName, int OrderCount);
+public record CustomerOrderCountResult(
+    int CustomerId,
+    string LastName,
+    string FirstName,
+    int OrderCount);
 
 /// <summary>
 /// Результат аналитики по категориям
@@ -13,9 +17,18 @@ public record CategoryOrderCountResult(int CategoryId, string CategoryName, int 
 /// <summary>
 /// Результат аналитики по тратам клиента
 /// </summary>
-public record CustomerTotalSpentResult(int CustomerId, string CustomerName, string? Patronymic, decimal TotalSpentAmount);
+public record CustomerTotalSpentResult(
+    int CustomerId,
+    string LastName,
+    string FirstName,
+    string? Patronymic,
+    decimal TotalSpentAmount);
 
 /// <summary>
 /// Результат аналитики по времени обработки
 /// </summary>
-public record CustomerProcessingTimeResult(int CustomerId, string CustomerName, int CompletionDays);
+public record CustomerProcessingTimeResult(
+    int CustomerId,
+    string LastName,
+    string FirstName,
+    int CompletionDays);

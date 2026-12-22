@@ -1,16 +1,19 @@
 ﻿using DryCleaner.Application.Contracts.Interfaces;
 using DryCleaner.Application.Contracts.Nats;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using NATS.Client.Core;
 
-namespace DryCleaner.Api.Nats;
+namespace DryCleaner.Infrastructure.Nats;
 
 /// <summary>
 /// При запуске API запрашивает поток заказов и передаёт их прикладному сервису
 /// </summary>
-public sealed class DryCleanerNatsClient(
+public sealed class OrderImportWorker(
     INatsConnection connection,
     IServiceScopeFactory scopeFactory,
-    ILogger<DryCleanerNatsClient> logger) : BackgroundService
+    ILogger<OrderImportWorker> logger) : BackgroundService
 {
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
