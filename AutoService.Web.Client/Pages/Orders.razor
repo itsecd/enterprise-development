@@ -3,7 +3,10 @@
 
 <PageTitle>Заказы | Автосервис</PageTitle>
 <header class="page-heading">
-    <h1>Заказы</h1>
+    <div class="heading-actions">
+        <h1>Заказы</h1>
+        <a href="/orders/new" class="button primary">Новый заказ</a>
+    </div>
     <p class="hint">Журнал приёма и выдачи автомобилей. Время указано в UTC.</p>
 </header>
 
@@ -79,9 +82,9 @@ else
         _error = null;
         try
         {
-            var orders = Api.GetOrdersAsync();
-            var cars = Api.GetCarsAsync();
-            var clients = Api.GetClientsAsync();
+            var orders = Api.Orders.ListAsync();
+            var cars = Api.Cars.ListAsync();
+            var clients = Api.Clients.ListAsync();
             await Task.WhenAll(orders, cars, clients);
 
             _orders = [.. (await orders).OrderByDescending(order => order.ReceiptDate).ThenByDescending(order => order.Id)];

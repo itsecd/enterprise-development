@@ -113,6 +113,28 @@ tbody tr:hover { background: #f6faf7; }
 .report-toolbar { border-bottom: 1px solid var(--line); }
 .report-toolbar select { max-width: min(420px, 75vw); }
 
+.heading-actions { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .55rem 1rem; }
+.edit-order-link { margin-inline-start: auto; }
+.catalogue-tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem; }
+.catalogue-tabs a { padding: .55rem .8rem; border: 1px solid var(--line); border-radius: .4rem; background: #fff; text-decoration: none; }
+.catalogue-tabs a.active { border-color: var(--accent); background: var(--accent-light); font-weight: 700; }
+
+.editor-panel { max-width: 46rem; }
+.record-form, .record-form > fieldset { display: grid; gap: .85rem; }
+.record-form fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.record-form label { display: grid; gap: .3rem; font-weight: 650; }
+.record-form input, .record-form select { min-width: 0; width: 100%; }
+.record-form input[readonly] { background: #f3f6f4; }
+.record-form .work-options { border: 1px solid var(--line); border-radius: .4rem; padding: .6rem; }
+.work-options legend { padding-inline: .35rem; font-weight: 650; }
+.work-options label { display: grid; grid-template-columns: auto 1fr auto; align-items: center; padding: .35rem 0; }
+.work-options input[type="checkbox"] { width: 1rem; min-height: 1rem; accent-color: var(--accent); }
+.work-options label span:last-child { white-space: nowrap; }
+.form-actions, .delete-confirmation { display: flex; flex-wrap: wrap; gap: .55rem; }
+.delete-confirmation, .editor-panel > .notice { margin-top: 1rem; }
+.delete-confirmation p { flex-basis: 100%; margin-bottom: 0; }
+.button.danger { border-color: #e2b7af; color: #842d22; background: #fff2ef; }
+
 @media (max-width: 740px) {
     .detail-grid { grid-template-columns: minmax(0, 1fr); }
     .report-picker button { font-size: .8rem; }

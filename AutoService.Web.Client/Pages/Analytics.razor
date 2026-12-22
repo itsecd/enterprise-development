@@ -139,9 +139,9 @@ else
         _catalogError = null;
         try
         {
-            var workTypes = Api.GetWorkTypesAsync();
-            var mechanics = Api.GetMechanicsAsync();
-            var orders = Api.GetOrdersAsync();
+            var workTypes = Api.WorkTypes.ListAsync();
+            var mechanics = Api.Mechanics.ListAsync();
+            var orders = Api.Orders.ListAsync();
             await Task.WhenAll(workTypes, mechanics, orders);
 
             _workTypes = await workTypes;

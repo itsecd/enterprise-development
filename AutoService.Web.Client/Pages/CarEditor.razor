@@ -1,0 +1,103 @@
+@page "/cars/new"
+@page "/cars/{Id:int}/edit"
+@inject AutoServiceApi Api
+
+<RecordEditor @key="Id" TModel="Form" Title="@(Id is null ? "Новый автомобиль" : "Изменить автомобиль")"
+              IsNew="@(Id is null)" BackHref="/cars" BackLabel="К автомобилям" Load="LoadAsync" Save="SaveAsync" Delete="DeleteAsync">
+    <Fields Context="model">
+        @if (Id is null)
+        {
+            <label>Владелец
+                <select required @bind="model.ClientId">
+                    <option value="">Выберите клиента</option>
+                    @foreach (var client in model.Clients)
+                    {
+                        <option value="@client.Id">@client.FullName · № @client.Id</option>
+                    }
+                </select>
+            </label>
+            @if (model.Clients.Length == 0)
+            {
+                <p class="hint">Сначала <a href="/catalogues/clients/new">добавьте клиента</a>.</p>
+            }
+        }
+        else
+        {
+            <label>Владелец
+                <input readonly value="@model.Owner" />
+            </label>
+        }
+        <label>Госномер
+            <input required maxlength="16" @bind="model.GovNumber" />
+        </label>
+        <label>Марка
+            <input required maxlength="80" @bind="model.Brand" />
+        </label>
+        <label>Модель
+            <input required maxlength="80" @bind="model.Model" />
+        </label>
+        <label>Год выпуска
+            <input type="number" min="1886" max="2100" required @bind="model.Year" />
+        </label>
+    </Fields>
+</RecordEditor>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private async Task<Form> LoadAsync(CancellationToken token)
+    {
+        if (Id is not { } id)
+        {
+            return new() { Clients = await Api.Clients.ListAsync(token) };
+        }
+
+        var car = await Api.Cars.GetAsync(id, token);
+        var owner = await Api.Clients.GetAsync(car.ClientId, token);
+        return new()
+        {
+            ClientId = car.ClientId,
+            Owner = owner.FullName,
+            GovNumber = car.GovNumber,
+            Brand = car.Brand,
+            Model = car.Model,
+            Year = car.Year
+        };
+    }
+
+    private async Task<string> SaveAsync(Form model, CancellationToken token)
+    {
+        var registration = model.GovNumber.Trim();
+        var brand = model.Brand.Trim();
+        var name = model.Model.Trim();
+        if (Id is { } id)
+        {
+            await Api.Cars.UpdateAsync(id, new()
+            {
+                GovNumber = registration, Brand = brand, Model = name, Year = model.Year
+            }, token);
+        }
+        else
+        {
+            await Api.Cars.CreateAsync(new()
+            {
+                ClientId = model.ClientId ?? 0, GovNumber = registration, Brand = brand, Model = name, Year = model.Year
+            }, token);
+        }
+
+        return "/cars";
+    }
+
+    private Task DeleteAsync(CancellationToken token) => Api.Cars.DeleteAsync(Id!.Value, token);
+
+    private sealed class Form
+    {
+        public ClientResponse[] Clients { get; init; } = [];
+        public int? ClientId { get; set; }
+        public string Owner { get; init; } = "";
+        public string GovNumber { get; set; } = "";
+        public string Brand { get; set; } = "";
+        public string Model { get; set; } = "";
+        public int Year { get; set; } = DateTime.UtcNow.Year;
+    }
+}

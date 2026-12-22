@@ -1,0 +1,129 @@
+@page "/catalogues"
+@page "/catalogues/{Kind}"
+@implements IDisposable
+@inject AutoServiceApi Api
+
+<PageTitle>@(_catalog?.Title ?? "Справочники") | Автосервис</PageTitle>
+@if (_catalog is not { } catalog)
+{
+    <h1>Справочник не найден</h1>
+    <a href="/catalogues/clients">К клиентам</a>
+}
+else
+{
+    <header class="page-heading">
+        <div class="heading-actions">
+            <h1>@catalog.Title</h1>
+            <a class="button primary" href="@($"/catalogues/{CurrentKind}/new")">@catalog.CreateLabel</a>
+        </div>
+    </header>
+    <nav class="catalogue-tabs" aria-label="Справочники">
+        @foreach (var (path, info) in CataloguesByKind)
+        {
+            <a class="@(path == CurrentKind ? "active" : null)" aria-current="@(path == CurrentKind ? "page" : null)"
+               href="@($"/catalogues/{path}")">@info.Title</a>
+        }
+    </nav>
+    @if (_error is not null)
+    {
+        <div class="notice error" role="alert">@_error <button class="button secondary" @onclick="LoadAsync">Повторить</button></div>
+    }
+    else if (_rows is null)
+    {
+        <p class="notice" role="status">Загружаем справочник…</p>
+    }
+    else if (_rows.Length == 0)
+    {
+        <p class="notice">В справочнике пока нет записей.</p>
+    }
+    else
+    {
+        <section class="panel" aria-label="@catalog.Title">
+            <div class="table-scroll">
+                <table>
+                    <thead><tr>
+                        @foreach (var column in catalog.Columns)
+                        {
+                            <th scope="col">@column</th>
+                        }
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var row in _rows)
+                        {
+                            <tr @key="row.Id">
+                                <td><a href="@($"/catalogues/{CurrentKind}/{row.Id}/edit")">@row.Name</a></td>
+                                @foreach (var value in row.Values)
+                                {
+                                    <td>@value</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    private static readonly Dictionary<string, Catalogue> CataloguesByKind = new()
+    {
+        ["clients"] = new("Клиенты", "Добавить клиента", ["ФИО", "Телефон"]),
+        ["mechanics"] = new("Механики", "Добавить механика", ["ФИО", "Специализация", "Стаж, лет"]),
+        ["work-types"] = new("Виды работ", "Добавить вид работ", ["Название", "Категория", "Стоимость", "Минуты"])
+    };
+
+    [Parameter] public string? Kind { get; set; }
+    private string CurrentKind => Kind ?? "clients";
+
+    private Catalogue? _catalog;
+    private Row[]? _rows;
+    private string? _error;
+    private CancellationTokenSource? _request;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _request?.Cancel();
+        _request?.Dispose();
+        _request = new();
+        var token = _request.Token;
+        var kind = CurrentKind;
+        _catalog = CataloguesByKind.GetValueOrDefault(kind);
+        _error = null;
+        _rows = null;
+
+        try
+        {
+            Row[] rows = kind switch
+            {
+                "clients" => [.. (await Api.Clients.ListAsync(token)).Select(client =>
+                    new Row(client.Id, client.FullName, [client.Phone ?? "—"]))],
+                "mechanics" => [.. (await Api.Mechanics.ListAsync(token)).Select(mechanic =>
+                    new Row(mechanic.Id, mechanic.FullName, [Display.Specialization(mechanic.Specialization), mechanic.Experience.ToString()]))],
+                "work-types" => [.. (await Api.WorkTypes.ListAsync(token)).Select(work =>
+                    new Row(work.Id, work.Name, [Display.Specialization(work.Category), Display.Money(work.Cost), work.DurationMinutes.ToString()]))],
+                _ => []
+            };
+            token.ThrowIfCancellationRequested();
+            _rows = rows;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException exception) when (!token.IsCancellationRequested)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    public void Dispose()
+    {
+        _request?.Cancel();
+        _request?.Dispose();
+    }
+
+    private sealed record Catalogue(string Title, string CreateLabel, string[] Columns);
+    private sealed record Row(int Id, string Name, string[] Values);
+}

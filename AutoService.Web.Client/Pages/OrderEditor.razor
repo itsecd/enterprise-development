@@ -1,0 +1,126 @@
+@page "/orders/new"
+@page "/orders/{Id:int}/edit"
+@inject AutoServiceApi Api
+
+<RecordEditor @key="Id" TModel="Form" Title="@(Id is null ? "Новый заказ" : $"Изменить заказ № {Id}")"
+              IsNew="@(Id is null)" BackHref="/orders" BackLabel="К заказам" Load="LoadAsync" Save="SaveAsync" Delete="DeleteAsync">
+    <Fields Context="model">
+        <label>Автомобиль и владелец
+            <select required @bind="model.CarId">
+                <option value="">Выберите автомобиль</option>
+                @foreach (var car in model.Cars)
+                {
+                    <option value="@car.Id">@car.Brand @car.Model · @car.GovNumber · @model.Owners.GetValueOrDefault(car.ClientId)</option>
+                }
+            </select>
+        </label>
+        <label>Механик
+            <select required @bind="model.MechanicId">
+                <option value="">Выберите механика</option>
+                @foreach (var mechanic in model.Mechanics)
+                {
+                    <option value="@mechanic.Id">@mechanic.FullName · № @mechanic.Id</option>
+                }
+            </select>
+        </label>
+        <p class="hint">Даты приёма и выдачи указываются в UTC.</p>
+        <label>Дата приёма
+            <input type="datetime-local" step="1" required @bind="model.ReceiptDate" />
+        </label>
+        <label>Дата выдачи
+            <input type="datetime-local" step="1" @bind="model.IssueDate" />
+        </label>
+        <fieldset class="work-options">
+            <legend>Виды работ</legend>
+            @if (model.WorkTypes.Length == 0)
+            {
+                <p class="hint">Сначала <a href="/catalogues/work-types/new">добавьте вид работ</a>.</p>
+            }
+            @foreach (var work in model.WorkTypes)
+            {
+                <label @key="work.Id">
+                    <input type="checkbox" checked="@model.WorkTypeIds.Contains(work.Id)"
+                           @onchange="change => model.SetWork(work.Id, change.Value is true)" />
+                    <span>@work.Name</span><span>@Display.Money(work.Cost)</span>
+                </label>
+            }
+        </fieldset>
+    </Fields>
+</RecordEditor>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private async Task<Form> LoadAsync(CancellationToken token)
+    {
+        var id = Id;
+        var cars = Api.Cars.ListAsync(token);
+        var clients = Api.Clients.ListAsync(token);
+        var mechanics = Api.Mechanics.ListAsync(token);
+        var workTypes = Api.WorkTypes.ListAsync(token);
+        await Task.WhenAll(cars, clients, mechanics, workTypes);
+
+        var order = id is { } number ? await Api.Orders.GetAsync(number, token) : null;
+        return new()
+        {
+            Cars = await cars,
+            Owners = (await clients).ToDictionary(client => client.Id, client => client.FullName),
+            Mechanics = await mechanics,
+            WorkTypes = await workTypes,
+            CarId = order?.CarId,
+            MechanicId = order?.MechanicId,
+            WorkTypeIds = order?.WorkTypeIds.ToHashSet() ?? [],
+            ReceiptDate = order?.ReceiptDate.UtcDateTime ?? DateTime.UtcNow,
+            IssueDate = order?.IssueDate?.UtcDateTime
+        };
+    }
+
+    private async Task<string> SaveAsync(Form model, CancellationToken token)
+    {
+        var car = model.Cars.SingleOrDefault(car => car.Id == model.CarId);
+        var input = new OrderInput
+        {
+            CarId = car?.Id ?? 0,
+            ClientId = car?.ClientId ?? 0,
+            MechanicId = model.MechanicId ?? 0,
+            WorkTypeIds = [.. model.WorkTypes.Where(work => model.WorkTypeIds.Contains(work.Id)).Select(work => work.Id)],
+            ReceiptDate = model.ReceiptDate is { } receipt ? Display.AsUtc(receipt) : default,
+            IssueDate = model.IssueDate is { } issue ? Display.AsUtc(issue) : null
+        };
+        if (Id is { } id)
+        {
+            await Api.Orders.UpdateAsync(id, input, token);
+            return $"/orders/{id}";
+        }
+
+        var order = await Api.Orders.CreateAsync(input, token);
+        return $"/orders/{order.Id}";
+    }
+
+    private Task DeleteAsync(CancellationToken token) => Api.Orders.DeleteAsync(Id!.Value, token);
+
+    private sealed class Form
+    {
+        public required CarResponse[] Cars { get; init; }
+        public required Dictionary<int, string> Owners { get; init; }
+        public required MechanicResponse[] Mechanics { get; init; }
+        public required WorkTypeResponse[] WorkTypes { get; init; }
+        public required HashSet<int> WorkTypeIds { get; init; }
+        public int? CarId { get; set; }
+        public int? MechanicId { get; set; }
+        public DateTime? ReceiptDate { get; set; }
+        public DateTime? IssueDate { get; set; }
+
+        public void SetWork(int id, bool selected)
+        {
+            if (selected)
+            {
+                WorkTypeIds.Add(id);
+            }
+            else
+            {
+                WorkTypeIds.Remove(id);
+            }
+        }
+    }
+}

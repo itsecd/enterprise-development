@@ -1,0 +1,157 @@
+@typeparam TModel where TModel : class
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<PageTitle>@Title | Автосервис</PageTitle>
+<a href="@BackHref" class="back-link">← @BackLabel</a>
+<header class="page-heading"><h1>@Title</h1></header>
+
+@if (_loading)
+{
+    <p class="notice" role="status">Загружаем данные…</p>
+}
+else if (_model is null)
+{
+    <div class="notice error" role="alert">
+        @_error <button class="button secondary" @onclick="LoadAsync">Повторить</button>
+    </div>
+}
+else
+{
+    <section class="panel card editor-panel">
+        <form class="record-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <fieldset disabled="@(_working || _confirmDelete)">
+                @Fields(_model)
+            </fieldset>
+            <div class="form-actions">
+                <button class="button primary" type="submit" disabled="@(_working || _confirmDelete)">Сохранить</button>
+                @if (!IsNew && !_confirmDelete)
+                {
+                    <button class="button danger" type="button" disabled="@_working"
+                            @onclick="RequestDelete">Удалить</button>
+                }
+            </div>
+        </form>
+        @if (_confirmDelete)
+        {
+            <div class="delete-confirmation" role="group" aria-label="Подтверждение удаления">
+                <p>Удалить эту запись?</p>
+                <button class="button danger" type="button" disabled="@_working" @onclick="DeleteAsync">Подтвердить удаление</button>
+                <button class="button secondary" type="button" disabled="@_working" @onclick="CancelDelete">Отмена</button>
+            </div>
+        }
+        @if (_error is not null)
+        {
+            <p class="notice error" role="alert">@_error</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string BackHref { get; set; } = "";
+    [Parameter, EditorRequired] public string BackLabel { get; set; } = "";
+    [Parameter, EditorRequired] public bool IsNew { get; set; }
+    [Parameter, EditorRequired] public RenderFragment<TModel> Fields { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<CancellationToken, Task<TModel>> Load { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TModel, CancellationToken, Task<string>> Save { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<CancellationToken, Task> Delete { get; set; } = default!;
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private TModel? _model;
+    private string? _error;
+    private bool _loading = true;
+    private bool _working;
+    private bool _confirmDelete;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        var token = _lifetime.Token;
+        try
+        {
+            _model = await Load(token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!_confirmDelete && _model is { } model)
+        {
+            await RunAsync(token => Save(model, token));
+        }
+    }
+
+    private void RequestDelete()
+    {
+        _error = null;
+        _confirmDelete = true;
+    }
+
+    private void CancelDelete()
+    {
+        _error = null;
+        _confirmDelete = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_confirmDelete && !IsNew)
+        {
+            await RunAsync(async token =>
+            {
+                await Delete(token);
+                return BackHref;
+            });
+        }
+    }
+
+    private async Task RunAsync(Func<CancellationToken, Task<string>> operation)
+    {
+        if (_working)
+        {
+            return;
+        }
+
+        _working = true;
+        _error = null;
+        var token = _lifetime.Token;
+        try
+        {
+            var destination = await operation(token);
+            token.ThrowIfCancellationRequested();
+            Navigation.NavigateTo(destination);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

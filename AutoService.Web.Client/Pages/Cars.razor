@@ -3,7 +3,10 @@
 
 <PageTitle>Автомобили | Автосервис</PageTitle>
 <header class="page-heading">
-    <h1>Автомобили</h1>
+    <div class="heading-actions">
+        <h1>Автомобили</h1>
+        <a href="/cars/new" class="button primary">Добавить автомобиль</a>
+    </div>
     <p class="hint">Справочник автомобилей и их владельцев.</p>
 </header>
 
@@ -36,7 +39,7 @@ else
                         @foreach (var car in visible)
                         {
                             <tr @key="car.Id">
-                                <td class="plate">@car.GovNumber</td>
+                                <td class="plate"><a href="@($"/cars/{car.Id}/edit")">@car.GovNumber</a></td>
                                 <td>@car.Brand @car.Model</td>
                                 <td>@car.Year</td>
                                 <td>@OwnerName(car)</td>
@@ -64,8 +67,8 @@ else
         _error = null;
         try
         {
-            var cars = Api.GetCarsAsync();
-            var clients = Api.GetClientsAsync();
+            var cars = Api.Cars.ListAsync();
+            var clients = Api.Clients.ListAsync();
             await Task.WhenAll(cars, clients);
 
             _cars = await cars;

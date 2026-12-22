@@ -1,0 +1,4 @@
+@foreach (var value in Enum.GetValues<SpecializationCode>())
+{
+    <option value="@value">@Display.Specialization(value)</option>
+}

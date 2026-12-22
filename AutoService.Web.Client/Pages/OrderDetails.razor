@@ -9,6 +9,7 @@
     @if (_order is { } current)
     {
         <span class="status @(current.IssueDate is null ? "open" : "closed")">@(current.IssueDate is null ? "В работе" : "Выдан")</span>
+        <a href="@($"/orders/{Id}/edit")" class="button secondary edit-order-link">Изменить заказ</a>
     }
 </header>
 
@@ -99,11 +100,11 @@ else
         _order = null;
         try
         {
-            var order = await Api.GetOrderAsync(id, cancellationToken);
-            var cars = Api.GetCarsAsync(cancellationToken);
-            var clients = Api.GetClientsAsync(cancellationToken);
-            var mechanics = Api.GetMechanicsAsync(cancellationToken);
-            var workTypes = Api.GetWorkTypesAsync(cancellationToken);
+            var order = await Api.Orders.GetAsync(id, cancellationToken);
+            var cars = Api.Cars.ListAsync(cancellationToken);
+            var clients = Api.Clients.ListAsync(cancellationToken);
+            var mechanics = Api.Mechanics.ListAsync(cancellationToken);
+            var workTypes = Api.WorkTypes.ListAsync(cancellationToken);
             var cost = Api.GetOrderCostAsync(id, cancellationToken);
             await Task.WhenAll(cars, clients, mechanics, workTypes, cost);
             cancellationToken.ThrowIfCancellationRequested();

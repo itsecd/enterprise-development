@@ -1,0 +1,68 @@
+@page "/catalogues/work-types/new"
+@page "/catalogues/work-types/{Id:int}/edit"
+@inject AutoServiceApi Api
+
+<RecordEditor @key="Id" TModel="Form" Title="@(Id is null ? "Новый вид работ" : "Изменить вид работ")"
+              IsNew="@(Id is null)" BackHref="@ListPath" BackLabel="К видам работ" Load="LoadAsync" Save="SaveAsync" Delete="DeleteAsync">
+    <Fields Context="model">
+        <label>Название
+            <input required maxlength="150" @bind="model.Name" />
+        </label>
+        <label>Категория
+            <select @bind="model.Category">
+                <SpecializationOptions />
+            </select>
+        </label>
+        <label>Стоимость, ₽
+            <input type="number" min="0" max="9999999999.99" step="0.01" required @bind="model.Cost" />
+        </label>
+        <label>Продолжительность, мин
+            <input type="number" min="1" max="1439" required @bind="model.DurationMinutes" />
+        </label>
+    </Fields>
+</RecordEditor>
+
+@code {
+    private const string ListPath = "/catalogues/work-types";
+
+    [Parameter] public int? Id { get; set; }
+
+    private async Task<Form> LoadAsync(CancellationToken token)
+    {
+        if (Id is not { } id)
+        {
+            return new();
+        }
+
+        var work = await Api.WorkTypes.GetAsync(id, token);
+        return new() { Name = work.Name, Category = work.Category, Cost = work.Cost, DurationMinutes = work.DurationMinutes };
+    }
+
+    private async Task<string> SaveAsync(Form model, CancellationToken token)
+    {
+        var input = new WorkTypeInput
+        {
+            Name = model.Name.Trim(), Category = model.Category, Cost = model.Cost, DurationMinutes = model.DurationMinutes
+        };
+        if (Id is { } id)
+        {
+            await Api.WorkTypes.UpdateAsync(id, input, token);
+        }
+        else
+        {
+            await Api.WorkTypes.CreateAsync(input, token);
+        }
+
+        return ListPath;
+    }
+
+    private Task DeleteAsync(CancellationToken token) => Api.WorkTypes.DeleteAsync(Id!.Value, token);
+
+    private sealed class Form
+    {
+        public string Name { get; set; } = "";
+        public SpecializationCode Category { get; set; } = SpecializationCode.General;
+        public decimal Cost { get; set; }
+        public int DurationMinutes { get; set; } = 30;
+    }
+}

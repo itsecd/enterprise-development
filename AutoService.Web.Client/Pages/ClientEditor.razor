@@ -1,0 +1,55 @@
+@page "/catalogues/clients/new"
+@page "/catalogues/clients/{Id:int}/edit"
+@inject AutoServiceApi Api
+
+<RecordEditor @key="Id" TModel="Form" Title="@(Id is null ? "Новый клиент" : "Изменить клиента")"
+              IsNew="@(Id is null)" BackHref="@ListPath" BackLabel="К клиентам" Load="LoadAsync" Save="SaveAsync" Delete="DeleteAsync">
+    <Fields Context="model">
+        <label>ФИО
+            <input required maxlength="150" @bind="model.FullName" />
+        </label>
+        <label>Телефон
+            <input type="tel" maxlength="32" @bind="model.Phone" />
+        </label>
+    </Fields>
+</RecordEditor>
+
+@code {
+    private const string ListPath = "/catalogues/clients";
+
+    [Parameter] public int? Id { get; set; }
+
+    private async Task<Form> LoadAsync(CancellationToken token)
+    {
+        if (Id is not { } id)
+        {
+            return new();
+        }
+
+        var client = await Api.Clients.GetAsync(id, token);
+        return new() { FullName = client.FullName, Phone = client.Phone };
+    }
+
+    private async Task<string> SaveAsync(Form model, CancellationToken token)
+    {
+        var input = new ClientInput { FullName = model.FullName.Trim(), Phone = model.Phone?.Trim() };
+        if (Id is { } id)
+        {
+            await Api.Clients.UpdateAsync(id, input, token);
+        }
+        else
+        {
+            await Api.Clients.CreateAsync(input, token);
+        }
+
+        return ListPath;
+    }
+
+    private Task DeleteAsync(CancellationToken token) => Api.Clients.DeleteAsync(Id!.Value, token);
+
+    private sealed class Form
+    {
+        public string FullName { get; set; } = "";
+        public string? Phone { get; set; }
+    }
+}

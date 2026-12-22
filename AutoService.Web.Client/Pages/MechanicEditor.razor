@@ -1,0 +1,77 @@
+@page "/catalogues/mechanics/new"
+@page "/catalogues/mechanics/{Id:int}/edit"
+@inject AutoServiceApi Api
+
+<RecordEditor @key="Id" TModel="Form" Title="@(Id is null ? "Новый механик" : "Изменить механика")"
+              IsNew="@(Id is null)" BackHref="@ListPath" BackLabel="К механикам" Load="LoadAsync" Save="SaveAsync" Delete="DeleteAsync">
+    <Fields Context="model">
+        <label>ФИО
+            <input required maxlength="150" @bind="model.FullName" />
+        </label>
+        <label>Серия и номер паспорта
+            <input required maxlength="32" @bind="model.PassportNumber" />
+        </label>
+        <label>Специализация
+            <select @bind="model.Specialization">
+                <SpecializationOptions />
+            </select>
+        </label>
+        <label>Стаж, лет
+            <input type="number" min="0" max="80" required @bind="model.Experience" />
+        </label>
+    </Fields>
+</RecordEditor>
+
+@code {
+    private const string ListPath = "/catalogues/mechanics";
+
+    [Parameter] public int? Id { get; set; }
+
+    private async Task<Form> LoadAsync(CancellationToken token)
+    {
+        if (Id is not { } id)
+        {
+            return new();
+        }
+
+        var mechanic = await Api.Mechanics.GetAsync(id, token);
+        return new()
+        {
+            FullName = mechanic.FullName,
+            PassportNumber = mechanic.PassportNumber,
+            Specialization = mechanic.Specialization,
+            Experience = mechanic.Experience
+        };
+    }
+
+    private async Task<string> SaveAsync(Form model, CancellationToken token)
+    {
+        var input = new MechanicInput
+        {
+            FullName = model.FullName.Trim(),
+            PassportNumber = model.PassportNumber.Trim(),
+            Specialization = model.Specialization,
+            Experience = model.Experience
+        };
+        if (Id is { } id)
+        {
+            await Api.Mechanics.UpdateAsync(id, input, token);
+        }
+        else
+        {
+            await Api.Mechanics.CreateAsync(input, token);
+        }
+
+        return ListPath;
+    }
+
+    private Task DeleteAsync(CancellationToken token) => Api.Mechanics.DeleteAsync(Id!.Value, token);
+
+    private sealed class Form
+    {
+        public string FullName { get; set; } = "";
+        public string PassportNumber { get; set; } = "";
+        public SpecializationCode Specialization { get; set; } = SpecializationCode.General;
+        public int Experience { get; set; }
+    }
+}
