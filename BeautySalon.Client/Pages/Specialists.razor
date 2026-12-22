@@ -1,0 +1,57 @@
+@page "/specialists"
+
+<CrudTable TItem="SpecialistResponse" TRequest="SaveSpecialistRequest"
+           Title="Специалисты" AddText="Добавить специалиста" Path="specialists"
+           Prepare="Prepare" Request="Request">
+    <Columns>
+        <th>Специалист</th><th>Специализация</th><th>Стаж, лет</th><th>Телефон</th>
+    </Columns>
+    <Row Context="specialist">
+        <td>@specialist.LastName @specialist.FirstName @specialist.Patronymic</td>
+        <td>@specialist.Specialization</td>
+        <td>@specialist.WorkExperience</td>
+        <td>@specialist.PhoneNumber</td>
+    </Row>
+    <Fields>
+        <PersonFields Person="_person" />
+        <label>Специализация<input required maxlength="100" pattern=".*\S.*" title="Укажите специализацию" @bind="_specialization"></label>
+        <label>Стаж, лет<input type="number" required min="0" max="100" @bind="_experience"></label>
+        <label>Паспорт<input maxlength="20" @bind="_passport"></label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private PersonForm _person = new();
+    private string _specialization = "";
+    private int? _experience;
+    private string? _passport;
+
+    private void Prepare(SpecialistResponse? specialist)
+    {
+        _person = new()
+        {
+            LastName = specialist?.LastName ?? "",
+            FirstName = specialist?.FirstName ?? "",
+            Patronymic = specialist?.Patronymic,
+            Gender = specialist?.Gender,
+            DateOfBirth = specialist?.DateOfBirth,
+            PhoneNumber = specialist?.PhoneNumber
+        };
+        _specialization = specialist?.Specialization ?? "";
+        _experience = specialist?.WorkExperience;
+        _passport = specialist?.PassportNumber;
+    }
+
+    private SaveSpecialistRequest Request() => new()
+    {
+        LastName = _person.LastName.Trim(),
+        FirstName = _person.FirstName.Trim(),
+        Patronymic = _person.Patronymic?.Trim(),
+        Gender = _person.Gender,
+        DateOfBirth = _person.DateOfBirth,
+        PhoneNumber = string.IsNullOrWhiteSpace(_person.PhoneNumber) ? null : _person.PhoneNumber.Trim(),
+        Specialization = _specialization.Trim(),
+        WorkExperience = _experience,
+        PassportNumber = _passport?.Trim()
+    };
+}

@@ -1,0 +1,21 @@
+<label>Фамилия<input required maxlength="100" pattern=".*\S.*" title="Укажите фамилию" @bind="Person.LastName"></label>
+<label>Имя<input required maxlength="100" pattern=".*\S.*" title="Укажите имя" @bind="Person.FirstName"></label>
+<label>Отчество<input maxlength="100" @bind="Person.Patronymic"></label>
+<label>Пол
+    <select required @bind="Person.Gender">
+        <option value="">Выберите пол</option>
+        <option value="@Gender.Female">Женский</option>
+        <option value="@Gender.Male">Мужской</option>
+    </select>
+</label>
+<label>Дата рождения
+    <input type="date" required max="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="Person.DateOfBirth">
+</label>
+<label>Телефон
+    <input type="tel" required="@PhoneRequired" maxlength="30" pattern="\+?[0-9 \(\)\-]*[0-9][0-9 \(\)\-]*" @bind="Person.PhoneNumber">
+</label>
+
+@code {
+    [Parameter, EditorRequired] public PersonForm Person { get; set; } = null!;
+    [Parameter] public bool PhoneRequired { get; set; }
+}

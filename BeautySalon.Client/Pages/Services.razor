@@ -1,0 +1,44 @@
+@page "/services"
+
+<CrudTable TItem="ServiceResponse" TRequest="SaveServiceRequest"
+           Title="Услуги" AddText="Добавить услугу" Path="services"
+           Prepare="Prepare" Request="Request">
+    <Columns>
+        <th>Услуга</th><th>Категория</th><th>Длительность</th><th>Стоимость</th>
+    </Columns>
+    <Row Context="service">
+        <td>@service.Name</td>
+        <td>@service.Category</td>
+        <td>@service.DurationMinutes мин</td>
+        <td>@service.Price.ToString("0.##") ₽</td>
+    </Row>
+    <Fields>
+        <label>Название<input required maxlength="150" pattern=".*\S.*" title="Укажите название" @bind="_name"></label>
+        <label>Категория<input required maxlength="100" pattern=".*\S.*" title="Укажите категорию" @bind="_category"></label>
+        <label>Длительность, мин<input type="number" required min="1" max="1440" @bind="_duration"></label>
+        <label>Стоимость, ₽<input type="number" required min="0" max="1000000" step="0.01" @bind="_price"></label>
+    </Fields>
+</CrudTable>
+
+@code {
+    private string _name = "";
+    private string _category = "";
+    private int? _duration;
+    private decimal? _price;
+
+    private void Prepare(ServiceResponse? service)
+    {
+        _name = service?.Name ?? "";
+        _category = service?.Category ?? "";
+        _duration = service?.DurationMinutes;
+        _price = service?.Price;
+    }
+
+    private SaveServiceRequest Request() => new()
+    {
+        Name = _name.Trim(),
+        Category = _category.Trim(),
+        DurationMinutes = _duration,
+        Price = _price
+    };
+}

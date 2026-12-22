@@ -1,0 +1,45 @@
+@page "/customers"
+
+<CrudTable TItem="CustomerResponse" TRequest="SaveCustomerRequest"
+           Title="Клиенты" AddText="Добавить клиента" Path="customers"
+           Prepare="Prepare" Request="Request">
+    <Columns>
+        <th>Клиент</th><th>Телефон</th><th>Дата рождения</th><th>Пол</th>
+    </Columns>
+    <Row Context="customer">
+        <td>@customer.LastName @customer.FirstName @customer.Patronymic</td>
+        <td>@customer.PhoneNumber</td>
+        <td>@customer.DateOfBirth.ToString("dd.MM.yyyy")</td>
+        <td>@(customer.Gender == Gender.Female ? "Женский" : "Мужской")</td>
+    </Row>
+    <Fields>
+        <PersonFields Person="_person" PhoneRequired />
+    </Fields>
+</CrudTable>
+
+@code {
+    private PersonForm _person = new();
+
+    private void Prepare(CustomerResponse? customer)
+    {
+        _person = new()
+        {
+            LastName = customer?.LastName ?? "",
+            FirstName = customer?.FirstName ?? "",
+            Patronymic = customer?.Patronymic,
+            Gender = customer?.Gender,
+            DateOfBirth = customer?.DateOfBirth,
+            PhoneNumber = customer?.PhoneNumber
+        };
+    }
+
+    private SaveCustomerRequest Request() => new()
+    {
+        LastName = _person.LastName.Trim(),
+        FirstName = _person.FirstName.Trim(),
+        Patronymic = _person.Patronymic?.Trim(),
+        Gender = _person.Gender,
+        DateOfBirth = _person.DateOfBirth,
+        PhoneNumber = _person.PhoneNumber?.Trim() ?? ""
+    };
+}
