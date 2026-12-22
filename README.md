@@ -15,11 +15,15 @@
 ![Список заказов с поиском и фильтром по статусу](docs/images/lab5-orders.png)
 
 <details>
-<summary>Автомобили, карточка заказа и отчёты</summary>
+<summary>Справочники, формы и отчёты</summary>
 
 ![Справочник автомобилей и их владельцев](docs/images/lab5-cars.png)
 
+![Справочник клиентов](docs/images/lab5-catalogues.png)
+
 ![Карточка заказа с формой редактирования дат и стоимостью работ](docs/images/lab5-order.png)
+
+![Редактирование состава заказа с выбором работ и подтверждаемым удалением](docs/images/lab5-order-edit.png)
 
 ![Аналитика с отчётом по популярным работам](docs/images/lab5-analytics.png)
 
