@@ -27,6 +27,10 @@ builder.Services.AddDbContext<FoodDeliveryDbContext>(options => options.UseMySQL
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins("http://localhost:5090")
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
@@ -63,6 +67,7 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("kafka"
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseCors();
 
 if (app.Environment.IsDevelopment())
 {

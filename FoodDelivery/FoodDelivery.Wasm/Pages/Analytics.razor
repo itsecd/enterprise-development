@@ -1,0 +1,170 @@
+@page "/analytics"
+@inject FoodDeliveryClient Api
+
+<PageTitle>Аналитика</PageTitle>
+<MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">Аналитика</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudTabs Outlined TabPanelsClass="pa-4">
+    <MudTabPanel Text="Популярные рестораны">
+        <MudButton Color="Color.Primary" OnClick="LoadTopRestaurantsAsync" Disabled="_busy">Обновить</MudButton>
+        <MudTable Items="_topRestaurants" Loading="_busy" Hover Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Ресторан</MudTh>
+                <MudTh>Заказов</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Ресторан">@context.RestaurantName</MudTd>
+                <MudTd DataLabel="Заказов">@context.OrderCount</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>Нет данных.</NoRecordsContent>
+        </MudTable>
+    </MudTabPanel>
+    <MudTabPanel Text="Самые быстрые доставки">
+        <MudButton Color="Color.Primary" OnClick="LoadMinimumDeliveryAsync" Disabled="_busy">Загрузить</MudButton>
+        <MudTable Items="_minimumDelivery" Loading="_busy" Hover Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Заказ</MudTh>
+                <MudTh>Оформлен</MudTh>
+                <MudTh>Доставлен</MudTh>
+                <MudTh>Время доставки</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Заказ"><MudLink Href="@($"/orders/{context.Id}")">№ @context.Id</MudLink></MudTd>
+                <MudTd DataLabel="Оформлен">@context.CreatedAt.ToString("dd.MM.yyyy HH:mm")</MudTd>
+                <MudTd DataLabel="Доставлен">@context.DeliveredAt?.ToString("dd.MM.yyyy HH:mm")</MudTd>
+                <MudTd DataLabel="Время доставки">@((context.DeliveredAt - context.CreatedAt)?.ToString(@"hh\:mm"))</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>Нет данных.</NoRecordsContent>
+        </MudTable>
+    </MudTabPanel>
+    <MudTabPanel Text="Клиенты ресторана">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-wrap mb-3">
+            <MudSelect T="int" Label="Ресторан" @bind-Value="_restaurantId" Class="report-input">
+                @foreach (var restaurant in _restaurants)
+                {
+                    <MudSelectItem Value="restaurant.Id">@restaurant.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudButton Color="Color.Primary" OnClick="LoadRestaurantCustomersAsync"
+                       Disabled="@(_busy || _restaurantId <= 0)">Показать</MudButton>
+        </MudStack>
+        <MudTable Items="_restaurantCustomers" Loading="_busy" Hover Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Клиент</MudTh>
+                <MudTh>Телефон</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Клиент">@context.LastName @context.FirstName @context.Patronymic</MudTd>
+                <MudTd DataLabel="Телефон">@context.Phone</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>Нет данных.</NoRecordsContent>
+        </MudTable>
+    </MudTabPanel>
+    <MudTabPanel Text="Статистика категорий">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Class="flex-wrap mb-3">
+            <MudDatePicker Label="Начало периода" @bind-Date="_start" Class="report-input" />
+            <MudDatePicker Label="Конец периода" @bind-Date="_end" Class="report-input" />
+            <MudButton Color="Color.Primary" OnClick="LoadCategoryStatisticsAsync"
+                       Disabled="@(_busy || _start is null || _end is null)">Показать</MudButton>
+        </MudStack>
+        <MudTable Items="_categoryStatistics" Loading="_busy" Hover Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Категория</MudTh>
+                <MudTh>Заказов</MudTh>
+                <MudTh>Средняя сумма, ₽</MudTh>
+                <MudTh>Общая сумма, ₽</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Категория">@context.CategoryName</MudTd>
+                <MudTd DataLabel="Заказов">@context.OrderCount</MudTd>
+                <MudTd DataLabel="Средняя сумма, ₽">@context.AverageAmount.ToString("0.00")</MudTd>
+                <MudTd DataLabel="Общая сумма, ₽">@context.TotalAmount.ToString("0.00")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>Нет данных.</NoRecordsContent>
+        </MudTable>
+    </MudTabPanel>
+    <MudTabPanel Text="Крупнейшая сумма заказов">
+        <MudButton Color="Color.Primary" OnClick="LoadTopSpendingCustomerAsync" Disabled="_busy">Загрузить</MudButton>
+        @if (_topCustomer is { } top)
+        {
+            <MudPaper Outlined Class="pa-4 mt-2">
+                <MudText Typo="Typo.h6">@top.Customer.LastName @top.Customer.FirstName @top.Customer.Patronymic</MudText>
+                <MudText>Сумма заказов: @top.TotalAmount.ToString("0.00") ₽</MudText>
+            </MudPaper>
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private ICollection<RestaurantOrderStatisticsDto> _topRestaurants = [];
+    private ICollection<OrderDto> _minimumDelivery = [];
+    private ICollection<RestaurantDto> _restaurants = [];
+    private ICollection<CustomerDto> _restaurantCustomers = [];
+    private ICollection<CategoryOrderStatisticsDto> _categoryStatistics = [];
+    private CustomerSpendingDto? _topCustomer;
+    private DateTime? _start = DateTime.Today.AddYears(-1);
+    private DateTime? _end = DateTime.Today;
+    private int _restaurantId;
+    private bool _busy;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => LoadReportAsync(async () =>
+    {
+        _restaurants = await Api.ApiRestaurantsGetAsync();
+        _restaurantId = _restaurants.FirstOrDefault()?.Id ?? 0;
+        _topRestaurants = await Api.ApiAnalyticsTopRestaurantsAsync();
+    });
+
+    private Task LoadTopRestaurantsAsync() =>
+        LoadReportAsync(async () => _topRestaurants = await Api.ApiAnalyticsTopRestaurantsAsync());
+
+    private Task LoadMinimumDeliveryAsync() =>
+        LoadReportAsync(async () => _minimumDelivery = await Api.ApiAnalyticsMinimumDeliveryOrdersAsync());
+
+    private Task LoadRestaurantCustomersAsync() =>
+        LoadReportAsync(async () => _restaurantCustomers = await Api.ApiAnalyticsRestaurantsCustomersAsync(_restaurantId));
+
+    private Task LoadTopSpendingCustomerAsync() =>
+        LoadReportAsync(async () => _topCustomer = await Api.ApiAnalyticsTopSpendingCustomerAsync());
+
+    private Task LoadCategoryStatisticsAsync()
+    {
+        if (_start is not { } start || _end is not { } end)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (start.Date > end.Date)
+        {
+            _error = "Конец периода не может быть раньше начала.";
+            return Task.CompletedTask;
+        }
+
+        var endOfDay = end.Date.Add(TimeOnly.MaxValue.ToTimeSpan());
+        return LoadReportAsync(async () =>
+            _categoryStatistics = await Api.ApiAnalyticsCategoryStatisticsAsync(start.Date, endOfDay));
+    }
+
+    private async Task LoadReportAsync(Func<Task> load)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await load();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _error = ApiError.Describe(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

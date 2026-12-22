@@ -1,0 +1,203 @@
+@page "/"
+@inject FoodDeliveryClient Api
+@inject IDialogService Dialogs
+
+<PageTitle>Заказы</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Заказы</MudText>
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="StartCreate" Disabled="_busy">Создать заказ</MudButton>
+</MudStack>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+@if (_form is { } form)
+{
+    <MudPaper Class="pa-4 mb-4" Outlined>
+        <EditForm Model="form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <MudStack Spacing="2">
+                <MudText Typo="Typo.h6">@(_editingId is null ? "Создать заказ" : "Редактирование")</MudText>
+                <MudSelect T="int" Label="Клиент" @bind-Value="form.CustomerId" For="@(() => form.CustomerId)">
+                    @foreach (var entry in _customers)
+                    {
+                        <MudSelectItem Value="entry.Id">@entry.LastName @entry.FirstName</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="int" Label="Ресторан" @bind-Value="form.RestaurantId" For="@(() => form.RestaurantId)">
+                    @foreach (var entry in _restaurants)
+                    {
+                        <MudSelectItem Value="entry.Id">@entry.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <label class="form-field">Оформлен
+                    <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="form.CreatedAt" />
+                </label>
+                <label class="form-field">Доставлен
+                    <InputDate Type="InputDateType.DateTimeLocal" @bind-Value="form.DeliveredAt" />
+                </label>
+                <MudStack Row="true">
+                    <MudButton ButtonType="ButtonType.Submit" Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy">Сохранить</MudButton>
+                    <MudButton OnClick="CancelEdit" Disabled="_busy">Отмена</MudButton>
+                </MudStack>
+            </MudStack>
+        </EditForm>
+    </MudPaper>
+}
+
+<MudTable Items="_entries" Loading="_busy" Hover Breakpoint="Breakpoint.Sm">
+    <HeaderContent>
+        <MudTh>Номер</MudTh>
+        <MudTh>Клиент</MudTh>
+        <MudTh>Ресторан</MudTh>
+        <MudTh>Оформлен</MudTh>
+        <MudTh>Доставлен</MudTh>
+        <MudTh>Сумма, ₽</MudTh>
+        <MudTh>Действия</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Номер"><MudLink Href="@($"/orders/{context.Id}")">№ @context.Id</MudLink></MudTd>
+        <MudTd DataLabel="Клиент">@(CustomerName(context.CustomerId))</MudTd>
+        <MudTd DataLabel="Ресторан">@(_restaurants.FirstOrDefault(entry => entry.Id == context.RestaurantId)?.Name ?? context.RestaurantId.ToString())</MudTd>
+        <MudTd DataLabel="Оформлен">@context.CreatedAt.ToString("dd.MM.yyyy HH:mm")</MudTd>
+        <MudTd DataLabel="Доставлен">@(context.DeliveredAt?.ToString("dd.MM.yyyy HH:mm") ?? "В доставке")</MudTd>
+        <MudTd DataLabel="Сумма, ₽">@context.TotalAmount.ToString("0.00")</MudTd>
+        <MudTd DataLabel="Действия">
+            <MudButton Size="Size.Small" OnClick="@(() => StartEdit(context))" Disabled="_busy">Изменить</MudButton>
+            <MudButton Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteAsync(context.Id))" Disabled="_busy">Удалить</MudButton>
+        </MudTd>
+    </RowTemplate>
+    <NoRecordsContent>Нет данных.</NoRecordsContent>
+    <PagerContent><MudTablePager RowsPerPageString="Строк на странице" /></PagerContent>
+</MudTable>
+
+@code {
+    private ICollection<OrderDto> _entries = [];
+    private ICollection<CustomerDto> _customers = [];
+    private ICollection<RestaurantDto> _restaurants = [];
+    private OrderRequest? _form;
+    private int? _editingId;
+    private bool _busy;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _busy = true;
+        try
+        {
+            _customers = await Api.ApiCustomersGetAsync();
+            _restaurants = await Api.ApiRestaurantsGetAsync();
+            _entries = await Api.ApiOrdersGetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _error = ApiError.Describe(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void StartCreate()
+    {
+        _editingId = null;
+        _error = null;
+        _form = new OrderRequest
+        {
+            CustomerId = _customers.FirstOrDefault()?.Id ?? 0,
+            RestaurantId = _restaurants.FirstOrDefault()?.Id ?? 0,
+            CreatedAt = DateTime.Now
+        };
+    }
+
+    private void StartEdit(OrderDto entry)
+    {
+        _editingId = entry.Id;
+        _error = null;
+        _form = new OrderRequest
+        {
+            CustomerId = entry.CustomerId,
+            RestaurantId = entry.RestaurantId,
+            CreatedAt = entry.CreatedAt,
+            DeliveredAt = entry.DeliveredAt
+        };
+    }
+
+    private void CancelEdit() => _form = null;
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            if (_editingId is int id)
+            {
+                await Api.ApiOrdersPutAsync(id, _form);
+            }
+            else
+            {
+                await Api.ApiOrdersPostAsync(_form);
+            }
+
+            CancelEdit();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _error = ApiError.Describe(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync("Удаление", "Удалить заказ?", yesText: "Удалить", cancelText: "Отмена");
+        if (confirmed is not true)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.ApiOrdersDeleteAsync(id);
+            if (_editingId == id)
+            {
+                CancelEdit();
+            }
+
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _error = ApiError.Describe(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string CustomerName(int id)
+    {
+        var customer = _customers.FirstOrDefault(entry => entry.Id == id);
+        return customer is null ? id.ToString() : $"{customer.LastName} {customer.FirstName}";
+    }
+}

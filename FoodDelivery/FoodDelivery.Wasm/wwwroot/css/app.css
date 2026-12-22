@@ -1,0 +1,30 @@
+body {
+    margin: 0;
+}
+
+.app-loading {
+    margin: 2rem;
+    font: 1rem system-ui, sans-serif;
+}
+
+.form-field {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.form-field input {
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 4px;
+    padding: 8px 12px;
+    font: inherit;
+    width: 100%;
+}
+
+.validation-message {
+    color: var(--mud-palette-error);
+}
+
+.report-input {
+    max-width: 16rem;
+    min-width: 10rem;
+}
