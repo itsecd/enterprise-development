@@ -1,7 +1,7 @@
-namespace DryCleaner.Domain.Models;
+п»їnamespace DryCleaner.Domain.Models;
 
 /// <summary>
-/// Результат аналитики по клиентам
+/// Р РµР·СѓР»СЊС‚Р°С‚ Р°РЅР°Р»РёС‚РёРєРё РїРѕ РєР»РёРµРЅС‚Р°Рј
 /// </summary>
 public record CustomerOrderCountResult(
     int CustomerId,
@@ -10,12 +10,12 @@ public record CustomerOrderCountResult(
     int OrderCount);
 
 /// <summary>
-/// Результат аналитики по категориям
+/// Р РµР·СѓР»СЊС‚Р°С‚ Р°РЅР°Р»РёС‚РёРєРё РїРѕ РєР°С‚РµРіРѕСЂРёСЏРј
 /// </summary>
 public record CategoryOrderCountResult(int CategoryId, string CategoryName, int OrderCount);
 
 /// <summary>
-/// Результат аналитики по тратам клиента
+/// Р РµР·СѓР»СЊС‚Р°С‚ Р°РЅР°Р»РёС‚РёРєРё РїРѕ С‚СЂР°С‚Р°Рј РєР»РёРµРЅС‚Р°
 /// </summary>
 public record CustomerTotalSpentResult(
     int CustomerId,
@@ -25,7 +25,7 @@ public record CustomerTotalSpentResult(
     decimal TotalSpentAmount);
 
 /// <summary>
-/// Результат аналитики по времени обработки
+/// Р РµР·СѓР»СЊС‚Р°С‚ Р°РЅР°Р»РёС‚РёРєРё РїРѕ РІСЂРµРјРµРЅРё РѕР±СЂР°Р±РѕС‚РєРё
 /// </summary>
 public record CustomerProcessingTimeResult(
     int CustomerId,
