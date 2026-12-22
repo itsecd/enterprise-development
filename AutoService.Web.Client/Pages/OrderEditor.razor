@@ -5,24 +5,26 @@
 <RecordEditor @key="Id" TModel="Form" Title="@(Id is null ? "Новый заказ" : $"Изменить заказ № {Id}")"
               IsNew="@(Id is null)" BackHref="/orders" BackLabel="К заказам" Load="LoadAsync" Save="SaveAsync" Delete="DeleteAsync">
     <Fields Context="model">
-        <label>Автомобиль и владелец
-            <select required @bind="model.CarId">
+        <div class="editor-field">
+            <label for="order-car">Автомобиль и владелец</label>
+            <select id="order-car" required @bind="model.CarId">
                 <option value="">Выберите автомобиль</option>
                 @foreach (var car in model.Cars)
                 {
                     <option value="@car.Id">@car.Brand @car.Model · @car.GovNumber · @model.Owners.GetValueOrDefault(car.ClientId)</option>
                 }
             </select>
-        </label>
-        <label>Механик
-            <select required @bind="model.MechanicId">
+        </div>
+        <div class="editor-field">
+            <label for="order-mechanic">Механик</label>
+            <select id="order-mechanic" required @bind="model.MechanicId">
                 <option value="">Выберите механика</option>
                 @foreach (var mechanic in model.Mechanics)
                 {
                     <option value="@mechanic.Id">@mechanic.FullName · № @mechanic.Id</option>
                 }
             </select>
-        </label>
+        </div>
         <p class="hint">Даты приёма и выдачи указываются в UTC.</p>
         <label>Дата приёма
             <input type="datetime-local" step="1" required @bind="model.ReceiptDate" />
