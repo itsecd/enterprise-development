@@ -11,6 +11,6 @@ namespace TransportCompany.Server.Controllers;
 [Route("api/[controller]")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 public class DriversController(
-    DriverService driverService,
+    ICrudService<DriverRequest, DriverResponse> driverService,
     ILogger<DriversController> logger)
     : BaseCrudController<DriverRequest, DriverResponse>(driverService, logger);

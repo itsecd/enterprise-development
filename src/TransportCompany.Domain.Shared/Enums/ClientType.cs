@@ -1,7 +1,7 @@
 ﻿namespace TransportCompany.Domain.Shared.Enums;
 
 /// <summary>
-/// Тип клиента(Физическое лицо, ИП, Юридическое лицо)
+/// Тип клиента (Физическое лицо, ИП, Юридическое лицо)
 /// </summary>
 public enum ClientType
 {
@@ -19,5 +19,4 @@ public enum ClientType
     /// Юридическое лицо (ООО, АО и др.)
     /// </summary>
     LegalPerson = 2
-
 }

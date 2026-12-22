@@ -11,6 +11,6 @@ namespace TransportCompany.Server.Controllers;
 [Route("api/[controller]")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 public class ClientsController(
-    ClientService clientService,
+    ICrudService<ClientRequest, ClientResponse> clientService,
     ILogger<ClientsController> logger)
     : BaseCrudController<ClientRequest, ClientResponse>(clientService, logger);

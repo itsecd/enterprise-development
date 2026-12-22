@@ -11,6 +11,6 @@ namespace TransportCompany.Server.Controllers;
 [Route("api/[controller]")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 public class VehicleModelsController(
-    VehicleModelService vehicleModelService,
+    ICrudService<VehicleModelRequest, VehicleModelResponse> vehicleModelService,
     ILogger<VehicleModelsController> logger)
     : BaseCrudController<VehicleModelRequest, VehicleModelResponse>(vehicleModelService, logger);

@@ -37,18 +37,6 @@ public class InMemoryRepository<TEntity> : IRepository<TEntity>
     }
 
     /// <inheritdoc />
-    public bool Update(int id, TEntity entity)
-    {
-        var index = _items.FindIndex(item => item.Id == id);
-        if (index == -1)
-            return false;
-
-        entity.Id = id;
-        _items[index] = entity;
-        return true;
-    }
-
-    /// <inheritdoc />
     public bool Delete(int id)
     {
         var index = _items.FindIndex(item => item.Id == id);

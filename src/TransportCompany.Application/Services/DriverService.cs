@@ -40,7 +40,7 @@ public class DriverService(
 
         var incompatibleTrip = tripRepository.GetAll().FirstOrDefault(trip =>
             trip.Driver.Id == id &&
-            trip.Vehicle.Model.RequiredLicenseCategory != request.LicenseCategory);
+            !TripService.HasCompatibleLicense(request.LicenseCategory, trip.Vehicle.Model.RequiredLicenseCategory));
 
         if (incompatibleTrip is not null)
         {
@@ -49,7 +49,7 @@ public class DriverService(
         }
 
         existing.UpdateFrom(request);
-        return driverRepository.Update(id, existing);
+        return true;
     }
 
     /// <inheritdoc />

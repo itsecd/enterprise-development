@@ -12,6 +12,6 @@ namespace TransportCompany.Server.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
 public class VehiclesController(
-    VehicleService vehicleService,
+    ICrudService<VehicleRequest, VehicleResponse> vehicleService,
     ILogger<VehiclesController> logger)
     : BaseCrudController<VehicleRequest, VehicleResponse>(vehicleService, logger);

@@ -21,11 +21,6 @@ public interface IRepository<TEntity> where TEntity : class, IEntity
     public TEntity Add(TEntity entity);
 
     /// <summary>
-    /// Обновляет существующую сущность
-    /// </summary>
-    public bool Update(int id, TEntity entity);
-
-    /// <summary>
     /// Удаляет сущность по идентификатору
     /// </summary>
     public bool Delete(int id);

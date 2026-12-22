@@ -39,7 +39,7 @@ public class ClientService(
 
         ValidateRequest(request);
         existing.UpdateFrom(request);
-        return clientRepository.Update(id, existing);
+        return true;
     }
 
     /// <inheritdoc />

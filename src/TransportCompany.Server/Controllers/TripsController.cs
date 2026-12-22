@@ -12,6 +12,6 @@ namespace TransportCompany.Server.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
 public class TripsController(
-    TripService tripService,
+    ICrudService<TripRequest, TripResponse> tripService,
     ILogger<TripsController> logger)
     : BaseCrudController<TripRequest, TripResponse>(tripService, logger);

@@ -12,7 +12,7 @@ namespace TransportCompany.Application.Services;
 /// </summary>
 public class AnalyticsService(
     IRepository<Trip> tripRepository,
-    IRepository<Vehicle> vehicleRepository)
+    IRepository<Vehicle> vehicleRepository) : IAnalyticsService
 {
     /// <summary>
     /// 1. Возвращает клиентов, заказывавших перевозку на транспорте указанной модели, упорядоченных по типу и наименованию
@@ -78,7 +78,7 @@ public class AnalyticsService(
             .ToList();
 
     /// <summary>
-    /// 5. Возвращает топ-5 клиентов по общей сумме затрат на перевозки
+    /// 5. Возвращает топ-5 клиентов по сумме затрат на перевозки
     /// </summary>
     public IReadOnlyList<ClientTotalCostResponse> GetTop5ClientsByTotalCost() =>
         tripRepository.GetAll()

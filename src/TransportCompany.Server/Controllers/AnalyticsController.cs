@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
 using TransportCompany.Application.Contracts.Analytics;
 using TransportCompany.Application.Contracts.Clients;
 using TransportCompany.Application.Contracts.Vehicles;
@@ -13,7 +14,7 @@ namespace TransportCompany.Server.Controllers;
 [Route("api/[controller]")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
 public class AnalyticsController(
-    AnalyticsService analyticsService,
+    IAnalyticsService analyticsService,
     ILogger<AnalyticsController> logger) : ControllerBase
 {
     /// <summary>
@@ -23,17 +24,10 @@ public class AnalyticsController(
     [HttpGet("clients-by-model/{vehicleModelId:int}")]
     [ProducesResponseType<IReadOnlyList<ClientResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public ActionResult<IReadOnlyList<ClientResponse>> GetClientsByVehicleModel(int vehicleModelId)
+    public ActionResult<IReadOnlyList<ClientResponse>> GetClientsByVehicleModel(
+        [Range(1, int.MaxValue, ErrorMessage = "Идентификатор модели транспортного средства должен быть положительным числом.")]
+        int vehicleModelId)
     {
-        if (vehicleModelId <= 0)
-        {
-            logger.LogWarning("Получен некорректный идентификатор модели ТС: {VehicleModelId}", vehicleModelId);
-
-            return Problem(
-                detail: "Идентификатор модели транспортного средства должен быть положительным числом.",
-                statusCode: StatusCodes.Status400BadRequest);
-        }
-
         logger.LogInformation("Получен запрос клиентов по модели ТС с ID {VehicleModelId}", vehicleModelId);
 
         return Ok(analyticsService.GetClientsByVehicleModel(vehicleModelId));

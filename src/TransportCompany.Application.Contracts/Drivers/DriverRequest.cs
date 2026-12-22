@@ -9,9 +9,10 @@ namespace TransportCompany.Application.Contracts.Drivers;
 public record DriverRequest
 {
     /// <summary>
-    /// Номер паспорта
+    /// Номер паспорта (формат: XXXX XXXXXX)
     /// </summary>
-    [Required, StringLength(20, MinimumLength = 6)]
+    [Required]
+    [RegularExpression(@"^\d{4} \d{6}$", ErrorMessage = "Номер паспорта должен соответствовать формату «XXXX XXXXXX»")]
     public required string PassportNumber { get; init; }
 
     /// <summary>

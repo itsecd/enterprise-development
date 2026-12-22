@@ -28,6 +28,9 @@ public class TripService(
     /// <inheritdoc />
     public TripResponse Add(TripRequest request)
     {
+        if (request.Status == TripStatus.Completed)
+            throw new BusinessValidationException("Нельзя создать рейс сразу в завершённом статусе.");
+
         var (driver, vehicle, client) = ValidateAndResolve(request, currentTripId: null);
         return tripRepository.Add(request.ToEntity(driver, vehicle, client)).ToResponse();
     }
@@ -39,14 +42,24 @@ public class TripService(
         if (existing is null)
             return false;
 
+        if (existing.Status == TripStatus.Completed && request.Status != TripStatus.Completed)
+            throw new ConflictException("Нельзя изменить статус уже завершённого рейса.");
+
         var (driver, vehicle, client) = ValidateAndResolve(request, id);
         existing.UpdateFrom(request, driver, vehicle, client);
-        return tripRepository.Update(id, existing);
+        return true;
     }
 
     /// <inheritdoc />
     public bool Delete(int id) =>
         tripRepository.Delete(id);
+
+    /// <summary>
+    /// Проверяет совместимость категории прав водителя с требуемой категорией транспортного средства
+    /// </summary>
+    internal static bool HasCompatibleLicense(LicenseCategory driverCategory, LicenseCategory requiredCategory) =>
+        driverCategory == requiredCategory ||
+        (driverCategory == LicenseCategory.CE && requiredCategory == LicenseCategory.C);
 
     private (Driver Driver, Vehicle Vehicle, Client Client) ValidateAndResolve(
         TripRequest request,
@@ -76,7 +89,7 @@ public class TripService(
                 $"Вес груза ({request.CargoWeight} т) превышает грузоподъёмность модели «{vehicle.Model.Name}» ({vehicle.Model.Capacity} т).");
         }
 
-        if (driver.LicenseCategory != vehicle.Model.RequiredLicenseCategory)
+        if (!HasCompatibleLicense(driver.LicenseCategory, vehicle.Model.RequiredLicenseCategory))
         {
             throw new BusinessValidationException(
                 $"Категория прав водителя ({driver.LicenseCategory}) не соответствует требуемой для модели «{vehicle.Model.Name}» ({vehicle.Model.RequiredLicenseCategory}).");
@@ -104,6 +117,33 @@ public class TripService(
             {
                 throw new ConflictException(
                     $"Транспортное средство с идентификатором {vehicle.Id} уже занято в активном рейсе {activeVehicleTrip.Id}.");
+            }
+        }
+
+        if (request.Status is TripStatus.Planned or TripStatus.InProgress)
+        {
+            var driverTripOnSameDate = tripRepository.GetAll().FirstOrDefault(trip =>
+                trip.Id != currentTripId &&
+                trip.Status != TripStatus.Completed &&
+                trip.DepartureDate == request.DepartureDate &&
+                trip.Driver.Id == driver.Id);
+
+            if (driverTripOnSameDate is not null)
+            {
+                throw new ConflictException(
+                    $"Водитель с идентификатором {driver.Id} уже назначен на рейс {driverTripOnSameDate.Id} на дату {request.DepartureDate:yyyy-MM-dd}.");
+            }
+
+            var vehicleTripOnSameDate = tripRepository.GetAll().FirstOrDefault(trip =>
+                trip.Id != currentTripId &&
+                trip.Status != TripStatus.Completed &&
+                trip.DepartureDate == request.DepartureDate &&
+                trip.Vehicle.Id == vehicle.Id);
+
+            if (vehicleTripOnSameDate is not null)
+            {
+                throw new ConflictException(
+                    $"Транспортное средство с идентификатором {vehicle.Id} уже занято в рейсе {vehicleTripOnSameDate.Id} на дату {request.DepartureDate:yyyy-MM-dd}.");
             }
         }
 
